@@ -90,6 +90,15 @@ class ZLocalizationsZh extends ZLocalizations {
   String get capabilityUnavailable => '未接入';
 
   @override
+  String get cascaderLoadFailed => '加载失败，点击重试';
+
+  @override
+  String get cascaderPlaceholder => '请选择';
+
+  @override
+  String get cascaderSelectTitle => '请选择';
+
+  @override
   String get chipCompliant => '差规标准';
 
   @override
@@ -186,7 +195,24 @@ class ZLocalizationsZh extends ZLocalizations {
   String get pickerYearUnit => '年';
 
   @override
+  String get rateSemanticLabel => '评分';
+
+  @override
+  String rateStarsValue(String value) {
+    return '$value 星';
+  }
+
+  @override
   String get searchPlaceholder => '请输入搜索关键词';
+
+  @override
+  String get sliderEndLabel => '范围上限';
+
+  @override
+  String get sliderSemanticLabel => '滑块';
+
+  @override
+  String get sliderStartLabel => '范围下限';
 
   @override
   String get stepperDecrease => '减少';

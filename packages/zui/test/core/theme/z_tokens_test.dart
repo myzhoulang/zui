@@ -193,6 +193,9 @@ void main() {
           expect(t.checkbox.minTouchTarget, greaterThanOrEqualTo(44));
           expect(t.stepper.minTouchTarget, greaterThanOrEqualTo(44));
           expect(t.uploader.minTouchTarget, greaterThanOrEqualTo(44));
+          expect(t.cascader.listHeight, 320);
+          expect(t.slider.minTouchTarget, greaterThanOrEqualTo(44));
+          expect(t.rate.minTouchTarget, greaterThanOrEqualTo(44));
           expect(t.filterChip.disabledBg, t.disabledBg);
           expect(t.radio.selectedDot, t.primary);
           expect(t.radio.minTouchTarget, greaterThanOrEqualTo(44));

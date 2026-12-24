@@ -27,6 +27,9 @@
   "capabilityPayment": "支付",
   "capabilitySection": "平台能力预留",
   "capabilityUnavailable": "未接入",
+  "cascaderLoadFailed": "加载失败，点击重试",
+  "cascaderPlaceholder": "请选择",
+  "cascaderSelectTitle": "请选择",
   "chipCompliant": "差规标准",
   "chipSelected": "商旅精选",
   "componentSection": "组件层演示",
@@ -59,7 +62,19 @@
   "pickerSelectTime": "选择时间",
   "pickerSemanticLabel": "滚轮选择器",
   "pickerYearUnit": "年",
+  "rateSemanticLabel": "评分",
+  "rateStarsValue": "{value} 星",
+  "@rateStarsValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "searchPlaceholder": "请输入搜索关键词",
+  "sliderEndLabel": "范围上限",
+  "sliderSemanticLabel": "滑块",
+  "sliderStartLabel": "范围下限",
   "stepperDecrease": "减少",
   "stepperIncrease": "增加",
   "stepperSemanticLabel": "步进器",

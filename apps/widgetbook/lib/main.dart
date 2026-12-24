@@ -418,6 +418,33 @@ class ZuiWidgetbookApp extends StatelessWidget {
               ],
             ),
             WidgetbookComponent(
+              name: 'ZCascaderSheet',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Multi-level Cascader',
+                  builder: (context) => const _ZCascaderPreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZSlider & ZRangeSlider',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Single & Range',
+                  builder: (context) => const _ZSliderPreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZRate',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Full & Half Stars',
+                  builder: (context) => const _ZRatePreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
               name: 'ZBottomSheet',
               useCases: [
                 WidgetbookUseCase(
@@ -1637,6 +1664,88 @@ class _ZUploaderPreviewState extends State<_ZUploaderPreview> {
         onRetry: (f, i) => setState(
           () => _files[i] = f.copyWith(status: ZUploadStatus.done),
         ),
+      ),
+    );
+  }
+}
+
+class _ZCascaderPreview extends StatelessWidget {
+  const _ZCascaderPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.all(ZSpacing.s4),
+      child: ZCascader<String>(
+        options: [
+          ZCascaderOption(
+            value: 'east',
+            label: '华东',
+            children: [
+              ZCascaderOption(value: 'hz', label: '杭州'),
+              ZCascaderOption(value: 'sh', label: '上海'),
+            ],
+          ),
+          ZCascaderOption(value: 'north', label: '华北'),
+        ],
+      ),
+    );
+  }
+}
+
+class _ZSliderPreview extends StatefulWidget {
+  const _ZSliderPreview();
+
+  @override
+  State<_ZSliderPreview> createState() => _ZSliderPreviewState();
+}
+
+class _ZSliderPreviewState extends State<_ZSliderPreview> {
+  double _val = 40;
+  RangeValues _range = const RangeValues(20, 75);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(ZSpacing.s4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ZSlider(
+            value: _val,
+            showValueLabel: true,
+            onChanged: (v) => setState(() => _val = v),
+          ),
+          const SizedBox(height: ZSpacing.s4),
+          ZRangeSlider(
+            values: _range,
+            showValueLabel: true,
+            onChanged: (v) => setState(() => _range = v),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ZRatePreview extends StatefulWidget {
+  const _ZRatePreview();
+
+  @override
+  State<_ZRatePreview> createState() => _ZRatePreviewState();
+}
+
+class _ZRatePreviewState extends State<_ZRatePreview> {
+  double _val = 3.5;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ZRate(
+        value: _val,
+        allowHalf: true,
+        allowClear: true,
+        onChanged: (v) => setState(() => _val = v),
       ),
     );
   }

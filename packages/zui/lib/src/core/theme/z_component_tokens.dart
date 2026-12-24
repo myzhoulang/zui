@@ -8,6 +8,9 @@ extension ZComponentTokensX on ZTokens {
   ZFilterChipTokens get filterChip => ZFilterChipTokens(this);
   ZStepperTokens get stepper => ZStepperTokens(this);
   ZUploaderTokens get uploader => ZUploaderTokens(this);
+  ZCascaderTokens get cascader => ZCascaderTokens(this);
+  ZSliderTokens get slider => ZSliderTokens(this);
+  ZRateTokens get rate => ZRateTokens(this);
   ZTabsTokens get tabs => ZTabsTokens(this);
   ZToastTokens get toast => ZToastTokens(this);
   ZTagTokens get tag => ZTagTokens(this);
@@ -951,5 +954,54 @@ class ZUploaderTokens {
 
   double get tileRadius => ZRadius.md;
   double get gridGap => ZSpacing.s2;
+  double get minTouchTarget => 44;
+}
+
+class ZCascaderTokens {
+  const ZCascaderTokens(this._t);
+  final ZTokens _t;
+
+  Color get bg => _t.surface;
+  Color get selectedTextColor => _t.primary;
+  Color get selectedIconColor => _t.primary;
+  Color get unselectedTextColor => _t.textPrimary;
+  Color get disabledTextColor => _t.disabledText;
+  Color get placeholderColor => _t.textTertiary;
+  Color get dividerColor => _t.border;
+
+  double get listHeight => 320;
+}
+
+class ZSliderTokens {
+  const ZSliderTokens(this._t);
+  final ZTokens _t;
+
+  Color get activeTrackColor => _t.primary;
+  Color get inactiveTrackColor => _t.border;
+  Color get disabledActiveTrackColor => _t.disabledText;
+  Color get disabledInactiveTrackColor => _t.disabledBg;
+  Color get thumbColor => _t.surface;
+  Color get thumbBorderColor => _t.primary;
+  Color get disabledThumbBorderColor => _t.disabledText;
+  Color get valueLabelBg => _t.textPrimary;
+  Color get valueLabelText => _t.surface;
+  Color get markTextColor => _t.textTertiary;
+
+  double get trackHeight => 4;
+  double get thumbSize => 22;
+  double get minTouchTarget => 44;
+}
+
+class ZRateTokens {
+  const ZRateTokens(this._t);
+  final ZTokens _t;
+
+  Color get activeColor => _t.warning;
+  Color get voidColor => _t.border;
+  Color get disabledActiveColor => _t.disabledText;
+  Color get disabledVoidColor => _t.disabledBg;
+
+  double get iconSize => 24;
+  double get gutter => ZSpacing.s1;
   double get minTouchTarget => 44;
 }

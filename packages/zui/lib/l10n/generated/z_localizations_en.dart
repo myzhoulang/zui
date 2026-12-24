@@ -90,6 +90,15 @@ class ZLocalizationsEn extends ZLocalizations {
   String get capabilityUnavailable => 'Not integrated';
 
   @override
+  String get cascaderLoadFailed => 'Failed to load, tap to retry';
+
+  @override
+  String get cascaderPlaceholder => 'Please select';
+
+  @override
+  String get cascaderSelectTitle => 'Select';
+
+  @override
   String get chipCompliant => 'Policy';
 
   @override
@@ -186,7 +195,24 @@ class ZLocalizationsEn extends ZLocalizations {
   String get pickerYearUnit => '';
 
   @override
+  String get rateSemanticLabel => 'Rating';
+
+  @override
+  String rateStarsValue(String value) {
+    return '$value stars';
+  }
+
+  @override
   String get searchPlaceholder => 'Search...';
+
+  @override
+  String get sliderEndLabel => 'Range end';
+
+  @override
+  String get sliderSemanticLabel => 'Slider';
+
+  @override
+  String get sliderStartLabel => 'Range start';
 
   @override
   String get stepperDecrease => 'Decrease';

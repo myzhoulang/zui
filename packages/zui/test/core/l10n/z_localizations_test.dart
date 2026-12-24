@@ -31,6 +31,9 @@ void main() {
       expect(l10n.passcodeSemanticLabel, '密码或验证码输入框');
       expect(l10n.stepperSemanticLabel, '步进器');
       expect(l10n.uploaderAdd, '上传');
+      expect(l10n.cascaderPlaceholder, '请选择');
+      expect(l10n.sliderSemanticLabel, '滑块');
+      expect(l10n.rateStarsValue('4.5'), '4.5 星');
     });
 
     testWidgets('loads English strings for en_US', (tester) async {
@@ -60,6 +63,9 @@ void main() {
       expect(l10n.passcodeSemanticLabel, 'Passcode input');
       expect(l10n.stepperSemanticLabel, 'Stepper');
       expect(l10n.uploaderAdd, 'Upload');
+      expect(l10n.cascaderPlaceholder, 'Please select');
+      expect(l10n.sliderSemanticLabel, 'Slider');
+      expect(l10n.rateStarsValue('4.5'), '4.5 stars');
     });
 
     testWidgets('context.zL10n falls back to Chinese when no delegate mounted',

@@ -260,6 +260,24 @@ abstract class ZLocalizations {
   /// **'未接入'**
   String get capabilityUnavailable;
 
+  /// No description provided for @cascaderLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载失败，点击重试'**
+  String get cascaderLoadFailed;
+
+  /// No description provided for @cascaderPlaceholder.
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择'**
+  String get cascaderPlaceholder;
+
+  /// No description provided for @cascaderSelectTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择'**
+  String get cascaderSelectTitle;
+
   /// No description provided for @chipCompliant.
   ///
   /// In zh, this message translates to:
@@ -452,11 +470,41 @@ abstract class ZLocalizations {
   /// **'年'**
   String get pickerYearUnit;
 
+  /// No description provided for @rateSemanticLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'评分'**
+  String get rateSemanticLabel;
+
+  /// No description provided for @rateStarsValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'{value} 星'**
+  String rateStarsValue(String value);
+
   /// No description provided for @searchPlaceholder.
   ///
   /// In zh, this message translates to:
   /// **'请输入搜索关键词'**
   String get searchPlaceholder;
+
+  /// No description provided for @sliderEndLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'范围上限'**
+  String get sliderEndLabel;
+
+  /// No description provided for @sliderSemanticLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'滑块'**
+  String get sliderSemanticLabel;
+
+  /// No description provided for @sliderStartLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'范围下限'**
+  String get sliderStartLabel;
 
   /// No description provided for @stepperDecrease.
   ///

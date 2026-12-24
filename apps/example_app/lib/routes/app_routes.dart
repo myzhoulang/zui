@@ -6,6 +6,7 @@ import '../pages/bottom_bar_demo_page.dart';
 import '../pages/bottom_sheet_demo_page.dart';
 import '../pages/button_demo_page.dart';
 import '../pages/calendar_sheet_demo_page.dart';
+import '../pages/cascader_demo_page.dart';
 import '../pages/checkbox_demo_page.dart';
 import '../pages/dialog_demo_page.dart';
 import '../pages/empty_state_demo_page.dart';
@@ -19,8 +20,10 @@ import '../pages/page_skeleton_demo_page.dart';
 import '../pages/passcode_keyboard_demo_page.dart';
 import '../pages/picker_demo_page.dart';
 import '../pages/radio_demo_page.dart';
+import '../pages/rate_demo_page.dart';
 import '../pages/search_bar_demo_page.dart';
 import '../pages/skeleton_demo_page.dart';
+import '../pages/slider_demo_page.dart';
 import '../pages/step_timeline_demo_page.dart';
 import '../pages/stepper_demo_page.dart';
 import '../pages/switch_demo_page.dart';
@@ -53,6 +56,9 @@ abstract final class AppRoutes {
   static const String picker = '/components/picker';
   static const String stepper = '/components/stepper';
   static const String uploader = '/components/uploader';
+  static const String cascader = '/components/cascader';
+  static const String slider = '/components/slider';
+  static const String rate = '/components/rate';
   static const String switchControl = '/components/switch';
   static const String checkbox = '/components/checkbox';
   static const String radio = '/components/radio';
@@ -131,6 +137,21 @@ abstract final class AppRoutes {
           route: uploader,
           labelZh: 'Uploader 上传',
           labelEn: 'Uploader',
+        ),
+        DemoEntry(
+          route: cascader,
+          labelZh: 'Cascader 级联选择',
+          labelEn: 'Cascader',
+        ),
+        DemoEntry(
+          route: slider,
+          labelZh: 'Slider 滑块',
+          labelEn: 'Slider',
+        ),
+        DemoEntry(
+          route: rate,
+          labelZh: 'Rate 评分',
+          labelEn: 'Rate',
         ),
         DemoEntry(
           route: passcodeKeyboard,
@@ -268,6 +289,9 @@ abstract final class AppRoutes {
       picker => (_) => PickerDemoPage(themeController: themeController),
       stepper => (_) => StepperDemoPage(themeController: themeController),
       uploader => (_) => UploaderDemoPage(themeController: themeController),
+      cascader => (_) => CascaderDemoPage(themeController: themeController),
+      slider => (_) => SliderDemoPage(themeController: themeController),
+      rate => (_) => RateDemoPage(themeController: themeController),
       passcodeKeyboard => (_) =>
           PasscodeKeyboardDemoPage(themeController: themeController),
       switchControl => (_) => SwitchDemoPage(themeController: themeController),

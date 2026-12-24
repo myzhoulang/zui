@@ -1,0 +1,248 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../core/l10n/z_locale_controller.dart';
+import '../../core/theme/theme.dart';
+import 'z_form.dart';
+
+/// 跨端通用评分组件（支持全星/半星、滑动评分、再次点击清零、键盘步进与 [ZForm] 集成）。
+/// 仅引用组件层 tokens（`context.zTokens.rate`）。
+class ZRate extends StatefulWidget {
+  const ZRate({
+    super.key,
+    required this.value,
+    this.count = 5,
+    this.allowHalf = false,
+    this.allowClear = false,
+    this.readonly = false,
+    this.disabled = false,
+    this.icon = Icons.star_rounded,
+    this.voidIcon = Icons.star_outline_rounded,
+    this.halfIcon = Icons.star_half_rounded,
+    this.size,
+    this.gutter,
+    this.onChanged,
+    this.semanticLabel,
+    this.name,
+    this.validator,
+    this.onSaved,
+    this.autovalidateMode,
+  }) : assert(count >= 1, 'count must be >= 1');
+
+  static const Key semanticsKey = ValueKey<String>('z_rate_semantics');
+
+  final double value;
+  final int count;
+  final bool allowHalf;
+  final bool allowClear;
+  final bool readonly;
+  final bool disabled;
+  final IconData icon;
+  final IconData voidIcon;
+  final IconData halfIcon;
+  final double? size;
+  final double? gutter;
+  final ValueChanged<double>? onChanged;
+  final String? semanticLabel;
+
+  /// [ZForm] 集成字段。
+  final String? name;
+  final FormFieldValidator<double>? validator;
+  final FormFieldSetter<double>? onSaved;
+  final AutovalidateMode? autovalidateMode;
+
+  @override
+  State<ZRate> createState() => _ZRateState();
+}
+
+class _ZRateState extends State<ZRate> {
+  final FocusNode _focusNode = FocusNode();
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  double get _step => widget.allowHalf ? 0.5 : 1.0;
+
+  double _valueFromLocalX(double dx, double starSize, double gutter) {
+    final unit = starSize + gutter;
+    final raw = (dx / unit).clamp(0.0, widget.count.toDouble());
+    final index = raw.floor();
+    final fraction = raw - index;
+    if (index >= widget.count) return widget.count.toDouble();
+    if (widget.allowHalf && fraction <= 0.5 && fraction > 0) {
+      return (index + 0.5).clamp(0.0, widget.count.toDouble());
+    }
+    if (raw == 0) return widget.allowHalf ? 0.5 : 1.0;
+    return (index + 1).toDouble().clamp(0.0, widget.count.toDouble());
+  }
+
+  void _emit(
+    double next,
+    ZFormFieldState<double>? field, {
+    bool isTap = false,
+  }) {
+    final clamped = next.clamp(0.0, widget.count.toDouble()).toDouble();
+    final finalVal = (isTap && widget.allowClear && clamped == widget.value)
+        ? 0.0
+        : clamped;
+    widget.onChanged?.call(finalVal);
+    field?.didChange(finalVal);
+  }
+
+  Widget _buildBody(BuildContext context, ZFormFieldState<double>? field) {
+    final t = context.zTokens.rate;
+    final l10n = context.zL10n;
+    final effectiveDisabled =
+        widget.disabled || (field?.isDisabled ?? false);
+    final interactive = !effectiveDisabled &&
+        !widget.readonly &&
+        !(field?.isReadOnly ?? false) &&
+        widget.onChanged != null;
+
+    final starSize = widget.size ?? t.iconSize;
+    final gutter = widget.gutter ?? t.gutter;
+    final activeColor = effectiveDisabled ? t.disabledActiveColor : t.activeColor;
+    final voidColor = effectiveDisabled ? t.disabledVoidColor : t.voidColor;
+    final valueStr = widget.value == widget.value.roundToDouble()
+        ? widget.value.round().toString()
+        : widget.value.toStringAsFixed(1);
+    String fmtRate(double v) {
+      final c = v.clamp(0.0, widget.count.toDouble()).toDouble();
+      return c == c.roundToDouble() ? c.round().toString() : c.toStringAsFixed(1);
+    }
+
+    final row = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < widget.count; i++) ...[
+          if (i > 0) SizedBox(width: gutter),
+          Builder(
+            builder: (_) {
+              final starValue = i + 1;
+              final IconData iconData;
+              final Color color;
+              if (widget.value >= starValue) {
+                iconData = widget.icon;
+                color = activeColor;
+              } else if (widget.allowHalf && widget.value >= starValue - 0.5) {
+                iconData = widget.halfIcon;
+                color = activeColor;
+              } else {
+                iconData = widget.voidIcon;
+                color = voidColor;
+              }
+              return Icon(iconData, size: starSize, color: color);
+            },
+          ),
+        ],
+      ],
+    );
+
+    final control = CallbackShortcuts(
+      bindings: !interactive
+          ? const {}
+          : <ShortcutActivator, VoidCallback>{
+              const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+                  _emit(widget.value + _step, field),
+              const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+                  _emit(widget.value + _step, field),
+              const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+                  _emit(widget.value - _step, field),
+              const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+                  _emit(widget.value - _step, field),
+            },
+      child: Focus(
+        focusNode: _focusNode,
+        canRequestFocus: interactive,
+        child: Semantics(
+          key: ZRate.semanticsKey,
+          container: true,
+          slider: true,
+          enabled: interactive,
+          label: widget.semanticLabel ?? l10n.rateSemanticLabel,
+          value: l10n.rateStarsValue(valueStr),
+          increasedValue: interactive && widget.value < widget.count
+              ? l10n.rateStarsValue(fmtRate(widget.value + _step))
+              : null,
+          decreasedValue: interactive && widget.value > 0
+              ? l10n.rateStarsValue(fmtRate(widget.value - _step))
+              : null,
+          onIncrease: interactive && widget.value < widget.count
+              ? () => _emit(widget.value + _step, field)
+              : null,
+          onDecrease: interactive && widget.value > 0
+              ? () => _emit(widget.value - _step, field)
+              : null,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapUp: !interactive
+                ? null
+                : (d) {
+                    _focusNode.requestFocus();
+                    _emit(
+                      _valueFromLocalX(d.localPosition.dx, starSize, gutter),
+                      field,
+                      isTap: true,
+                    );
+                  },
+            onHorizontalDragUpdate: !interactive
+                ? null
+                : (d) => _emit(
+                      _valueFromLocalX(d.localPosition.dx, starSize, gutter),
+                      field,
+                    ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: t.minTouchTarget),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                widthFactor: 1,
+                child: row,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (field == null || !field.hasError || field.errorText == null) {
+      return control;
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        control,
+        const SizedBox(height: ZSpacing.s1),
+        Text(
+          field.errorText!,
+          textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
+          style: ZTextStyles.caption.copyWith(color: context.zTokens.danger),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final attachForm = widget.name != null ||
+        widget.validator != null ||
+        widget.onSaved != null;
+    if (!attachForm) return _buildBody(context, null);
+
+    return ZFormField<double>(
+      name: widget.name,
+      initialValue: widget.value,
+      controlledValue: widget.value,
+      syncControlledValue: true,
+      validator: widget.validator,
+      onSaved: widget.onSaved,
+      autovalidateMode: widget.autovalidateMode,
+      enabled: !widget.disabled,
+      builder: (field) => _buildBody(context, field),
+    );
+  }
+}

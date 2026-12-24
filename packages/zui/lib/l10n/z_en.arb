@@ -27,6 +27,9 @@
   "capabilityPayment": "Payment",
   "capabilitySection": "Reserved capabilities",
   "capabilityUnavailable": "Not integrated",
+  "cascaderLoadFailed": "Failed to load, tap to retry",
+  "cascaderPlaceholder": "Please select",
+  "cascaderSelectTitle": "Select",
   "chipCompliant": "Policy",
   "chipSelected": "Selected",
   "componentSection": "Components",
@@ -59,7 +62,19 @@
   "pickerSelectTime": "Select Time",
   "pickerSemanticLabel": "Wheel picker",
   "pickerYearUnit": "",
+  "rateSemanticLabel": "Rating",
+  "rateStarsValue": "{value} stars",
+  "@rateStarsValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "searchPlaceholder": "Search...",
+  "sliderEndLabel": "Range end",
+  "sliderSemanticLabel": "Slider",
+  "sliderStartLabel": "Range start",
   "stepperDecrease": "Decrease",
   "stepperIncrease": "Increase",
   "stepperSemanticLabel": "Stepper",

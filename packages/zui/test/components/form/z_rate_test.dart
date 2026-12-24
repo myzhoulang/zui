@@ -1,0 +1,105 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zui/zui.dart';
+
+void main() {
+  Widget wrap(Widget child, {ZTokens? tokens, double textScale = 1.0}) {
+    final t = tokens ?? ZTokens.fromPrimary(const Color(0xFF1EAD6F));
+    return MaterialApp(
+      theme: t.toMaterialTheme(),
+      locale: ZLocaleController.zhCN,
+      supportedLocales: ZLocaleController.supported,
+      localizationsDelegates: ZLocalizations.localizationsDelegates,
+      home: MediaQuery(
+        data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+        child: Scaffold(body: Center(child: child)),
+      ),
+    );
+  }
+
+  testWidgets('supports tap, half star, allowClear, keyboard, Semantics, ZForm',
+      (tester) async {
+    double rating = 3;
+    final formController = ZFormController();
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) => wrap(
+          ZForm(
+            controller: formController,
+            child: ZRate(
+              name: 'score',
+              value: rating,
+              allowHalf: true,
+              allowClear: true,
+              validator: (v) => (v ?? 0) < 3.5 ? '评分需高于 3 星' : null,
+              onChanged: (v) => setState(() => rating = v),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(formController.validate(scrollToFirstError: false), isFalse);
+    await tester.pump();
+    expect(find.text('评分需高于 3 星'), findsOneWidget);
+
+    final handle = tester.ensureSemantics();
+    final semNode = tester.getSemantics(find.byKey(ZRate.semanticsKey));
+    semNode.owner!.performAction(semNode.id, SemanticsAction.increase);
+    await tester.pump();
+    expect(rating, 3.5);
+    expect(formController.validate(scrollToFirstError: false), isTrue);
+
+    final focusFinder = find.descendant(
+      of: find.byType(ZRate),
+      matching: find.byWidgetPredicate((w) => w is Focus && w.focusNode != null),
+    );
+    tester.widget<Focus>(focusFinder.first).focusNode!.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(rating, 4.0);
+
+    // Tap right side of first star to set 1, then again to clear? Test allowClear directly at 1.
+    final rect = tester.getRect(find.byType(ZRate));
+    await tester.tapAt(Offset(rect.left + 6, rect.center.dy));
+    await tester.pump();
+    expect(rating, 0.5);
+
+    await tester.tapAt(Offset(rect.left + 6, rect.center.dy));
+    await tester.pump();
+    expect(rating, 0.0);
+    handle.dispose();
+  });
+
+  testWidgets('passes 6-theme 360px 1.3x textScaler and >=44px touch target',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    for (final primary in [
+      const Color(0xFF1EAD6F),
+      const Color(0xFF5373DB),
+      const Color(0xFFFADB14),
+    ]) {
+      for (final brightness in Brightness.values) {
+        await tester.pumpWidget(
+          wrap(
+            ZRate(value: 3.5, allowHalf: true, onChanged: (_) {}),
+            tokens: ZTokens.fromPrimary(primary, brightness: brightness),
+            textScale: 1.3,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getSize(find.byType(ZRate)).height,
+          greaterThanOrEqualTo(44),
+        );
+      }
+    }
+  });
+}
