@@ -176,6 +176,30 @@ abstract class ZLocalizations {
   /// **'商旅脚手架'**
   String get appTitle;
 
+  /// No description provided for @approvalApprove.
+  ///
+  /// In zh, this message translates to:
+  /// **'同意'**
+  String get approvalApprove;
+
+  /// No description provided for @approvalCorporatePay.
+  ///
+  /// In zh, this message translates to:
+  /// **'企业支付'**
+  String get approvalCorporatePay;
+
+  /// No description provided for @approvalPersonalPay.
+  ///
+  /// In zh, this message translates to:
+  /// **'个人补差'**
+  String get approvalPersonalPay;
+
+  /// No description provided for @approvalReject.
+  ///
+  /// In zh, this message translates to:
+  /// **'驳回'**
+  String get approvalReject;
+
   /// No description provided for @bannerWarning.
   ///
   /// In zh, this message translates to:
@@ -290,6 +314,60 @@ abstract class ZLocalizations {
   /// **'商旅精选'**
   String get chipSelected;
 
+  /// No description provided for @cityPickerCurrentLocation.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前定位'**
+  String get cityPickerCurrentLocation;
+
+  /// No description provided for @cityPickerDomestic.
+  ///
+  /// In zh, this message translates to:
+  /// **'国内'**
+  String get cityPickerDomestic;
+
+  /// No description provided for @cityPickerHotCities.
+  ///
+  /// In zh, this message translates to:
+  /// **'热门城市'**
+  String get cityPickerHotCities;
+
+  /// No description provided for @cityPickerInternational.
+  ///
+  /// In zh, this message translates to:
+  /// **'海外/港澳台'**
+  String get cityPickerInternational;
+
+  /// No description provided for @cityPickerLocateFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'定位失败，点击重试'**
+  String get cityPickerLocateFailed;
+
+  /// No description provided for @cityPickerLocating.
+  ///
+  /// In zh, this message translates to:
+  /// **'定位中…'**
+  String get cityPickerLocating;
+
+  /// No description provided for @cityPickerRecentCities.
+  ///
+  /// In zh, this message translates to:
+  /// **'历史访问'**
+  String get cityPickerRecentCities;
+
+  /// No description provided for @cityPickerSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索城市或机场代码'**
+  String get cityPickerSearchHint;
+
+  /// No description provided for @cityPickerTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择城市'**
+  String get cityPickerTitle;
+
   /// No description provided for @collapseCollapsed.
   ///
   /// In zh, this message translates to:
@@ -367,6 +445,12 @@ abstract class ZLocalizations {
   /// In zh, this message translates to:
   /// **'必填'**
   String get fieldRequired;
+
+  /// No description provided for @journeyDirect.
+  ///
+  /// In zh, this message translates to:
+  /// **'直达'**
+  String get journeyDirect;
 
   /// No description provided for @keyboardClose.
   ///
@@ -494,6 +578,48 @@ abstract class ZLocalizations {
   /// **'年'**
   String get pickerYearUnit;
 
+  /// No description provided for @priceBreakdownCorporate.
+  ///
+  /// In zh, this message translates to:
+  /// **'企业账户支付'**
+  String get priceBreakdownCorporate;
+
+  /// No description provided for @priceBreakdownPersonal.
+  ///
+  /// In zh, this message translates to:
+  /// **'个人超标自付'**
+  String get priceBreakdownPersonal;
+
+  /// No description provided for @priceBreakdownTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'价格明细'**
+  String get priceBreakdownTitle;
+
+  /// No description provided for @priceBreakdownTotal.
+  ///
+  /// In zh, this message translates to:
+  /// **'应付总额'**
+  String get priceBreakdownTotal;
+
+  /// No description provided for @privacyAgree.
+  ///
+  /// In zh, this message translates to:
+  /// **'同意并继续'**
+  String get privacyAgree;
+
+  /// No description provided for @privacyDisagree.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂不同意'**
+  String get privacyDisagree;
+
+  /// No description provided for @privacyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务协议与隐私保护提示'**
+  String get privacyTitle;
+
   /// No description provided for @pullRefreshError.
   ///
   /// In zh, this message translates to:
@@ -607,6 +733,30 @@ abstract class ZLocalizations {
   /// In zh, this message translates to:
   /// **'主题切换'**
   String get themeSection;
+
+  /// No description provided for @travelBusinessTrip.
+  ///
+  /// In zh, this message translates to:
+  /// **'因公出行'**
+  String get travelBusinessTrip;
+
+  /// No description provided for @travelPersonalTrip.
+  ///
+  /// In zh, this message translates to:
+  /// **'因私出行'**
+  String get travelPersonalTrip;
+
+  /// No description provided for @travelSearchAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'立即查询'**
+  String get travelSearchAction;
+
+  /// No description provided for @travelSwapSemantic.
+  ///
+  /// In zh, this message translates to:
+  /// **'交换出发地与目的地'**
+  String get travelSwapSemantic;
 
   /// No description provided for @uploaderAdd.
   ///

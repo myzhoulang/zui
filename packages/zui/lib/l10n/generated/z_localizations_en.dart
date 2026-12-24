@@ -48,6 +48,18 @@ class ZLocalizationsEn extends ZLocalizations {
   String get appTitle => 'Travel Scaffold';
 
   @override
+  String get approvalApprove => 'Approve';
+
+  @override
+  String get approvalCorporatePay => 'Corporate Pay';
+
+  @override
+  String get approvalPersonalPay => 'Personal Excess';
+
+  @override
+  String get approvalReject => 'Reject';
+
+  @override
   String get bannerWarning => 'Typhoon impact: some trains suspended';
 
   @override
@@ -105,6 +117,33 @@ class ZLocalizationsEn extends ZLocalizations {
   String get chipSelected => 'Selected';
 
   @override
+  String get cityPickerCurrentLocation => 'Current Location';
+
+  @override
+  String get cityPickerDomestic => 'Domestic';
+
+  @override
+  String get cityPickerHotCities => 'Popular Cities';
+
+  @override
+  String get cityPickerInternational => 'International';
+
+  @override
+  String get cityPickerLocateFailed => 'Locate failed, tap to retry';
+
+  @override
+  String get cityPickerLocating => 'Locating...';
+
+  @override
+  String get cityPickerRecentCities => 'Recent';
+
+  @override
+  String get cityPickerSearchHint => 'Search city or airport code';
+
+  @override
+  String get cityPickerTitle => 'Select City';
+
+  @override
   String get collapseCollapsed => 'Collapsed';
 
   @override
@@ -142,6 +181,9 @@ class ZLocalizationsEn extends ZLocalizations {
 
   @override
   String get fieldRequired => 'Required';
+
+  @override
+  String get journeyDirect => 'Direct';
 
   @override
   String get keyboardClose => 'Close keyboard';
@@ -207,6 +249,27 @@ class ZLocalizationsEn extends ZLocalizations {
   String get pickerYearUnit => '';
 
   @override
+  String get priceBreakdownCorporate => 'Corporate Account';
+
+  @override
+  String get priceBreakdownPersonal => 'Personal Excess Pay';
+
+  @override
+  String get priceBreakdownTitle => 'Price Breakdown';
+
+  @override
+  String get priceBreakdownTotal => 'Total';
+
+  @override
+  String get privacyAgree => 'Agree & Continue';
+
+  @override
+  String get privacyDisagree => 'Disagree';
+
+  @override
+  String get privacyTitle => 'Terms & Privacy Notice';
+
+  @override
   String get pullRefreshError => 'Refresh failed';
 
   @override
@@ -264,6 +327,18 @@ class ZLocalizationsEn extends ZLocalizations {
 
   @override
   String get themeSection => 'Theme';
+
+  @override
+  String get travelBusinessTrip => 'Business';
+
+  @override
+  String get travelPersonalTrip => 'Personal';
+
+  @override
+  String get travelSearchAction => 'Search';
+
+  @override
+  String get travelSwapSemantic => 'Swap origin and destination';
 
   @override
   String get uploaderAdd => 'Upload';

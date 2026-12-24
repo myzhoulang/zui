@@ -863,6 +863,142 @@ class ZuiWidgetbookApp extends StatelessWidget {
           ],
         ),
         WidgetbookFolder(
+          name: 'Features / Travel',
+          children: [
+            WidgetbookComponent(
+              name: 'ZCityPickerSheet',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'City Picker',
+                  builder: (context) => const _ZCityPickerPreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZTravelSearchCard',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Flight & Train Search',
+                  builder: (context) => const _ZTravelSearchPreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZJourneyCard',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Itinerary Item',
+                  builder: (context) => Padding(
+                    padding: const EdgeInsets.all(ZSpacing.s4),
+                    child: Center(
+                      child: ZJourneyCard(
+                        headerLabel: '2026-12-28',
+                        statusTag: buildZJourneyStatusTag(
+                          '已出票',
+                          color: ZTagColor.success,
+                        ),
+                        departureTime: '08:30',
+                        departureStation: '杭州东站',
+                        arrivalTime: '13:05',
+                        arrivalStation: '北京南站',
+                        durationText: '4h35m',
+                        carrierText: 'G12 复兴号',
+                        priceText: '¥538',
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZApprovalCard',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Over-Policy Pending',
+                  builder: (context) => const Padding(
+                    padding: EdgeInsets.all(ZSpacing.s4),
+                    child: Center(
+                      child: ZApprovalCard(
+                        title: '往返机票超标申请',
+                        statusLabel: '待审批',
+                        metaItems: [
+                          ZApprovalMetaItem(label: '申请人', value: '张三'),
+                          ZApprovalMetaItem(label: '行程', value: '杭州 → 北京'),
+                        ],
+                        warningText: '报价高于城市差标上限 ¥180',
+                        corporatePayText: '¥1,200',
+                        personalPayText: '¥180',
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZPriceBreakdownSheet',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Open Sheet',
+                  builder: (context) => Center(
+                    child: ZBaseButton(
+                      label: '打开费用明细',
+                      onPressed: () => ZPriceBreakdownSheet.show(
+                        context: context,
+                        groups: const [
+                          ZPriceBreakdownGroup(
+                            title: '机票费用',
+                            items: [
+                              ZPriceBreakdownItem(
+                                label: '成人票',
+                                amountText: '¥1,100',
+                              ),
+                              ZPriceBreakdownItem(
+                                label: '超标差额',
+                                amountText: '¥180',
+                                highlight: true,
+                              ),
+                            ],
+                          ),
+                        ],
+                        corporateAmountText: '¥1,100',
+                        personalAmountText: '¥180',
+                        totalAmountText: '¥1,280',
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZPrivacyConsentDialog',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Open Dialog',
+                  builder: (context) => Center(
+                    child: ZBaseButton(
+                      label: '打开隐私弹窗',
+                      onPressed: () => ZPrivacyConsentDialog.show(
+                        context: context,
+                        message: '请先阅读并同意',
+                        links: [
+                          ZConsentLink(label: '《隐私政策》', onTap: () {}),
+                        ],
+                        permissions: const [
+                          ZPermissionItem(
+                            icon: Icons.location_on_outlined,
+                            title: '位置信息',
+                            description: '用于自动定位出发城市',
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        WidgetbookFolder(
           name: 'Business',
           children: [
             WidgetbookComponent(
@@ -1971,6 +2107,64 @@ class _ZPullRefreshPreviewState extends State<_ZPullRefreshPreview> {
         children: [
           ZListTile(title: '已刷新 $_count 次', subtitle: '下拉顶部触发刷新'),
         ],
+      ),
+    );
+  }
+}
+
+class _ZCityPickerPreview extends StatelessWidget {
+  const _ZCityPickerPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.all(ZSpacing.s2),
+      child: ZCityPicker(
+        domesticCities: [
+          ZCityOption(code: 'BJS', name: '北京', groupKey: 'B'),
+          ZCityOption(code: 'HGH', name: '杭州', groupKey: 'H'),
+          ZCityOption(code: 'SHA', name: '上海', groupKey: 'S'),
+        ],
+        hotCities: [
+          ZCityOption(code: 'HGH', name: '杭州', groupKey: 'H'),
+          ZCityOption(code: 'SHA', name: '上海', groupKey: 'S'),
+        ],
+      ),
+    );
+  }
+}
+
+class _ZTravelSearchPreview extends StatefulWidget {
+  const _ZTravelSearchPreview();
+
+  @override
+  State<_ZTravelSearchPreview> createState() => _ZTravelSearchPreviewState();
+}
+
+class _ZTravelSearchPreviewState extends State<_ZTravelSearchPreview> {
+  String _origin = '杭州';
+  String _dest = '北京';
+  bool _biz = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(ZSpacing.s4),
+      child: Center(
+        child: ZTravelSearchCard(
+          origin: _origin,
+          destination: _dest,
+          dateLabel: '12月28日 周一',
+          isBusiness: _biz,
+          onTripTypeChanged: (v) => setState(() => _biz = v),
+          modes: const ['单程', '往返', '多程'],
+          onSwap: () => setState(() {
+            final t = _origin;
+            _origin = _dest;
+            _dest = t;
+          }),
+          onSearch: () => showZToast(context, '$_origin → $_dest'),
+        ),
       ),
     );
   }

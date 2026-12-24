@@ -37,6 +37,9 @@ void main() {
       expect(l10n.dropdownMenuClose, '收起菜单');
       expect(l10n.collapseExpanded, '已展开');
       expect(l10n.pullRefreshPulling, '下拉即可刷新…');
+      expect(l10n.cityPickerTitle, '选择城市');
+      expect(l10n.travelBusinessTrip, '因公出行');
+      expect(l10n.privacyAgree, '同意并继续');
     });
 
     testWidgets('loads English strings for en_US', (tester) async {
@@ -72,6 +75,9 @@ void main() {
       expect(l10n.dropdownMenuClose, 'Close menu');
       expect(l10n.collapseExpanded, 'Expanded');
       expect(l10n.pullRefreshPulling, 'Pull to refresh...');
+      expect(l10n.cityPickerTitle, 'Select City');
+      expect(l10n.travelBusinessTrip, 'Business');
+      expect(l10n.privacyAgree, 'Agree & Continue');
     });
 
     testWidgets('context.zL10n falls back to Chinese when no delegate mounted',

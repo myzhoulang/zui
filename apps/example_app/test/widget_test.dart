@@ -50,6 +50,7 @@ void main() {
       ('BottomSheet 底部弹窗', '基础弹窗（showZBottomSheet）'),
       ('SwipeCell 滑动操作', '左滑操作与组级互斥收起'),
       ('PullRefresh 下拉刷新', '兼容 iOS / Android / 鸿蒙物理特性'),
+      ('商旅业务组件集', '检索卡片（ZTravelSearchCard）'),
     ];
 
     for (final (entryLabel, sectionText) in routeExpectations) {

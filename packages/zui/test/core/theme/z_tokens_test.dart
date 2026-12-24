@@ -203,6 +203,12 @@ void main() {
           expect(t.swipeCell.actionMinWidth, 68);
           expect(t.swipeCell.dangerText, ZTokens.contrastOn(t.danger));
           expect(t.pullRefresh.headerHeight, 56);
+          expect(t.cityPicker.minTouchTarget, greaterThanOrEqualTo(44));
+          expect(t.travelSearchCard.minTouchTarget, greaterThanOrEqualTo(44));
+          expect(t.journeyCard.priceColor, t.price);
+          expect(t.approvalCard.warningBg, t.warningSoft);
+          expect(t.priceBreakdown.totalColor, t.price);
+          expect(t.privacyConsent.linkColor, t.primary);
           expect(t.filterChip.disabledBg, t.disabledBg);
           expect(t.radio.selectedDot, t.primary);
           expect(t.radio.minTouchTarget, greaterThanOrEqualTo(44));

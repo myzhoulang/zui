@@ -37,6 +37,7 @@ import '../pages/tabs_demo_page.dart';
 import '../pages/tag_demo_page.dart';
 import '../pages/toast_demo_page.dart';
 import '../pages/travel_booking_flow_page.dart';
+import '../pages/travel_components_demo_page.dart';
 import '../pages/uploader_demo_page.dart';
 
 /// 外部宿主 App 自定义的主题色预设（组件库内部不绑定具体品牌）。
@@ -88,6 +89,7 @@ abstract final class AppRoutes {
   static const String pullRefresh = '/components/pull-refresh';
   static const String pageSkeleton = '/components/page-skeleton';
   static const String travelBookingFlow = '/flows/travel-booking';
+  static const String travelComponents = '/features/travel-components';
 
   static const List<DemoGroup> componentGroups = <DemoGroup>[
     DemoGroup(
@@ -309,6 +311,11 @@ abstract final class AppRoutes {
           labelZh: '商旅预订审批全链路',
           labelEn: 'Travel Booking Flow',
         ),
+        DemoEntry(
+          route: travelComponents,
+          labelZh: '商旅业务组件集',
+          labelEn: 'Travel Feature Components',
+        ),
       ],
     ),
   ];
@@ -366,6 +373,8 @@ abstract final class AppRoutes {
           PageSkeletonDemoPage(themeController: themeController),
       travelBookingFlow => (_) =>
           TravelBookingFlowPage(themeController: themeController),
+      travelComponents => (_) =>
+          TravelComponentsDemoPage(themeController: themeController),
       _ => homeBuilder,
     };
 

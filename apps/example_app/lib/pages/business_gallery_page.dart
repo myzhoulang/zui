@@ -68,6 +68,21 @@ class _BusinessGalleryPageState extends State<BusinessGalleryPage> {
               padding: const EdgeInsets.all(ZSpacing.s4),
               children: [
                 ZListTile(
+                  title: isZh ? '商旅双品牌业务组件' : 'Travel Feature Components',
+                  subtitle: isZh
+                      ? '城市选择 / 检索卡 / 行程卡 / 审批卡 / 费用明细 / 隐私弹窗'
+                      : 'City picker, search, journey, approval, price & privacy',
+                  leading: const Icon(Icons.business_center_outlined),
+                  tag: const ZTag(label: 'FIGMA', color: ZTagColor.success),
+                  isLink: true,
+                  showDivider: true,
+                  onTap: () => unawaited(
+                    Navigator.of(context).pushNamed(
+                      AppRoutes.travelComponents,
+                    ),
+                  ),
+                ),
+                ZListTile(
                   title: isZh ? '商旅预订与审批全链路' : 'Travel Booking Flow',
                   subtitle: isZh
                       ? '串联全部 21 个通用组件（筛选/日历/表单/弹窗/时间轴）'

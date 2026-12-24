@@ -48,6 +48,18 @@ class ZLocalizationsZh extends ZLocalizations {
   String get appTitle => '商旅脚手架';
 
   @override
+  String get approvalApprove => '同意';
+
+  @override
+  String get approvalCorporatePay => '企业支付';
+
+  @override
+  String get approvalPersonalPay => '个人补差';
+
+  @override
+  String get approvalReject => '驳回';
+
+  @override
   String get bannerWarning => '受台风影响，部分列车停运';
 
   @override
@@ -105,6 +117,33 @@ class ZLocalizationsZh extends ZLocalizations {
   String get chipSelected => '商旅精选';
 
   @override
+  String get cityPickerCurrentLocation => '当前定位';
+
+  @override
+  String get cityPickerDomestic => '国内';
+
+  @override
+  String get cityPickerHotCities => '热门城市';
+
+  @override
+  String get cityPickerInternational => '海外/港澳台';
+
+  @override
+  String get cityPickerLocateFailed => '定位失败，点击重试';
+
+  @override
+  String get cityPickerLocating => '定位中…';
+
+  @override
+  String get cityPickerRecentCities => '历史访问';
+
+  @override
+  String get cityPickerSearchHint => '搜索城市或机场代码';
+
+  @override
+  String get cityPickerTitle => '选择城市';
+
+  @override
   String get collapseCollapsed => '已收起';
 
   @override
@@ -142,6 +181,9 @@ class ZLocalizationsZh extends ZLocalizations {
 
   @override
   String get fieldRequired => '必填';
+
+  @override
+  String get journeyDirect => '直达';
 
   @override
   String get keyboardClose => '收起键盘';
@@ -207,6 +249,27 @@ class ZLocalizationsZh extends ZLocalizations {
   String get pickerYearUnit => '年';
 
   @override
+  String get priceBreakdownCorporate => '企业账户支付';
+
+  @override
+  String get priceBreakdownPersonal => '个人超标自付';
+
+  @override
+  String get priceBreakdownTitle => '价格明细';
+
+  @override
+  String get priceBreakdownTotal => '应付总额';
+
+  @override
+  String get privacyAgree => '同意并继续';
+
+  @override
+  String get privacyDisagree => '暂不同意';
+
+  @override
+  String get privacyTitle => '服务协议与隐私保护提示';
+
+  @override
   String get pullRefreshError => '刷新失败';
 
   @override
@@ -264,6 +327,18 @@ class ZLocalizationsZh extends ZLocalizations {
 
   @override
   String get themeSection => '主题切换';
+
+  @override
+  String get travelBusinessTrip => '因公出行';
+
+  @override
+  String get travelPersonalTrip => '因私出行';
+
+  @override
+  String get travelSearchAction => '立即查询';
+
+  @override
+  String get travelSwapSemantic => '交换出发地与目的地';
 
   @override
   String get uploaderAdd => '上传';
