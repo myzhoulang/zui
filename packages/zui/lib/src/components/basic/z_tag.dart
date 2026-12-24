@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/l10n/z_locale_controller.dart';
 import '../../core/theme/theme.dart';
+import '../../internal/z_pressable.dart';
 
 /// 标签语义色（严格白标，全部派生自 [ZTokens]）。
 enum ZTagColor { defaultColor, primary, success, warning, danger, price }
@@ -127,60 +128,38 @@ class ZTag extends StatelessWidget {
     }
 
     if (onTap != null && !closable) {
-      return Semantics(
-        button: true,
-        enabled: !disabled,
-        label: label,
+      return ZPressable(
+        disabled: disabled,
+        onTap: disabled ? null : onTap,
+        minWidth: t.minTouchTarget,
+        minHeight: t.minTouchTarget,
+        borderRadius: borderRadius,
+        semanticButton: true,
+        semanticLabel: label,
         excludeSemantics: true,
-        child: MouseRegion(
-          cursor: disabled
-              ? SystemMouseCursors.forbidden
-              : SystemMouseCursors.click,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: disabled ? null : onTap,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minWidth: t.minTouchTarget,
-                minHeight: t.minTouchTarget,
-              ),
-              child: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: visualPill,
-              ),
-            ),
-          ),
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: visualPill,
         ),
       );
     }
 
     if (closable && onTap == null) {
-      return Semantics(
-        button: true,
-        enabled: !disabled,
-        label: effectiveCloseLabel,
+      return ZPressable(
+        key: closeButtonKey,
+        disabled: disabled,
+        onTap: disabled ? null : onClose,
+        minWidth: t.minTouchTarget,
+        minHeight: t.minTouchTarget,
+        borderRadius: borderRadius,
+        semanticButton: true,
+        semanticLabel: effectiveCloseLabel,
         excludeSemantics: true,
-        child: MouseRegion(
-          cursor: disabled
-              ? SystemMouseCursors.forbidden
-              : SystemMouseCursors.click,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: disabled ? null : onClose,
-            child: ConstrainedBox(
-              key: closeButtonKey,
-              constraints: BoxConstraints(
-                minWidth: t.minTouchTarget,
-                minHeight: t.minTouchTarget,
-              ),
-              child: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: visualPill,
-              ),
-            ),
-          ),
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: visualPill,
         ),
       );
     }
@@ -193,24 +172,19 @@ class ZTag extends StatelessWidget {
       ),
       child: Stack(
         alignment: Alignment.center,
+        clipBehavior: Clip.none,
         children: [
           ExcludeSemantics(child: visualPill),
           Positioned.fill(
             right: t.minTouchTarget,
-            child: Semantics(
-              button: true,
-              enabled: !disabled,
-              label: label,
+            child: ZPressable(
+              disabled: disabled,
+              onTap: disabled ? null : onTap,
+              borderRadius: borderRadius,
+              semanticButton: true,
+              semanticLabel: label,
               excludeSemantics: true,
-              child: MouseRegion(
-                cursor: disabled
-                    ? SystemMouseCursors.forbidden
-                    : SystemMouseCursors.click,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: disabled ? null : onTap,
-                ),
-              ),
+              child: const SizedBox.expand(),
             ),
           ),
           Positioned(
@@ -218,21 +192,15 @@ class ZTag extends StatelessWidget {
             top: 0,
             bottom: 0,
             width: t.minTouchTarget,
-            child: Semantics(
-              button: true,
-              enabled: !disabled,
-              label: effectiveCloseLabel,
+            child: ZPressable(
+              key: closeButtonKey,
+              disabled: disabled,
+              onTap: disabled ? null : onClose,
+              borderRadius: BorderRadius.circular(t.radiusPill),
+              semanticButton: true,
+              semanticLabel: effectiveCloseLabel,
               excludeSemantics: true,
-              child: MouseRegion(
-                cursor: disabled
-                    ? SystemMouseCursors.forbidden
-                    : SystemMouseCursors.click,
-                child: GestureDetector(
-                  key: closeButtonKey,
-                  behavior: HitTestBehavior.opaque,
-                  onTap: disabled ? null : onClose,
-                ),
-              ),
+              child: const SizedBox.expand(),
             ),
           ),
         ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/theme.dart';
+import '../../internal/z_focus_traversal.dart';
 import '../../internal/z_pressable.dart';
 
 /// 复选框形状。
@@ -193,23 +194,27 @@ class ZCheckboxGroup<T> extends StatelessWidget {
         ),
     ];
 
-    if (direction == Axis.horizontal) {
-      return Wrap(
-        spacing: spacing,
-        runSpacing: ZSpacing.s1,
-        children: items,
-      );
-    }
+    final Widget body = direction == Axis.horizontal
+        ? Wrap(
+            spacing: spacing,
+            runSpacing: ZSpacing.s1,
+            children: items,
+          )
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < items.length; i++) ...[
+                if (i > 0) SizedBox(height: spacing / 2),
+                items[i],
+              ],
+            ],
+          );
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < items.length; i++) ...[
-          if (i > 0) SizedBox(height: spacing / 2),
-          items[i],
-        ],
-      ],
+    return ZCompositeFocusGroup(
+      axis: direction,
+      allowCrossAxisArrows: true,
+      child: body,
     );
   }
 }

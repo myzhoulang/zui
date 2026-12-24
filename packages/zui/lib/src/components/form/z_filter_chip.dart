@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/theme.dart';
+import '../../internal/z_pressable.dart';
 
 /// 筛选 chip：选中态主色底白字 + 右下角浅色角标勾（角标底为派生色）。
 /// 支持可选前置 [icon]，默认颜色为白色（`t.iconColor`）。
@@ -13,6 +14,8 @@ class ZFilterChip extends StatelessWidget {
     required this.onTap,
     this.icon,
     this.iconColor,
+    this.focusNode,
+    this.autofocus = false,
   });
 
   final String label;
@@ -20,6 +23,8 @@ class ZFilterChip extends StatelessWidget {
   final VoidCallback onTap;
   final Widget? icon;
   final Color? iconColor;
+  final FocusNode? focusNode;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -35,57 +40,54 @@ class ZFilterChip extends StatelessWidget {
       button: true,
       selected: selected,
       label: label,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          onTap: onTap,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(t.radius),
-            clipBehavior:
-                selected ? Clip.antiAliasWithSaveLayer : Clip.antiAlias,
-            child: Container(
-              height: t.height,
-              color: selected ? t.selectedBg : t.unselectedBg,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: ZSpacing.s3),
-                    child: icon == null
-                        ? textWidget
-                        : Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconTheme(
-                                data: IconThemeData(
-                                  size: t.iconSize,
-                                  color: iconColor ??
-                                      (selected
-                                          ? t.iconColor
-                                          : t.unselectedText),
-                                ),
-                                child: icon!,
+      child: ZPressable(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(t.radius),
+        semanticButton: false,
+        focusNode: focusNode,
+        autofocus: autofocus,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(t.radius),
+          clipBehavior: selected ? Clip.antiAliasWithSaveLayer : Clip.antiAlias,
+          child: Container(
+            height: t.height,
+            color: selected ? t.selectedBg : t.unselectedBg,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: ZSpacing.s3),
+                  child: icon == null
+                      ? textWidget
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconTheme(
+                              data: IconThemeData(
+                                size: t.iconSize,
+                                color: iconColor ??
+                                    (selected ? t.iconColor : t.unselectedText),
                               ),
-                              SizedBox(width: t.iconGap),
-                              textWidget,
-                            ],
-                          ),
-                  ),
-                  if (selected)
-                    Positioned(
-                      right: 0,
-                      bottom: 0,
-                      child: CustomPaint(
-                        size: const Size(9, 10),
-                        painter: _ZCornerCheckBadgePainter(
-                          bgColor: t.badgeBg,
-                          checkColor: t.badgeCheck,
+                              child: icon!,
+                            ),
+                            SizedBox(width: t.iconGap),
+                            textWidget,
+                          ],
                         ),
+                ),
+                if (selected)
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: CustomPaint(
+                      size: const Size(9, 10),
+                      painter: _ZCornerCheckBadgePainter(
+                        bgColor: t.badgeBg,
+                        checkColor: t.badgeCheck,
                       ),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
         ),

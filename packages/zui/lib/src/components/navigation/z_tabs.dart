@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/theme.dart';
+import '../../internal/z_focus_traversal.dart';
+import '../../internal/z_pressable.dart';
 
 /// 选项卡样式类型（对齐 Vant Tabs `type`）。
 enum ZTabsType { line, card }
@@ -659,6 +661,21 @@ class _ZTabsState extends State<ZTabs> {
   bool get _hasAnyContent =>
       widget.tabs.any((tab) => tab.content != null || tab.builder != null);
 
+  int get _preferredEnabledTabIndex {
+    if (_activeIndex < 0 ||
+        _activeIndex >= widget.tabs.length ||
+        widget.tabs[_activeIndex].disabled) {
+      return 0;
+    }
+    var enabledBefore = 0;
+    for (var i = 0; i < _activeIndex; i++) {
+      if (!widget.tabs[i].disabled) {
+        enabledBefore++;
+      }
+    }
+    return enabledBefore;
+  }
+
   Widget _buildHorizontalNav(BuildContext context, ZTabsTokens t) {
     final isCard = widget.type == ZTabsType.card;
     final indicatorColor = widget.color ?? t.indicator;
@@ -689,34 +706,48 @@ class _ZTabsState extends State<ZTabs> {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(t.radius),
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < widget.tabs.length; i++) ...[
-                        if (i > 0) Container(width: 1, color: cardBorderColor),
-                        Expanded(
-                          child: GestureDetector(
-                            key: _tabKeys[i],
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () => unawaited(_handleTabTap(i)),
-                            child: Container(
-                              alignment: Alignment.center,
-                              color: i == _activeIndex
-                                  ? (widget.color ?? t.cardActiveBg)
-                                  : t.cardInactiveBg,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: ZSpacing.s2,
-                              ),
-                              child: _buildTabLabel(
-                                context,
-                                widget.tabs[i],
-                                i,
-                                t,
+                  child: ZCompositeFocusGroup(
+                    axis: Axis.horizontal,
+                    preferredEnabledIndex: _preferredEnabledTabIndex,
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < widget.tabs.length; i++) ...[
+                          if (i > 0)
+                            Container(width: 1, color: cardBorderColor),
+                          Expanded(
+                            child: Semantics(
+                              selected: i == _activeIndex,
+                              child: ZPressable(
+                                key: _tabKeys[i],
+                                onTap: () => unawaited(_handleTabTap(i)),
+                                canRequestFocus: !widget.tabs[i].disabled,
+                                showFocusRing: !widget.tabs[i].disabled,
+                                mouseCursor: widget.tabs[i].disabled
+                                    ? SystemMouseCursors.forbidden
+                                    : SystemMouseCursors.click,
+                                normalColor: i == _activeIndex
+                                    ? (widget.color ?? t.cardActiveBg)
+                                    : t.cardInactiveBg,
+                                pressedOpacity:
+                                    widget.tabs[i].disabled ? 1.0 : 0.85,
+                                child: Container(
+                                  alignment: Alignment.center,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: ZSpacing.s2,
+                                  ),
+                                  child: _buildTabLabel(
+                                    context,
+                                    widget.tabs[i],
+                                    i,
+                                    t,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -741,35 +772,44 @@ class _ZTabsState extends State<ZTabs> {
               ? EdgeInsets.zero
               : const EdgeInsets.symmetric(horizontal: ZSpacing.s1);
 
-      final child = GestureDetector(
-        key: _tabKeys[i],
-        behavior: HitTestBehavior.opaque,
-        onTap: () => unawaited(_handleTabTap(i)),
-        child: Container(
-          height: t.height,
-          padding: itemPadding,
-          alignment: Alignment.center,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Center(
-                  child: _buildTabLabel(context, widget.tabs[i], i, t),
-                ),
-              ),
-              if (_indicatorLeft == null)
-                AnimatedContainer(
-                  duration: widget.duration,
-                  width: active ? lineW : 0,
-                  height: lineH,
-                  decoration: BoxDecoration(
-                    color: active ? indicatorColor : Colors.transparent,
-                    borderRadius: BorderRadius.circular(lineH / 2),
+      final child = Semantics(
+        selected: active,
+        child: ZPressable(
+          key: _tabKeys[i],
+          onTap: () => unawaited(_handleTabTap(i)),
+          canRequestFocus: !widget.tabs[i].disabled,
+          showFocusRing: !widget.tabs[i].disabled,
+          mouseCursor: widget.tabs[i].disabled
+              ? SystemMouseCursors.forbidden
+              : SystemMouseCursors.click,
+          borderRadius: BorderRadius.circular(t.radius),
+          pressedOpacity: widget.tabs[i].disabled ? 1.0 : 0.8,
+          child: Container(
+            height: t.height,
+            padding: itemPadding,
+            alignment: Alignment.center,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Center(
+                    child: _buildTabLabel(context, widget.tabs[i], i, t),
                   ),
-                )
-              else
-                SizedBox(height: lineH),
-            ],
+                ),
+                if (_indicatorLeft == null)
+                  AnimatedContainer(
+                    duration: widget.duration,
+                    width: active ? lineW : 0,
+                    height: lineH,
+                    decoration: BoxDecoration(
+                      color: active ? indicatorColor : Colors.transparent,
+                      borderRadius: BorderRadius.circular(lineH / 2),
+                    ),
+                  )
+                else
+                  SizedBox(height: lineH),
+              ],
+            ),
           ),
         ),
       );
@@ -778,15 +818,19 @@ class _ZTabsState extends State<ZTabs> {
           : child;
     }
 
-    final tabRow = Row(
-      key: _navRowKey,
-      mainAxisSize: scrollable ? MainAxisSize.min : MainAxisSize.max,
-      mainAxisAlignment: align == ZTabsAlignment.spaceBetween && !scrollable
-          ? MainAxisAlignment.spaceBetween
-          : MainAxisAlignment.start,
-      children: [
-        for (var i = 0; i < widget.tabs.length; i++) buildTabItem(i),
-      ],
+    final tabRow = ZCompositeFocusGroup(
+      axis: Axis.horizontal,
+      preferredEnabledIndex: _preferredEnabledTabIndex,
+      child: Row(
+        key: _navRowKey,
+        mainAxisSize: scrollable ? MainAxisSize.min : MainAxisSize.max,
+        mainAxisAlignment: align == ZTabsAlignment.spaceBetween && !scrollable
+            ? MainAxisAlignment.spaceBetween
+            : MainAxisAlignment.start,
+        children: [
+          for (var i = 0; i < widget.tabs.length; i++) buildTabItem(i),
+        ],
+      ),
     );
 
     final rowWithIndicator = Stack(
@@ -872,49 +916,67 @@ class _ZTabsState extends State<ZTabs> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (widget.navLeft != null) widget.navLeft!,
-            for (var i = 0; i < widget.tabs.length; i++)
-              GestureDetector(
-                key: _tabKeys[i],
-                behavior: HitTestBehavior.opaque,
-                onTap: () => unawaited(_handleTabTap(i)),
-                child: AnimatedContainer(
-                  duration: widget.duration,
-                  height: t.verticalItemHeight,
-                  color: i == _activeIndex ? t.verticalActiveBg : navBg,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      if (i == _activeIndex)
-                        Positioned(
-                          left: 0,
-                          child: Container(
-                            width: t.verticalIndicatorWidth,
-                            height: t.verticalIndicatorHeight,
-                            decoration: BoxDecoration(
-                              color: indicatorColor,
-                              borderRadius: BorderRadius.horizontal(
-                                right: Radius.circular(
-                                  t.verticalIndicatorWidth / 2,
+            ZCompositeFocusGroup(
+              axis: Axis.vertical,
+              preferredEnabledIndex: _preferredEnabledTabIndex,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < widget.tabs.length; i++)
+                    Semantics(
+                      selected: i == _activeIndex,
+                      child: ZPressable(
+                        key: _tabKeys[i],
+                        onTap: () => unawaited(_handleTabTap(i)),
+                        canRequestFocus: !widget.tabs[i].disabled,
+                        showFocusRing: !widget.tabs[i].disabled,
+                        mouseCursor: widget.tabs[i].disabled
+                            ? SystemMouseCursors.forbidden
+                            : SystemMouseCursors.click,
+                        normalColor:
+                            i == _activeIndex ? t.verticalActiveBg : navBg,
+                        pressedOpacity: widget.tabs[i].disabled ? 1.0 : 0.85,
+                        child: AnimatedContainer(
+                          duration: widget.duration,
+                          height: t.verticalItemHeight,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              if (i == _activeIndex)
+                                Positioned(
+                                  left: 0,
+                                  child: Container(
+                                    width: t.verticalIndicatorWidth,
+                                    height: t.verticalIndicatorHeight,
+                                    decoration: BoxDecoration(
+                                      color: indicatorColor,
+                                      borderRadius: BorderRadius.horizontal(
+                                        right: Radius.circular(
+                                          t.verticalIndicatorWidth / 2,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: ZSpacing.s2,
+                                ),
+                                child: _buildTabLabel(
+                                  context,
+                                  widget.tabs[i],
+                                  i,
+                                  t,
                                 ),
                               ),
-                            ),
+                            ],
                           ),
                         ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: ZSpacing.s2,
-                        ),
-                        child: _buildTabLabel(
-                          context,
-                          widget.tabs[i],
-                          i,
-                          t,
-                        ),
                       ),
-                    ],
-                  ),
-                ),
+                    ),
+                ],
               ),
+            ),
             if (widget.navRight != null) widget.navRight!,
           ],
         ),
