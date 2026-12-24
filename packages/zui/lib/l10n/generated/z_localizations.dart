@@ -326,6 +326,30 @@ abstract class ZLocalizations {
   /// **'必填'**
   String get fieldRequired;
 
+  /// No description provided for @loadMoreError.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载失败，点击重试'**
+  String get loadMoreError;
+
+  /// No description provided for @loadMoreIdle.
+  ///
+  /// In zh, this message translates to:
+  /// **'上拉加载更多'**
+  String get loadMoreIdle;
+
+  /// No description provided for @loadMoreLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载中…'**
+  String get loadMoreLoading;
+
+  /// No description provided for @loadMoreNoMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有更多了'**
+  String get loadMoreNoMore;
+
   /// No description provided for @localeSection.
   ///
   /// In zh, this message translates to:

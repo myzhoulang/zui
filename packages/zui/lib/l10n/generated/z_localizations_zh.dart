@@ -123,6 +123,18 @@ class ZLocalizationsZh extends ZLocalizations {
   String get fieldRequired => '必填';
 
   @override
+  String get loadMoreError => '加载失败，点击重试';
+
+  @override
+  String get loadMoreIdle => '上拉加载更多';
+
+  @override
+  String get loadMoreLoading => '加载中…';
+
+  @override
+  String get loadMoreNoMore => '没有更多了';
+
+  @override
   String get localeSection => '语言切换';
 
   @override

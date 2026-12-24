@@ -173,6 +173,13 @@ void main() {
           expect(t.stepTimeline.errorIconColor, ZTokens.contrastOn(t.danger));
           expect(t.calendarSheet.selectedText, t.onPrimary);
           expect(t.calendarSheet.dayCellMinHeight, greaterThanOrEqualTo(44));
+          expect(t.dialog.buttonMinHeight, greaterThanOrEqualTo(44));
+          expect(t.switchControl.minTouchTarget, greaterThanOrEqualTo(44));
+          expect(t.checkbox.checkedIconColor, t.onPrimary);
+          expect(t.checkbox.minTouchTarget, greaterThanOrEqualTo(44));
+          expect(t.radio.selectedDot, t.primary);
+          expect(t.radio.minTouchTarget, greaterThanOrEqualTo(44));
+          expect(t.loadMore.minHeight, greaterThanOrEqualTo(44));
         }
       }
     });

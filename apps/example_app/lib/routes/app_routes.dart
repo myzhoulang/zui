@@ -6,15 +6,20 @@ import '../pages/bottom_bar_demo_page.dart';
 import '../pages/bottom_sheet_demo_page.dart';
 import '../pages/button_demo_page.dart';
 import '../pages/calendar_sheet_demo_page.dart';
+import '../pages/checkbox_demo_page.dart';
+import '../pages/dialog_demo_page.dart';
 import '../pages/empty_state_demo_page.dart';
 import '../pages/filter_chip_demo_page.dart';
 import '../pages/form_row_demo_page.dart';
 import '../pages/list_tile_demo_page.dart';
+import '../pages/load_more_demo_page.dart';
 import '../pages/notice_banner_demo_page.dart';
 import '../pages/page_skeleton_demo_page.dart';
+import '../pages/radio_demo_page.dart';
 import '../pages/search_bar_demo_page.dart';
 import '../pages/skeleton_demo_page.dart';
 import '../pages/step_timeline_demo_page.dart';
+import '../pages/switch_demo_page.dart';
 import '../pages/tabs_demo_page.dart';
 import '../pages/tag_demo_page.dart';
 import '../pages/toast_demo_page.dart';
@@ -37,6 +42,9 @@ abstract final class AppRoutes {
   static const String formRow = '/components/form-row';
   static const String searchBar = '/components/search-bar';
   static const String calendarSheet = '/components/calendar-sheet';
+  static const String switchControl = '/components/switch';
+  static const String checkbox = '/components/checkbox';
+  static const String radio = '/components/radio';
   static const String tabs = '/components/tabs';
   static const String appBar = '/components/app-bar';
   static const String bottomBar = '/components/bottom-bar';
@@ -45,6 +53,8 @@ abstract final class AppRoutes {
   static const String noticeBanner = '/components/notice-banner';
   static const String emptyState = '/components/empty-state';
   static const String skeleton = '/components/skeleton';
+  static const String loadMore = '/components/load-more';
+  static const String dialog = '/components/dialog';
   static const String toast = '/components/toast';
   static const String bottomSheet = '/components/bottom-sheet';
   static const String pageSkeleton = '/components/page-skeleton';
@@ -89,6 +99,21 @@ abstract final class AppRoutes {
           route: calendarSheet,
           labelZh: 'CalendarSheet 日历选择器',
           labelEn: 'CalendarSheet',
+        ),
+        DemoEntry(
+          route: switchControl,
+          labelZh: 'Switch 开关',
+          labelEn: 'Switch',
+        ),
+        DemoEntry(
+          route: checkbox,
+          labelZh: 'Checkbox 复选框',
+          labelEn: 'Checkbox',
+        ),
+        DemoEntry(
+          route: radio,
+          labelZh: 'Radio 单选框',
+          labelEn: 'Radio',
         ),
       ],
     ),
@@ -149,6 +174,16 @@ abstract final class AppRoutes {
           labelEn: 'Skeleton',
         ),
         DemoEntry(
+          route: loadMore,
+          labelZh: 'LoadMore 加载更多',
+          labelEn: 'LoadMore',
+        ),
+        DemoEntry(
+          route: dialog,
+          labelZh: 'Dialog 对话框',
+          labelEn: 'Dialog',
+        ),
+        DemoEntry(
           route: toast,
           labelZh: 'Toast 轻提示',
           labelEn: 'Toast',
@@ -187,6 +222,9 @@ abstract final class AppRoutes {
       searchBar => (_) => SearchBarDemoPage(themeController: themeController),
       calendarSheet => (_) =>
           CalendarSheetDemoPage(themeController: themeController),
+      switchControl => (_) => SwitchDemoPage(themeController: themeController),
+      checkbox => (_) => CheckboxDemoPage(themeController: themeController),
+      radio => (_) => RadioDemoPage(themeController: themeController),
       tabs => (_) => TabsDemoPage(themeController: themeController),
       appBar => (_) => AppBarDemoPage(themeController: themeController),
       bottomBar => (_) => BottomBarDemoPage(themeController: themeController),
@@ -197,6 +235,8 @@ abstract final class AppRoutes {
           NoticeBannerDemoPage(themeController: themeController),
       emptyState => (_) => EmptyStateDemoPage(themeController: themeController),
       skeleton => (_) => SkeletonDemoPage(themeController: themeController),
+      loadMore => (_) => LoadMoreDemoPage(themeController: themeController),
+      dialog => (_) => DialogDemoPage(themeController: themeController),
       toast => (_) => ToastDemoPage(themeController: themeController),
       bottomSheet => (_) =>
           BottomSheetDemoPage(themeController: themeController),

@@ -20,6 +20,11 @@ extension ZComponentTokensX on ZTokens {
   ZListTileTokens get listTile => ZListTileTokens(this);
   ZStepTimelineTokens get stepTimeline => ZStepTimelineTokens(this);
   ZCalendarSheetTokens get calendarSheet => ZCalendarSheetTokens(this);
+  ZDialogTokens get dialog => ZDialogTokens(this);
+  ZSwitchTokens get switchControl => ZSwitchTokens(this);
+  ZCheckboxTokens get checkbox => ZCheckboxTokens(this);
+  ZRadioTokens get radio => ZRadioTokens(this);
+  ZLoadMoreTokens get loadMore => ZLoadMoreTokens(this);
 }
 
 class ZButtonTokens {
@@ -655,4 +660,120 @@ class ZCalendarSheetTokens {
   double get radius => ZRadius.md;
   double get paddingH => ZSpacing.s2;
   double get monthGap => ZSpacing.s4;
+}
+
+class ZDialogTokens {
+  const ZDialogTokens(this._t);
+  final ZTokens _t;
+
+  Color get bg => _t.surface;
+  Color get scrim => ZTokens.scrim;
+  Color get titleColor => _t.textPrimary;
+  Color get messageColor => _t.textSecondary;
+  Color get dividerColor => _t.border;
+  Color get cancelTextColor => _t.textSecondary;
+  Color get confirmTextColor => _t.primary;
+  Color get dangerTextColor => _t.danger;
+  Color get pressedBg => Color.lerp(_t.surface, _t.textPrimary, 0.05)!;
+  Color get iconBg => _t.primarySoft;
+  Color get iconColor => _t.primary;
+  Color get dangerIconBg => _t.dangerSoft;
+  Color get dangerIconColor => _t.danger;
+
+  double get radius => ZRadius.lg;
+  double get maxWidth => 320;
+  double get paddingH => ZSpacing.s4;
+  double get paddingV => ZSpacing.s6;
+  double get buttonMinHeight => 48;
+  double get dividerWidth => 1;
+  double get iconContainerSize => 44;
+  double get iconSize => 24;
+}
+
+class ZSwitchTokens {
+  const ZSwitchTokens(this._t);
+  final ZTokens _t;
+
+  Color get activeTrackColor => _t.primary;
+  Color get inactiveTrackColor =>
+      Color.lerp(_t.border, _t.textPlaceholder, 0.40)!;
+  Color get disabledActiveTrackColor =>
+      Color.lerp(_t.surface, _t.primary, 0.35)!;
+  Color get disabledInactiveTrackColor => _t.disabledBg;
+  Color get thumbColor => ZTokens.pureLight;
+  Color get disabledThumbColor => ZTokens.pureLight.withValues(alpha: 0.78);
+  Color get loadingIndicatorColor => _t.primary;
+  Color get shadowColor => ZTokens.pureDark.withValues(alpha: 0.14);
+
+  double get trackWidth => 48;
+  double get trackHeight => 28;
+  double get thumbSize => 22;
+  double get thumbPadding => 3;
+  double get minTouchTarget => 44;
+}
+
+class ZCheckboxTokens {
+  const ZCheckboxTokens(this._t);
+  final ZTokens _t;
+
+  Color get checkedBg => _t.primary;
+  Color get checkedBorder => _t.primary;
+  Color get checkedIconColor => _t.onPrimary;
+  Color get uncheckedBg => _t.surface;
+  Color get uncheckedBorder => _t.textPlaceholder;
+  Color get disabledBg => _t.disabledBg;
+  Color get disabledBorder => _t.border;
+  Color get disabledIconColor => _t.disabledText;
+  Color get labelColor => _t.textPrimary;
+  Color get descriptionColor => _t.textSecondary;
+  Color get disabledLabelColor => _t.disabledText;
+
+  double get boxSize => 20;
+  double get iconSize => 14;
+  double get radius => ZRadius.sm;
+  double get borderWidth => 1.5;
+  double get labelGap => ZSpacing.s2;
+  double get minTouchTarget => 44;
+}
+
+class ZRadioTokens {
+  const ZRadioTokens(this._t);
+  final ZTokens _t;
+
+  Color get selectedBorder => _t.primary;
+  Color get selectedDot => _t.primary;
+  Color get unselectedBg => _t.surface;
+  Color get unselectedBorder => _t.textPlaceholder;
+  Color get disabledBg => _t.disabledBg;
+  Color get disabledBorder => _t.border;
+  Color get disabledDot => _t.disabledText;
+  Color get labelColor => _t.textPrimary;
+  Color get descriptionColor => _t.textSecondary;
+  Color get disabledLabelColor => _t.disabledText;
+
+  double get outerSize => 20;
+  double get innerDotSize => 10;
+  double get borderWidth => 1.5;
+  double get labelGap => ZSpacing.s2;
+  double get minTouchTarget => 44;
+}
+
+class ZLoadMoreTokens {
+  const ZLoadMoreTokens(this._t);
+  final ZTokens _t;
+
+  Color get textColor => _t.textTertiary;
+  Color get actionTextColor => _t.primary;
+  Color get errorTextColor => _t.danger;
+  Color get dividerColor => _t.border;
+  Color get indicatorColor => _t.primary;
+  Color get pressedBg => Color.lerp(_t.bgPage, _t.textPrimary, 0.04)!;
+
+  double get minHeight => 48;
+  double get paddingH => ZSpacing.s4;
+  double get paddingV => ZSpacing.s3;
+  double get gap => ZSpacing.s2;
+  double get indicatorSize => 16;
+  double get dividerWidth => 48;
+  double get dividerHeight => 1;
 }

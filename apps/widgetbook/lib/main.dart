@@ -553,6 +553,121 @@ class ZuiWidgetbookApp extends StatelessWidget {
               ],
             ),
             WidgetbookComponent(
+              name: 'ZDialog',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Alert & Confirm',
+                  builder: (context) => Center(
+                    child: Wrap(
+                      spacing: ZSpacing.s3,
+                      children: [
+                        ZBaseButton(
+                          label: 'Alert',
+                          onPressed: () => ZDialog.alert(
+                            context: context,
+                            title: '出票提示',
+                            message: '当前班次支持免手续费改签一次。',
+                          ),
+                        ),
+                        ZBaseButton(
+                          label: 'Danger Confirm',
+                          type: ZBaseButtonType.secondary,
+                          onPressed: () => ZDialog.confirm(
+                            context: context,
+                            title: '取消订单',
+                            message: '取消后已锁定席位将释放。',
+                            danger: true,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZSwitch',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'States',
+                  builder: (context) => Center(
+                    child: Wrap(
+                      spacing: ZSpacing.s4,
+                      children: [
+                        ZSwitch(value: true, onChanged: (_) {}),
+                        ZSwitch(value: false, onChanged: (_) {}),
+                        const ZSwitch(value: true, loading: true),
+                        const ZSwitch(value: false, disabled: true),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZCheckbox',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Single & Group',
+                  builder: (context) => Padding(
+                    padding: const EdgeInsets.all(ZSpacing.s4),
+                    child: ZCheckboxGroup<String>(
+                      values: const {'a'},
+                      options: const [
+                        ZCheckboxOption(value: 'a', label: '自动开票'),
+                        ZCheckboxOption(value: 'b', label: '免费退改'),
+                        ZCheckboxOption(
+                          value: 'c',
+                          label: '禁用项',
+                          disabled: true,
+                        ),
+                      ],
+                      onChanged: (_) {},
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZRadio',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Group',
+                  builder: (context) => Padding(
+                    padding: const EdgeInsets.all(ZSpacing.s4),
+                    child: ZRadioGroup<String>(
+                      value: 'second',
+                      direction: Axis.horizontal,
+                      options: const [
+                        ZRadioOption(value: 'second', label: '二等座'),
+                        ZRadioOption(value: 'first', label: '一等座'),
+                      ],
+                      onChanged: (_) {},
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZLoadMore',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'All Statuses',
+                  builder: (context) => ListView(
+                    padding: const EdgeInsets.all(ZSpacing.s4),
+                    children: [
+                      for (final s in ZLoadMoreStatus.values)
+                        ZLoadMore(
+                          status: s,
+                          onLoadMore: () {},
+                          onRetry: () {},
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
               name: 'Page Skeleton (1A + 2B)',
               useCases: [
                 WidgetbookUseCase(

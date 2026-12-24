@@ -1,0 +1,448 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../../core/l10n/z_locale_controller.dart';
+import '../../core/theme/theme.dart';
+import '../../internal/z_pressable.dart';
+
+/// 对话框按钮排列方式。
+enum ZDialogButtonLayout { horizontal, stacked }
+
+/// 跨端自研居中对话框（1A 轻盈留白 + 2B 三端统一按压反馈）。
+/// 绕开 Material `AlertDialog` 的平台主题漂移，在 iOS / Android / HarmonyOS 上
+/// 保持统一圆角、遮罩、缩放淡入动效与按钮分割线；支持异步提交加载态。
+/// 仅引用组件层 tokens（`context.zTokens.dialog`）。
+class ZDialog extends StatelessWidget {
+  const ZDialog({
+    super.key,
+    this.title,
+    this.message,
+    this.content,
+    this.icon,
+    this.confirmText,
+    this.cancelText,
+    this.showCancel = true,
+    this.danger = false,
+    this.confirmLoading = false,
+    this.buttonLayout = ZDialogButtonLayout.horizontal,
+    this.onConfirm,
+    this.onCancel,
+  });
+
+  final String? title;
+  final String? message;
+  final Widget? content;
+  final Widget? icon;
+  final String? confirmText;
+  final String? cancelText;
+  final bool showCancel;
+  final bool danger;
+  final bool confirmLoading;
+  final ZDialogButtonLayout buttonLayout;
+  final VoidCallback? onConfirm;
+  final VoidCallback? onCancel;
+
+  static const Key confirmButtonKey =
+      ValueKey<String>('z_dialog_confirm_button');
+  static const Key cancelButtonKey = ValueKey<String>('z_dialog_cancel_button');
+
+  /// 弹出单按钮提示框。
+  static Future<void> alert({
+    required BuildContext context,
+    String? title,
+    String? message,
+    Widget? content,
+    Widget? icon,
+    String? confirmText,
+    bool barrierDismissible = true,
+    bool useRootNavigator = false,
+  }) {
+    final tokens = context.zTokens;
+    final closeLabel = context.zL10n.actionClose;
+    return Navigator.of(context, rootNavigator: useRootNavigator).push<void>(
+      _ZDialogRoute<void>(
+        fallbackTokens: tokens,
+        barrierDismissible: barrierDismissible,
+        barrierLabel: closeLabel,
+        builder: (dialogContext) => ZDialog(
+          title: title,
+          message: message,
+          content: content,
+          icon: icon,
+          confirmText: confirmText,
+          showCancel: false,
+          onConfirm: () => Navigator.of(dialogContext).pop(),
+        ),
+      ),
+    );
+  }
+
+  /// 弹出双按钮确认框；取消或点击遮罩返回 `false`，确认返回 `true`。
+  /// 传入 [onBeforeConfirm] 时自动进入提交加载态，返回 `true` 才关闭对话框。
+  static Future<bool> confirm({
+    required BuildContext context,
+    String? title,
+    String? message,
+    Widget? content,
+    Widget? icon,
+    String? confirmText,
+    String? cancelText,
+    bool danger = false,
+    bool barrierDismissible = true,
+    bool useRootNavigator = false,
+    ZDialogButtonLayout buttonLayout = ZDialogButtonLayout.horizontal,
+    Future<bool> Function()? onBeforeConfirm,
+  }) async {
+    final tokens = context.zTokens;
+    final closeLabel = context.zL10n.actionClose;
+    final result = await Navigator.of(
+      context,
+      rootNavigator: useRootNavigator,
+    ).push<bool>(
+      _ZDialogRoute<bool>(
+        fallbackTokens: tokens,
+        barrierDismissible: barrierDismissible,
+        barrierLabel: closeLabel,
+        builder: (_) => _ZDialogConfirmHost(
+          title: title,
+          message: message,
+          content: content,
+          icon: icon,
+          confirmText: confirmText,
+          cancelText: cancelText,
+          danger: danger,
+          buttonLayout: buttonLayout,
+          onBeforeConfirm: onBeforeConfirm,
+        ),
+      ),
+    );
+    return result ?? false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.zTokens.dialog;
+    final l10n = context.zL10n;
+    final mq = MediaQuery.of(context);
+    final effectiveWidth = math.min(
+      t.maxWidth,
+      math.max(220.0, mq.size.width - ZSpacing.s6 * 2),
+    );
+    final effectiveMaxHeight = math.max(180.0, mq.size.height * 0.80);
+    final effectiveConfirmText = confirmText ?? l10n.actionConfirm;
+    final effectiveCancelText = cancelText ?? l10n.actionCancel;
+    final confirmColor = danger ? t.dangerTextColor : t.confirmTextColor;
+
+    final hasBody = (message != null && message!.isNotEmpty) || content != null;
+
+    final confirmBtn = ZPressable(
+      key: confirmButtonKey,
+      disabled: confirmLoading,
+      normalColor: t.bg,
+      pressedColor: t.pressedBg,
+      minHeight: t.buttonMinHeight,
+      onTap: confirmLoading ? null : onConfirm,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: ZSpacing.s3,
+            vertical: ZSpacing.s2,
+          ),
+          child: confirmLoading
+              ? SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: confirmColor,
+                  ),
+                )
+              : Text(
+                  effectiveConfirmText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
+                  style: ZTextStyles.section.copyWith(
+                    color: confirmColor,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+        ),
+      ),
+    );
+
+    final cancelBtn = ZPressable(
+      key: cancelButtonKey,
+      disabled: confirmLoading,
+      normalColor: t.bg,
+      pressedColor: t.pressedBg,
+      minHeight: t.buttonMinHeight,
+      onTap: confirmLoading ? null : onCancel,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: ZSpacing.s3,
+            vertical: ZSpacing.s2,
+          ),
+          child: Text(
+            effectiveCancelText,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
+            style: ZTextStyles.section.copyWith(
+              color: t.cancelTextColor,
+              fontWeight: FontWeight.w400,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Widget actions;
+    if (!showCancel) {
+      actions = confirmBtn;
+    } else if (buttonLayout == ZDialogButtonLayout.stacked) {
+      actions = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          confirmBtn,
+          SizedBox(
+            height: t.dividerWidth,
+            child: ColoredBox(color: t.dividerColor),
+          ),
+          cancelBtn,
+        ],
+      );
+    } else {
+      actions = IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: cancelBtn),
+            SizedBox(
+              width: t.dividerWidth,
+              child: ColoredBox(color: t.dividerColor),
+            ),
+            Expanded(child: confirmBtn),
+          ],
+        ),
+      );
+    }
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: effectiveWidth,
+          minWidth: math.min(260.0, effectiveWidth),
+          maxHeight: effectiveMaxHeight,
+        ),
+        child: Material(
+          color: t.bg,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          borderRadius: BorderRadius.circular(t.radius),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: t.paddingH,
+                    vertical: t.paddingV,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      if (icon != null) ...[
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: danger ? t.dangerIconBg : t.iconBg,
+                            shape: BoxShape.circle,
+                          ),
+                          child: SizedBox(
+                            width: t.iconContainerSize,
+                            height: t.iconContainerSize,
+                            child: Center(
+                              child: IconTheme(
+                                data: IconThemeData(
+                                  size: t.iconSize,
+                                  color:
+                                      danger ? t.dangerIconColor : t.iconColor,
+                                ),
+                                child: icon!,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: ZSpacing.s3),
+                      ],
+                      if (title != null && title!.isNotEmpty)
+                        Text(
+                          title!,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textHeightBehavior:
+                              ZTextStyles.defaultTextHeightBehavior,
+                          style: ZTextStyles.section.copyWith(
+                            color: t.titleColor,
+                          ),
+                        ),
+                      if (title != null && title!.isNotEmpty && hasBody)
+                        const SizedBox(height: ZSpacing.s2),
+                      if (message != null && message!.isNotEmpty)
+                        Text(
+                          message!,
+                          textAlign: TextAlign.center,
+                          textHeightBehavior:
+                              ZTextStyles.defaultTextHeightBehavior,
+                          style: ZTextStyles.body.copyWith(
+                            color: t.messageColor,
+                          ),
+                        ),
+                      if (content != null) ...[
+                        if (message != null && message!.isNotEmpty)
+                          const SizedBox(height: ZSpacing.s3),
+                        content!,
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(
+                height: t.dividerWidth,
+                child: ColoredBox(color: t.dividerColor),
+              ),
+              actions,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ZDialogConfirmHost extends StatefulWidget {
+  const _ZDialogConfirmHost({
+    this.title,
+    this.message,
+    this.content,
+    this.icon,
+    this.confirmText,
+    this.cancelText,
+    this.danger = false,
+    this.buttonLayout = ZDialogButtonLayout.horizontal,
+    this.onBeforeConfirm,
+  });
+
+  final String? title;
+  final String? message;
+  final Widget? content;
+  final Widget? icon;
+  final String? confirmText;
+  final String? cancelText;
+  final bool danger;
+  final ZDialogButtonLayout buttonLayout;
+  final Future<bool> Function()? onBeforeConfirm;
+
+  @override
+  State<_ZDialogConfirmHost> createState() => _ZDialogConfirmHostState();
+}
+
+class _ZDialogConfirmHostState extends State<_ZDialogConfirmHost> {
+  bool _loading = false;
+
+  Future<void> _handleConfirm() async {
+    if (_loading) return;
+    final guard = widget.onBeforeConfirm;
+    if (guard == null) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+
+    setState(() => _loading = true);
+    var shouldClose = false;
+    try {
+      shouldClose = await guard();
+    } finally {
+      if (mounted && !shouldClose) {
+        setState(() => _loading = false);
+      }
+    }
+    if (mounted && shouldClose) {
+      Navigator.of(context).pop(true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_loading,
+      child: ZDialog(
+        title: widget.title,
+        message: widget.message,
+        content: widget.content,
+        icon: widget.icon,
+        confirmText: widget.confirmText,
+        cancelText: widget.cancelText,
+        danger: widget.danger,
+        confirmLoading: _loading,
+        buttonLayout: widget.buttonLayout,
+        onCancel: _loading ? null : () => Navigator.of(context).pop(false),
+        onConfirm: _handleConfirm,
+      ),
+    );
+  }
+}
+
+class _ZDialogRoute<T> extends PopupRoute<T> {
+  _ZDialogRoute({
+    required this.fallbackTokens,
+    required this.barrierDismissible,
+    required this.barrierLabel,
+    required this.builder,
+  });
+
+  final ZTokens fallbackTokens;
+  final WidgetBuilder builder;
+
+  @override
+  final bool barrierDismissible;
+
+  @override
+  final String? barrierLabel;
+
+  @override
+  Color? get barrierColor => fallbackTokens.dialog.scrim;
+
+  @override
+  Duration get transitionDuration => ZMotion.fast;
+
+  @override
+  Duration get reverseTransitionDuration => ZMotion.fast;
+
+  @override
+  Widget buildPage(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+  ) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    return FadeTransition(
+      opacity: curved,
+      child: ScaleTransition(
+        scale: Tween<double>(begin: 0.94, end: 1.0).animate(curved),
+        child: Builder(builder: builder),
+      ),
+    );
+  }
+}

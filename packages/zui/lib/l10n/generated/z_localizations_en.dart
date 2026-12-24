@@ -123,6 +123,18 @@ class ZLocalizationsEn extends ZLocalizations {
   String get fieldRequired => 'Required';
 
   @override
+  String get loadMoreError => 'Failed to load, tap to retry';
+
+  @override
+  String get loadMoreIdle => 'Pull up to load more';
+
+  @override
+  String get loadMoreLoading => 'Loading…';
+
+  @override
+  String get loadMoreNoMore => 'No more data';
+
+  @override
   String get localeSection => 'Language';
 
   @override

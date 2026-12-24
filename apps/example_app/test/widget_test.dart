@@ -21,6 +21,9 @@ void main() {
       ('FormRow 表单行', '基础展示与选择行'),
       ('SearchBar 搜索栏', '实时输入与聚焦取消'),
       ('CalendarSheet 日历选择器', '单日选择（带低价角标）'),
+      ('Switch 开关', '搭配表单行使用'),
+      ('Checkbox 复选框', '基础与半选/禁用态'),
+      ('Radio 单选框', '横向单选组'),
       ('Tabs 标签页', '两端对齐、徽标与红点'),
       ('AppBar 顶部导航栏', '浅底标准样式（Surface）'),
       ('BottomBar 底部操作栏', '图标组 + 价格明细 + 主按钮'),
@@ -29,6 +32,8 @@ void main() {
       ('NoticeBanner 通知横幅', '语义色调（5 Tones）'),
       ('EmptyState 空状态', '切换预设场景'),
       ('Skeleton 骨架屏', '列表预设（listItem）'),
+      ('LoadMore 加载更多', '当前交互态'),
+      ('Dialog 对话框', '提示框（ZDialog.alert）'),
       ('Toast 轻提示', '文字提示（showZToast）'),
       ('BottomSheet 底部弹窗', '基础弹窗（showZBottomSheet）'),
     ];

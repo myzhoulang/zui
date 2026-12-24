@@ -1,0 +1,127 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zui/zui.dart';
+
+final _themes = <(String, ZTokens)>[
+  ('green-light', ZTokens.fromPrimary(const Color(0xFF1EAD6F))),
+  (
+    'green-dark',
+    ZTokens.fromPrimary(const Color(0xFF1EAD6F), brightness: Brightness.dark),
+  ),
+  ('blue-light', ZTokens.fromPrimary(const Color(0xFF5373DB))),
+  (
+    'blue-dark',
+    ZTokens.fromPrimary(const Color(0xFF5373DB), brightness: Brightness.dark),
+  ),
+  ('yellow-light', ZTokens.fromPrimary(const Color(0xFFFADB14))),
+  (
+    'yellow-dark',
+    ZTokens.fromPrimary(const Color(0xFFFADB14), brightness: Brightness.dark),
+  ),
+];
+
+Widget _wrap(
+  Widget child, {
+  ZTokens? tokens,
+  double width = 375,
+  double textScale = 1.0,
+}) {
+  final effectiveTokens = tokens ?? _themes.first.$2;
+  return MaterialApp(
+    theme: effectiveTokens.toMaterialTheme(),
+    builder: (context, innerChild) => MediaQuery(
+      data: MediaQueryData(
+        size: Size(width, 812),
+        textScaler: TextScaler.linear(textScale),
+      ),
+      child: innerChild!,
+    ),
+    home: Scaffold(body: SingleChildScrollView(child: child)),
+  );
+}
+
+void main() {
+  group('ZCheckbox & ZCheckboxGroup', () {
+    testWidgets('toggles single, indeterminate, disabled, and group values',
+        (tester) async {
+      var selected = <String>{'invoice'};
+      await tester.pumpWidget(
+        _wrap(
+          StatefulBuilder(
+            builder: (context, setState) => Column(
+              children: [
+                const ZCheckbox(
+                  value: false,
+                  indeterminate: true,
+                  label: '全选',
+                ),
+                ZCheckboxGroup<String>(
+                  values: selected,
+                  options: const [
+                    ZCheckboxOption(value: 'invoice', label: '自动开票'),
+                    ZCheckboxOption(value: 'refund', label: '免费退改'),
+                    ZCheckboxOption(
+                      value: 'vip',
+                      label: '贵宾厅',
+                      disabled: true,
+                    ),
+                  ],
+                  onChanged: (next) => setState(() => selected = next),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byIcon(Icons.remove), findsOneWidget);
+      final firstSize = tester.getSize(find.byType(ZCheckbox).first);
+      expect(firstSize.width, greaterThanOrEqualTo(44));
+      expect(firstSize.height, greaterThanOrEqualTo(44));
+
+      await tester.tap(find.text('免费退改'));
+      await tester.tap(find.text('贵宾厅'));
+      await tester.pumpAndSettle();
+      expect(selected, {'invoice', 'refund'});
+    });
+
+    testWidgets('uses contrastOn check icon across 3 primaries x light/dark',
+        (tester) async {
+      for (final (name, tokens) in _themes) {
+        await tester.pumpWidget(
+          _wrap(
+            ZCheckbox(value: true, label: '已同意', onChanged: (_) {}),
+            tokens: tokens,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final icon = tester.widget<Icon>(find.byIcon(Icons.check));
+        expect(
+          icon.color,
+          ZTokens.contrastOn(tokens.primary),
+          reason: 'Theme $name check icon contrast mismatch',
+        );
+      }
+    });
+
+    testWidgets('zero overflow at 360/375/430 and 1.3x textScaler',
+        (tester) async {
+      for (final width in [360.0, 375.0, 430.0]) {
+        await tester.pumpWidget(
+          _wrap(
+            ZCheckbox(
+              value: true,
+              shape: ZCheckboxShape.circle,
+              label: '我已阅读并同意超长企业差旅政策与自动报销授权协议说明文案',
+              description: '提交后自动同步至财务报销系统',
+              onChanged: (_) {},
+            ),
+            width: width,
+            textScale: 1.3,
+          ),
+        );
+        expect(tester.takeException(), isNull);
+      }
+    });
+  });
+}
