@@ -75,17 +75,19 @@ class DemoPageScaffold extends StatelessWidget {
   }
 }
 
-/// 演示页分组区块（Vant 4 风格的灰色小标题 + 内容区）。
+/// 演示页分组区块（Vant 4 / Ant Design 风格的小标题 + 可选说明 + 内容区）。
 class DemoSection extends StatelessWidget {
   const DemoSection({
     super.key,
     required this.title,
     required this.child,
+    this.description,
     this.titlePadding,
     this.contentPadding,
   });
 
   final String title;
+  final String? description;
   final Widget child;
   final EdgeInsetsGeometry? titlePadding;
   final EdgeInsetsGeometry? contentPadding;
@@ -100,10 +102,24 @@ class DemoSection extends StatelessWidget {
         Padding(
           padding: titlePadding ??
               const EdgeInsets.only(top: ZSpacing.s4, bottom: ZSpacing.s3),
-          child: Text(
-            title,
-            textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
-            style: ZTextStyles.body.copyWith(color: t.textSecondary),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title,
+                textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
+                style: ZTextStyles.body.copyWith(color: t.textSecondary),
+              ),
+              if (description != null) ...[
+                const SizedBox(height: ZSpacing.s1),
+                Text(
+                  description!,
+                  textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
+                  style: ZTextStyles.caption.copyWith(color: t.textTertiary),
+                ),
+              ],
+            ],
           ),
         ),
         Padding(
