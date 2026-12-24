@@ -1,19 +1,15 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../l10n/generated/z_localizations.dart';
 import '../../core/l10n/z_locale_controller.dart';
 import '../../core/theme/theme.dart';
 import '../../internal/z_pressable.dart';
+import 'z_form.dart';
 
-/// 表单行布局方向：
-/// - [horizontal] 左右并排（默认）
-/// - [vertical] 标签在上、输入/内容在下（适合长备注、多行说明）
-enum ZFormRowLayout { horizontal, vertical }
-
-/// 表单行右侧内容/值对齐方式。
-enum ZFormRowValueAlignment { start, end }
+export 'z_form.dart' show ZFormRowLayout, ZFormRowValueAlignment;
 
 /// 通用表单行组件：融合 Vant Field/Cell 的扁平参数体验与 AntD Mobile Form.Item 状态语义。
 /// 使用 `minHeight` 约束替代固定高度，确保 `textScaler` 放大及长中文文案下零溢出。
@@ -27,7 +23,7 @@ class ZFormRow extends StatefulWidget {
     this.child,
     this.leading,
     this.trailing,
-    this.layout = ZFormRowLayout.horizontal,
+    this.layout,
     this.valueAlignment,
     this.required = false,
     this.disabled = false,
@@ -47,6 +43,13 @@ class ZFormRow extends StatefulWidget {
     this.textInputAction,
     this.obscureText = false,
     this.maxLength,
+    this.showWordLimit = false,
+    this.inputFormatters,
+    this.autofillHints,
+    this.name,
+    this.validator,
+    this.onSaved,
+    this.autovalidateMode,
     this.onChanged,
     this.onSubmitted,
     this.onTap,
@@ -59,7 +62,7 @@ class ZFormRow extends StatefulWidget {
   final Widget? child;
   final Widget? leading;
   final Widget? trailing;
-  final ZFormRowLayout layout;
+  final ZFormRowLayout? layout;
   final ZFormRowValueAlignment? valueAlignment;
   final bool required;
   final bool disabled;
@@ -79,19 +82,30 @@ class ZFormRow extends StatefulWidget {
   final TextInputAction? textInputAction;
   final bool obscureText;
   final int? maxLength;
+  final bool showWordLimit;
+  final List<TextInputFormatter>? inputFormatters;
+  final Iterable<String>? autofillHints;
+  final String? name;
+  final FormFieldValidator<String>? validator;
+  final FormFieldSetter<String>? onSaved;
+  final AutovalidateMode? autovalidateMode;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final VoidCallback? onTap;
   final VoidCallback? onClear;
 
   static const Key clearButtonKey = ValueKey<String>('z_form_row_clear_button');
+  static const Key wordLimitKey = ValueKey<String>('z_form_row_word_limit');
 
   @override
   State<ZFormRow> createState() => _ZFormRowState();
 }
 
 class _ZFormRowState extends State<ZFormRow> {
+  final GlobalKey<ZFormFieldState<String>> _formFieldKey =
+      GlobalKey<ZFormFieldState<String>>();
   TextEditingController? _ownedController;
+  bool _isResetting = false;
 
   bool get _isEditable =>
       widget.child == null &&
@@ -157,7 +171,17 @@ class _ZFormRowState extends State<ZFormRow> {
     super.dispose();
   }
 
+  bool get _needsFormField =>
+      widget.name != null || widget.validator != null || widget.onSaved != null;
+
   void _handleControllerChanged() {
+    final ctrl = _effectiveController;
+    if (!_isResetting && ctrl != null) {
+      final fieldState = _formFieldKey.currentState;
+      if (fieldState != null && fieldState.value != ctrl.text) {
+        fieldState.didChange(ctrl.text);
+      }
+    }
     if (mounted) {
       setState(() {});
     }
@@ -168,38 +192,95 @@ class _ZFormRowState extends State<ZFormRow> {
     if (ctrl != null) {
       ctrl.clear();
     }
+    final fieldState = _formFieldKey.currentState;
+    if (fieldState != null && fieldState.value != '') {
+      fieldState.didChange('');
+    }
     widget.onChanged?.call('');
     widget.onClear?.call();
   }
 
+  void _handleFormReset() {
+    if (!_isEditable) return;
+    final ctrl = _effectiveController;
+    if (ctrl == null) return;
+    _isResetting = true;
+    try {
+      ctrl.text = widget.initialValue ?? widget.value ?? '';
+    } finally {
+      _isResetting = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final scope = ZFormScope.maybeOf(context);
+    if (!_needsFormField) {
+      return _buildRow(context, scope: scope);
+    }
+
+    final initialFieldValue = _isEditable
+        ? (_effectiveController?.text ??
+            widget.initialValue ??
+            widget.value ??
+            '')
+        : (widget.value ?? widget.initialValue ?? '');
+
+    return ZFormField<String>(
+      key: _formFieldKey,
+      name: widget.name,
+      initialValue: initialFieldValue,
+      syncControlledValue: !_isEditable,
+      controlledValue: _isEditable ? null : (widget.value ?? ''),
+      validator: widget.validator,
+      onSaved: widget.onSaved,
+      autovalidateMode: widget.autovalidateMode ?? scope?.autovalidateMode,
+      enabled: !widget.disabled,
+      onReset: _handleFormReset,
+      builder: (field) => _buildRow(
+        context,
+        scope: scope,
+        fieldError: field.errorText,
+      ),
+    );
+  }
+
+  Widget _buildRow(
+    BuildContext context, {
+    required ZFormScope? scope,
+    String? fieldError,
+  }) {
     final t = context.zTokens.formRow;
     final l10n = context.zL10n;
+    final effectiveDisabled = widget.disabled || (scope?.disabled ?? false);
+    final effectiveReadOnly = widget.readOnly || (scope?.readOnly ?? false);
+    final effectiveLayout =
+        widget.layout ?? scope?.layout ?? ZFormRowLayout.horizontal;
     final canTapRow =
-        widget.onTap != null && !widget.disabled && !widget.loading;
+        widget.onTap != null && !effectiveDisabled && !widget.loading;
     final effectiveAlignment = widget.valueAlignment ??
-        ((widget.layout == ZFormRowLayout.vertical || _isEditable)
+        scope?.valueAlignment ??
+        ((effectiveLayout == ZFormRowLayout.vertical || _isEditable)
             ? ZFormRowValueAlignment.start
             : ZFormRowValueAlignment.end);
     final textAlign = effectiveAlignment == ZFormRowValueAlignment.end
         ? TextAlign.end
         : TextAlign.start;
 
-    final bgColor = widget.disabled ? t.disabledBg : t.bg;
-    final labelColor = widget.disabled ? t.disabledText : t.labelColor;
-    final valueColor = widget.disabled ? t.disabledText : t.valueColor;
+    final bgColor = effectiveDisabled ? t.disabledBg : t.bg;
+    final labelColor = effectiveDisabled ? t.disabledText : t.labelColor;
+    final valueColor = effectiveDisabled ? t.disabledText : t.valueColor;
     final placeholderColor =
-        widget.disabled ? t.disabledText : t.placeholderColor;
-    final iconColor = widget.disabled ? t.disabledText : t.iconColor;
-    final arrowColor = widget.disabled ? t.disabledText : t.arrowColor;
+        effectiveDisabled ? t.disabledText : t.placeholderColor;
+    final iconColor = effectiveDisabled ? t.disabledText : t.iconColor;
+    final arrowColor = effectiveDisabled ? t.disabledText : t.arrowColor;
     final showClear = widget.clearable &&
         _hasText &&
-        !widget.disabled &&
-        !widget.readOnly &&
+        !effectiveDisabled &&
+        !effectiveReadOnly &&
         !widget.loading;
     final reserveClearHeight =
-        widget.clearable && !widget.disabled && !widget.readOnly;
+        widget.clearable && !effectiveDisabled && !effectiveReadOnly;
 
     final labelWidget = Row(
       mainAxisSize: MainAxisSize.min,
@@ -231,11 +312,19 @@ class _ZFormRowState extends State<ZFormRow> {
       textAlign: textAlign,
       valueColor: valueColor,
       placeholderColor: placeholderColor,
+      disabled: effectiveDisabled,
+      readOnly: effectiveReadOnly,
     );
 
-    final hasError = widget.errorText != null && widget.errorText!.isNotEmpty;
+    final effectiveErrorText = widget.errorText ?? fieldError;
+    final hasError =
+        effectiveErrorText != null && effectiveErrorText.isNotEmpty;
     final hasHelper =
         !hasError && widget.helperText != null && widget.helperText!.isNotEmpty;
+    final showCounter =
+        widget.showWordLimit && widget.maxLength != null && _isEditable;
+    final currentLength =
+        showCounter ? (_effectiveController?.text.characters.length ?? 0) : 0;
 
     Widget content = LayoutBuilder(
       builder: (context, constraints) {
@@ -248,11 +337,11 @@ class _ZFormRowState extends State<ZFormRow> {
           t: t,
           l10n: l10n,
           arrowColor: arrowColor,
-          showClear: showClear && widget.layout == ZFormRowLayout.horizontal,
+          showClear: showClear && effectiveLayout == ZFormRowLayout.horizontal,
         );
 
-        final isHorizontal = widget.layout == ZFormRowLayout.horizontal;
-        final hasSubtext = hasError || hasHelper;
+        final isHorizontal = effectiveLayout == ZFormRowLayout.horizontal;
+        final hasSubtext = hasError || hasHelper || showCounter;
 
         final mainRow = isHorizontal
             ? ConstrainedBox(
@@ -350,34 +439,18 @@ class _ZFormRowState extends State<ZFormRow> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 mainRow,
-                if (hasError) ...[
+                if (hasSubtext) ...[
                   if (!isHorizontal) const SizedBox(height: ZSpacing.s1),
                   Padding(
                     padding: EdgeInsets.only(
                       bottom: isHorizontal ? t.paddingV : 0,
                     ),
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        widget.errorText!,
-                        textHeightBehavior:
-                            ZTextStyles.defaultTextHeightBehavior,
-                        style: ZTextStyles.caption.copyWith(
-                          color: t.errorColor,
-                        ),
-                      ),
-                    ),
-                  ),
-                ] else if (hasHelper) ...[
-                  if (!isHorizontal) const SizedBox(height: ZSpacing.s1),
-                  Padding(
-                    padding: EdgeInsets.only(
-                      bottom: isHorizontal ? t.paddingV : 0,
-                    ),
-                    child: Text(
-                      widget.helperText!,
-                      textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
-                      style: ZTextStyles.caption.copyWith(color: t.helperColor),
+                    child: _buildSubtextRow(
+                      t: t,
+                      errorText: hasError ? effectiveErrorText : null,
+                      helperText: hasHelper ? widget.helperText : null,
+                      showCounter: showCounter,
+                      currentLength: currentLength,
                     ),
                   ),
                 ],
@@ -421,8 +494,64 @@ class _ZFormRowState extends State<ZFormRow> {
     );
 
     return Semantics(
-      enabled: !widget.disabled,
+      enabled: !effectiveDisabled,
       child: content,
+    );
+  }
+
+  Widget _buildSubtextRow({
+    required ZFormRowTokens t,
+    required String? errorText,
+    required String? helperText,
+    required bool showCounter,
+    required int currentLength,
+  }) {
+    final Widget? messageWidget = errorText != null
+        ? Semantics(
+            liveRegion: true,
+            child: Text(
+              errorText,
+              textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
+              style: ZTextStyles.caption.copyWith(color: t.errorColor),
+            ),
+          )
+        : (helperText != null
+            ? Text(
+                helperText,
+                textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
+                style: ZTextStyles.caption.copyWith(color: t.helperColor),
+              )
+            : null);
+
+    if (!showCounter) {
+      return messageWidget ?? const SizedBox.shrink();
+    }
+
+    final maxLength = widget.maxLength!;
+    final atLimit = currentLength >= maxLength;
+    final counterWidget = Text(
+      '$currentLength/$maxLength',
+      key: ZFormRow.wordLimitKey,
+      textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
+      style: ZTextStyles.caption.copyWith(
+        color: atLimit ? t.counterLimitColor : t.counterColor,
+      ),
+    );
+
+    if (messageWidget == null) {
+      return Align(
+        alignment: Alignment.centerRight,
+        child: counterWidget,
+      );
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: messageWidget),
+        const SizedBox(width: ZSpacing.s2),
+        counterWidget,
+      ],
     );
   }
 
@@ -431,6 +560,8 @@ class _ZFormRowState extends State<ZFormRow> {
     required TextAlign textAlign,
     required Color valueColor,
     required Color placeholderColor,
+    required bool disabled,
+    required bool readOnly,
   }) {
     if (widget.child != null) {
       return widget.child!;
@@ -440,12 +571,14 @@ class _ZFormRowState extends State<ZFormRow> {
       return TextField(
         controller: _effectiveController,
         focusNode: widget.focusNode,
-        enabled: !widget.disabled,
-        readOnly: widget.readOnly,
+        enabled: !disabled,
+        readOnly: readOnly,
         keyboardType: widget.keyboardType,
         textInputAction: widget.textInputAction,
         obscureText: widget.obscureText,
         maxLength: widget.maxLength,
+        inputFormatters: widget.inputFormatters,
+        autofillHints: widget.autofillHints,
         maxLines: widget.obscureText ? 1 : widget.maxLines,
         minLines: 1,
         textAlign: textAlign,

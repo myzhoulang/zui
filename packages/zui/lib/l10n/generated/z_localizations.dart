@@ -326,6 +326,24 @@ abstract class ZLocalizations {
   /// **'必填'**
   String get fieldRequired;
 
+  /// No description provided for @keyboardClose.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起键盘'**
+  String get keyboardClose;
+
+  /// No description provided for @keyboardDelete.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除'**
+  String get keyboardDelete;
+
+  /// No description provided for @keyboardSecurityTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'安全数字键盘'**
+  String get keyboardSecurityTitle;
+
   /// No description provided for @loadMoreError.
   ///
   /// In zh, this message translates to:
@@ -367,6 +385,72 @@ abstract class ZLocalizations {
   /// In zh, this message translates to:
   /// **'登录（占位）'**
   String get loginTitle;
+
+  /// No description provided for @passcodeSemanticLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'密码或验证码输入框'**
+  String get passcodeSemanticLabel;
+
+  /// No description provided for @pickerDayUnit.
+  ///
+  /// In zh, this message translates to:
+  /// **'日'**
+  String get pickerDayUnit;
+
+  /// No description provided for @pickerHourUnit.
+  ///
+  /// In zh, this message translates to:
+  /// **'时'**
+  String get pickerHourUnit;
+
+  /// No description provided for @pickerMinuteUnit.
+  ///
+  /// In zh, this message translates to:
+  /// **'分'**
+  String get pickerMinuteUnit;
+
+  /// No description provided for @pickerMonthUnit.
+  ///
+  /// In zh, this message translates to:
+  /// **'月'**
+  String get pickerMonthUnit;
+
+  /// No description provided for @pickerSelectDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择日期'**
+  String get pickerSelectDate;
+
+  /// No description provided for @pickerSelectDateTime.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择日期时间'**
+  String get pickerSelectDateTime;
+
+  /// No description provided for @pickerSelectPrompt.
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择'**
+  String get pickerSelectPrompt;
+
+  /// No description provided for @pickerSelectTime.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择时间'**
+  String get pickerSelectTime;
+
+  /// No description provided for @pickerSemanticLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'滚轮选择器'**
+  String get pickerSemanticLabel;
+
+  /// No description provided for @pickerYearUnit.
+  ///
+  /// In zh, this message translates to:
+  /// **'年'**
+  String get pickerYearUnit;
 
   /// No description provided for @searchPlaceholder.
   ///

@@ -123,6 +123,15 @@ class ZLocalizationsZh extends ZLocalizations {
   String get fieldRequired => '必填';
 
   @override
+  String get keyboardClose => '收起键盘';
+
+  @override
+  String get keyboardDelete => '删除';
+
+  @override
+  String get keyboardSecurityTitle => '安全数字键盘';
+
+  @override
   String get loadMoreError => '加载失败，点击重试';
 
   @override
@@ -142,6 +151,39 @@ class ZLocalizationsZh extends ZLocalizations {
 
   @override
   String get loginTitle => '登录（占位）';
+
+  @override
+  String get passcodeSemanticLabel => '密码或验证码输入框';
+
+  @override
+  String get pickerDayUnit => '日';
+
+  @override
+  String get pickerHourUnit => '时';
+
+  @override
+  String get pickerMinuteUnit => '分';
+
+  @override
+  String get pickerMonthUnit => '月';
+
+  @override
+  String get pickerSelectDate => '选择日期';
+
+  @override
+  String get pickerSelectDateTime => '选择日期时间';
+
+  @override
+  String get pickerSelectPrompt => '请选择';
+
+  @override
+  String get pickerSelectTime => '选择时间';
+
+  @override
+  String get pickerSemanticLabel => '滚轮选择器';
+
+  @override
+  String get pickerYearUnit => '年';
 
   @override
   String get searchPlaceholder => '请输入搜索关键词';

@@ -346,11 +346,56 @@ class ZuiWidgetbookApp extends StatelessWidget {
               ],
             ),
             WidgetbookComponent(
+              name: 'ZForm',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Group Validation & Reset',
+                  builder: (context) => const _ZFormPreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
               name: 'ZFormRow',
               useCases: [
                 WidgetbookUseCase(
                   name: 'Travel Booking Form',
                   builder: (context) => const _ZFormRowPreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZPicker',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Inline & Sheet Pickers',
+                  builder: (context) => const _ZPickerPreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZDateTimePickerSheet',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Date, Time & DateTime',
+                  builder: (context) => const _ZDateTimePickerPreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZPasscodeInput',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'OTP & Payment PIN',
+                  builder: (context) => const _ZPasscodeInputPreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZNumberKeyboard',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Standard & Sidebar Layouts',
+                  builder: (context) => const _ZNumberKeyboardPreview(),
                 ),
               ],
             ),
@@ -880,6 +925,229 @@ class _ZTagPreviewState extends State<_ZTagPreview> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ZFormPreview extends StatefulWidget {
+  const _ZFormPreview();
+
+  @override
+  State<_ZFormPreview> createState() => _ZFormPreviewState();
+}
+
+class _ZFormPreviewState extends State<_ZFormPreview> {
+  final ZFormController _formCtrl = ZFormController();
+  final TextEditingController _nameCtrl = TextEditingController();
+  final TextEditingController _noteCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _noteCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(ZSpacing.s4),
+      child: ZForm(
+        controller: _formCtrl,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ZFormGroup(
+              title: '基础申请信息',
+              footer: '点击提交触发统一校验，点击重置清空错误与输入',
+              bordered: true,
+              children: [
+                ZFormRow(
+                  name: 'name',
+                  label: '申请人',
+                  controller: _nameCtrl,
+                  required: true,
+                  clearable: true,
+                  placeholder: '请输入姓名',
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? '请输入姓名' : null,
+                ),
+                ZFormRow(
+                  name: 'note',
+                  label: '说明',
+                  layout: ZFormRowLayout.vertical,
+                  controller: _noteCtrl,
+                  placeholder: '请输入出差说明',
+                  maxLines: 3,
+                  maxLength: 50,
+                  showWordLimit: true,
+                  showDivider: false,
+                ),
+              ],
+            ),
+            const SizedBox(height: ZSpacing.s3),
+            ZBaseButton(
+              label: '提交校验',
+              type: ZBaseButtonType.primary,
+              block: true,
+              onPressed: () {
+                if (_formCtrl.validate()) {
+                  showZToast(context, '校验通过');
+                }
+              },
+            ),
+            const SizedBox(height: ZSpacing.s2),
+            ZBaseButton(
+              label: '重置',
+              type: ZBaseButtonType.defaultType,
+              block: true,
+              onPressed: _formCtrl.reset,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ZPickerPreview extends StatelessWidget {
+  const _ZPickerPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(ZSpacing.s4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const ZPicker<String>(
+            columns: [
+              ZPickerColumn<String>(
+                options: [
+                  ZPickerOption(value: 'eco', label: '二等座'),
+                  ZPickerOption(value: 'first', label: '一等座'),
+                  ZPickerOption(value: 'vip', label: '特等座（禁用）', disabled: true),
+                  ZPickerOption(value: 'biz', label: '商务座'),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: ZSpacing.s4),
+          ZBaseButton(
+            label: '打开单列弹层',
+            onPressed: () {
+              ZPickerSheet.showSingle<String>(
+                context: context,
+                title: '选择席别',
+                options: const [
+                  ZPickerOption(value: 'eco', label: '二等座'),
+                  ZPickerOption(value: 'first', label: '一等座'),
+                  ZPickerOption(value: 'biz', label: '商务座'),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ZDateTimePickerPreview extends StatelessWidget {
+  const _ZDateTimePickerPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(ZSpacing.s4),
+      child: Wrap(
+        spacing: ZSpacing.s3,
+        runSpacing: ZSpacing.s3,
+        children: [
+          ZBaseButton(
+            label: '选择日期',
+            onPressed: () => ZDateTimePickerSheet.showDate(
+              context: context,
+              initialDate: DateTime(2026, 12, 24),
+            ),
+          ),
+          ZBaseButton(
+            label: '选择时间',
+            onPressed: () => ZDateTimePickerSheet.showTime(
+              context: context,
+              minuteStep: 15,
+            ),
+          ),
+          ZBaseButton(
+            label: '日期时间',
+            onPressed: () => ZDateTimePickerSheet.showDateTime(
+              context: context,
+              initialDateTime: DateTime(2026, 12, 24, 14, 30),
+              minuteStep: 15,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ZPasscodeInputPreview extends StatefulWidget {
+  const _ZPasscodeInputPreview();
+
+  @override
+  State<_ZPasscodeInputPreview> createState() => _ZPasscodeInputPreviewState();
+}
+
+class _ZPasscodeInputPreviewState extends State<_ZPasscodeInputPreview> {
+  final TextEditingController _pinCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _pinCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(ZSpacing.s4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ZPasscodeInput(
+            length: 6,
+            controller: _pinCtrl,
+            useSystemKeyboard: false,
+            helperText: '点击下方键盘输入 6 位密码',
+          ),
+          const SizedBox(height: ZSpacing.s4),
+          ZNumberKeyboard(
+            controller: _pinCtrl,
+            maxLength: 6,
+            randomOrder: true,
+            title: '安全数字键盘',
+            leading: const Icon(Icons.shield_outlined),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ZNumberKeyboardPreview extends StatelessWidget {
+  const _ZNumberKeyboardPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.all(ZSpacing.s4),
+      child: ZNumberKeyboard(
+        layout: ZNumberKeyboardLayout.actionSidebar,
+        title: '金额输入键盘',
+        extraKey: '.',
+        confirmText: '确认',
       ),
     );
   }

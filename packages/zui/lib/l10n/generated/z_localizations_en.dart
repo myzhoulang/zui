@@ -123,6 +123,15 @@ class ZLocalizationsEn extends ZLocalizations {
   String get fieldRequired => 'Required';
 
   @override
+  String get keyboardClose => 'Close keyboard';
+
+  @override
+  String get keyboardDelete => 'Delete';
+
+  @override
+  String get keyboardSecurityTitle => 'Secure Numeric Keyboard';
+
+  @override
   String get loadMoreError => 'Failed to load, tap to retry';
 
   @override
@@ -142,6 +151,39 @@ class ZLocalizationsEn extends ZLocalizations {
 
   @override
   String get loginTitle => 'Login (placeholder)';
+
+  @override
+  String get passcodeSemanticLabel => 'Passcode input';
+
+  @override
+  String get pickerDayUnit => '';
+
+  @override
+  String get pickerHourUnit => '';
+
+  @override
+  String get pickerMinuteUnit => '';
+
+  @override
+  String get pickerMonthUnit => '';
+
+  @override
+  String get pickerSelectDate => 'Select Date';
+
+  @override
+  String get pickerSelectDateTime => 'Select Date & Time';
+
+  @override
+  String get pickerSelectPrompt => 'Select';
+
+  @override
+  String get pickerSelectTime => 'Select Time';
+
+  @override
+  String get pickerSemanticLabel => 'Wheel picker';
+
+  @override
+  String get pickerYearUnit => '';
 
   @override
   String get searchPlaceholder => 'Search...';

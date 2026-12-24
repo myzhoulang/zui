@@ -10,11 +10,14 @@ import '../pages/checkbox_demo_page.dart';
 import '../pages/dialog_demo_page.dart';
 import '../pages/empty_state_demo_page.dart';
 import '../pages/filter_chip_demo_page.dart';
+import '../pages/form_demo_page.dart';
 import '../pages/form_row_demo_page.dart';
 import '../pages/list_tile_demo_page.dart';
 import '../pages/load_more_demo_page.dart';
 import '../pages/notice_banner_demo_page.dart';
 import '../pages/page_skeleton_demo_page.dart';
+import '../pages/passcode_keyboard_demo_page.dart';
+import '../pages/picker_demo_page.dart';
 import '../pages/radio_demo_page.dart';
 import '../pages/search_bar_demo_page.dart';
 import '../pages/skeleton_demo_page.dart';
@@ -40,9 +43,12 @@ abstract final class AppRoutes {
   static const String button = '/components/button';
   static const String tag = '/components/tag';
   static const String filterChip = '/components/filter-chip';
+  static const String form = '/components/form';
   static const String formRow = '/components/form-row';
   static const String searchBar = '/components/search-bar';
   static const String calendarSheet = '/components/calendar-sheet';
+  static const String passcodeKeyboard = '/components/passcode-keyboard';
+  static const String picker = '/components/picker';
   static const String switchControl = '/components/switch';
   static const String checkbox = '/components/checkbox';
   static const String radio = '/components/radio';
@@ -88,6 +94,11 @@ abstract final class AppRoutes {
           labelEn: 'FilterChip',
         ),
         DemoEntry(
+          route: form,
+          labelZh: 'Form 表单',
+          labelEn: 'Form',
+        ),
+        DemoEntry(
           route: formRow,
           labelZh: 'FormRow 表单行',
           labelEn: 'FormRow',
@@ -101,6 +112,16 @@ abstract final class AppRoutes {
           route: calendarSheet,
           labelZh: 'CalendarSheet 日历选择器',
           labelEn: 'CalendarSheet',
+        ),
+        DemoEntry(
+          route: picker,
+          labelZh: 'Picker 选择器',
+          labelEn: 'Picker',
+        ),
+        DemoEntry(
+          route: passcodeKeyboard,
+          labelZh: 'Passcode & Keyboard 密码与安全键盘',
+          labelEn: 'Passcode & Keyboard',
         ),
         DemoEntry(
           route: switchControl,
@@ -225,10 +246,14 @@ abstract final class AppRoutes {
       button => (_) => ButtonDemoPage(themeController: themeController),
       tag => (_) => TagDemoPage(themeController: themeController),
       filterChip => (_) => FilterChipDemoPage(themeController: themeController),
+      form => (_) => FormDemoPage(themeController: themeController),
       formRow => (_) => FormRowDemoPage(themeController: themeController),
       searchBar => (_) => SearchBarDemoPage(themeController: themeController),
       calendarSheet => (_) =>
           CalendarSheetDemoPage(themeController: themeController),
+      picker => (_) => PickerDemoPage(themeController: themeController),
+      passcodeKeyboard => (_) =>
+          PasscodeKeyboardDemoPage(themeController: themeController),
       switchControl => (_) => SwitchDemoPage(themeController: themeController),
       checkbox => (_) => CheckboxDemoPage(themeController: themeController),
       radio => (_) => RadioDemoPage(themeController: themeController),

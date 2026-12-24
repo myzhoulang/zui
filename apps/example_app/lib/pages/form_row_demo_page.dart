@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:zui/zui.dart';
 
 import '../widgets/demo_scaffold.dart';
@@ -17,6 +18,7 @@ class FormRowDemoPage extends StatefulWidget {
 }
 
 class _FormRowDemoPageState extends State<FormRowDemoPage> {
+  final ZFormController _formCtrl = ZFormController();
   final TextEditingController _reasonCtrl =
       TextEditingController(text: '杭州客户季度复盘');
   final TextEditingController _noteCtrl = TextEditingController();
@@ -27,8 +29,6 @@ class _FormRowDemoPageState extends State<FormRowDemoPage> {
   bool _showValidationError = true;
   bool _isSyncing = true;
   String _selectedCity = '杭州东 → 北京南';
-  String? _phoneErr;
-  String? _applicantErr;
 
   @override
   void dispose() {
@@ -40,29 +40,13 @@ class _FormRowDemoPageState extends State<FormRowDemoPage> {
     super.dispose();
   }
 
-  Widget _card(BuildContext context, List<Widget> children) {
-    final t = context.zTokens;
-    return ClipRRect(
-      borderRadius: const BorderRadius.all(Radius.circular(ZRadius.lg)),
-      child: DecoratedBox(
-        decoration: BoxDecoration(color: t.surface),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: children,
-        ),
-      ),
-    );
-  }
-
   void _validateFullForm() {
-    final name = _applicantCtrl.text.trim();
-    final phone = _phoneCtrl.text.trim();
-    setState(() {
-      _applicantErr = name.isEmpty ? '请输入申请人姓名' : null;
-      _phoneErr = phone.length != 11 ? '请输入 11 位手机号码' : null;
-    });
-    if (_applicantErr == null && _phoneErr == null) {
-      showZToast(context, '表单校验通过：$name（$phone）');
+    final valid = _formCtrl.validate();
+    if (valid) {
+      showZToast(
+        context,
+        '表单校验通过：${_applicantCtrl.text.trim()}（${_phoneCtrl.text.trim()}）',
+      );
     } else {
       showZToast(context, '请修正高亮的必填项');
     }
@@ -84,51 +68,53 @@ class _FormRowDemoPageState extends State<FormRowDemoPage> {
             description: isZh
                 ? '结合图标、必填星号、点击箭头与自定义右侧标签插槽'
                 : 'Combine icons, required markers, link arrows, and custom slots',
-            child: _card(context, [
-              ZFormRow(
-                label: '出行路线',
-                value: _selectedCity,
-                required: true,
-                isLink: true,
-                leading: const Icon(Icons.train_outlined),
-                onTap: () async {
-                  final next = await ZBottomSheet.showActions<String>(
-                    context: context,
-                    title: '选择常用路线',
-                    actions: const [
-                      ZBottomSheetAction<String>(
-                        label: '杭州东 → 北京南',
-                        value: '杭州东 → 北京南',
-                      ),
-                      ZBottomSheetAction<String>(
-                        label: '上海虹桥 → 深圳北',
-                        value: '上海虹桥 → 深圳北',
-                      ),
-                    ],
-                  );
-                  if (next != null && mounted) {
-                    setState(() => _selectedCity = next);
-                  }
-                },
-              ),
-              const ZFormRow(
-                label: '乘车人',
-                value: '张三',
-                helperText: '支持绑定企业因公账号',
-              ),
-              const ZFormRow(
-                label: '差标状态',
-                showDivider: false,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: ZTag(
-                    label: '符合差标',
-                    color: ZTagColor.success,
-                    icon: Icon(Icons.verified_outlined),
+            child: ZFormGroup(
+              children: [
+                ZFormRow(
+                  label: '出行路线',
+                  value: _selectedCity,
+                  required: true,
+                  isLink: true,
+                  leading: const Icon(Icons.train_outlined),
+                  onTap: () async {
+                    final next = await ZBottomSheet.showActions<String>(
+                      context: context,
+                      title: '选择常用路线',
+                      actions: const [
+                        ZBottomSheetAction<String>(
+                          label: '杭州东 → 北京南',
+                          value: '杭州东 → 北京南',
+                        ),
+                        ZBottomSheetAction<String>(
+                          label: '上海虹桥 → 深圳北',
+                          value: '上海虹桥 → 深圳北',
+                        ),
+                      ],
+                    );
+                    if (next != null && mounted) {
+                      setState(() => _selectedCity = next);
+                    }
+                  },
+                ),
+                const ZFormRow(
+                  label: '乘车人',
+                  value: '张三',
+                  helperText: '支持绑定企业因公账号',
+                ),
+                const ZFormRow(
+                  label: '差标状态',
+                  showDivider: false,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: ZTag(
+                      label: '符合差标',
+                      color: ZTagColor.success,
+                      icon: Icon(Icons.verified_outlined),
+                    ),
                   ),
                 ),
-              ),
-            ]),
+              ],
+            ),
           ),
           DemoSection(
             title: isZh ? '内联输入与清除' : 'Inline Input & Clearable',
@@ -138,33 +124,31 @@ class _FormRowDemoPageState extends State<FormRowDemoPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _card(context, [
-                  ZFormRow(
-                    label: '出差事由',
-                    controller: _reasonCtrl,
-                    placeholder: '请输入出差事由',
-                    required: true,
-                    clearable: true,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  const ZFormRow(
-                    label: '审批口令',
-                    placeholder: '请输入口令',
-                    obscureText: true,
-                    initialValue: '123456',
-                  ),
-                  const ZFormRow(
-                    label: '订单编号',
-                    initialValue: 'TR202612230088',
-                    readOnly: true,
-                    showDivider: false,
-                  ),
-                ]),
-                const SizedBox(height: ZSpacing.s2),
-                Text(
-                  '当前事由字符数：${_reasonCtrl.text.length}',
-                  textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
-                  style: ZTextStyles.caption.copyWith(color: t.textTertiary),
+                ZFormGroup(
+                  children: [
+                    ZFormRow(
+                      label: '出差事由',
+                      controller: _reasonCtrl,
+                      placeholder: '请输入出差事由',
+                      required: true,
+                      clearable: true,
+                      maxLength: 30,
+                      showWordLimit: true,
+                      onChanged: (_) {},
+                    ),
+                    const ZFormRow(
+                      label: '审批口令',
+                      placeholder: '请输入口令',
+                      obscureText: true,
+                      initialValue: '123456',
+                    ),
+                    const ZFormRow(
+                      label: '订单编号',
+                      initialValue: 'TR202612230088',
+                      readOnly: true,
+                      showDivider: false,
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -177,30 +161,32 @@ class _FormRowDemoPageState extends State<FormRowDemoPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _card(context, [
-                  ZFormRow(
-                    label: '成本中心',
-                    value: _isSyncing ? '同步中' : '研发中心',
-                    loading: _isSyncing,
-                  ),
-                  const ZFormRow(
-                    label: '审批人',
-                    value: '直属主管（不可修改）',
-                    disabled: true,
-                  ),
-                  ZFormRow(
-                    label: '报销抬头',
-                    value: _showValidationError ? '' : '示例科技有限公司',
-                    placeholder: '请选择抬头',
-                    required: true,
-                    isLink: true,
-                    errorText: _showValidationError ? '报销抬头不能为空' : null,
-                    showDivider: false,
-                    onTap: () => setState(
-                      () => _showValidationError = !_showValidationError,
+                ZFormGroup(
+                  children: [
+                    ZFormRow(
+                      label: '成本中心',
+                      value: _isSyncing ? '同步中' : '研发中心',
+                      loading: _isSyncing,
                     ),
-                  ),
-                ]),
+                    const ZFormRow(
+                      label: '审批人',
+                      value: '直属主管（不可修改）',
+                      disabled: true,
+                    ),
+                    ZFormRow(
+                      label: '报销抬头',
+                      value: _showValidationError ? '' : '示例科技有限公司',
+                      placeholder: '请选择抬头',
+                      required: true,
+                      isLink: true,
+                      errorText: _showValidationError ? '报销抬头不能为空' : null,
+                      showDivider: false,
+                      onTap: () => setState(
+                        () => _showValidationError = !_showValidationError,
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: ZSpacing.s3),
                 Wrap(
                   spacing: ZSpacing.s2,
@@ -227,95 +213,104 @@ class _FormRowDemoPageState extends State<FormRowDemoPage> {
             description: isZh
                 ? '左对齐适合长表单输入，右对齐适合订单详情键值核对'
                 : 'Compare start vs end valueAlignment',
-            child: _card(context, const [
-              ZFormRow(
-                label: '左对齐（start）',
-                value: '杭州萧山国际机场 T4 航站楼',
-                valueAlignment: ZFormRowValueAlignment.start,
-              ),
-              ZFormRow(
-                label: '右对齐（end）',
-                value: '¥1,280.00',
-                valueAlignment: ZFormRowValueAlignment.end,
-                showDivider: false,
-              ),
-            ]),
+            child: const ZFormGroup(
+              children: [
+                ZFormRow(
+                  label: '左对齐（start）',
+                  value: '杭州萧山国际机场 T4 航站楼',
+                  valueAlignment: ZFormRowValueAlignment.start,
+                ),
+                ZFormRow(
+                  label: '右对齐（end）',
+                  value: '¥1,280.00',
+                  valueAlignment: ZFormRowValueAlignment.end,
+                  showDivider: false,
+                ),
+              ],
+            ),
           ),
           DemoSection(
             title: isZh ? '输入限制与数字键盘' : 'Input Limits & Keyboard',
             description: isZh
                 ? '配置 maxLength 限制字符数与 keyboardType 呼出数字键盘'
                 : 'Restrict length and switch keyboard type for numeric fields',
-            child: _card(context, [
-              ZFormRow(
-                label: '预算金额',
-                controller: _budgetCtrl,
-                placeholder: '请输入整数金额',
-                keyboardType: TextInputType.number,
-                maxLength: 6,
-                trailing: Text(
-                  '元',
-                  textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
-                  style: ZTextStyles.body.copyWith(color: t.textSecondary),
+            child: ZFormGroup(
+              children: [
+                ZFormRow(
+                  label: '预算金额',
+                  controller: _budgetCtrl,
+                  placeholder: '请输入整数金额',
+                  keyboardType: TextInputType.number,
+                  maxLength: 6,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  trailing: Text(
+                    '元',
+                    textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
+                    style: ZTextStyles.body.copyWith(color: t.textSecondary),
+                  ),
+                  onChanged: (_) {},
                 ),
-                onChanged: (_) {},
-              ),
-              const ZFormRow(
-                label: '企业税号',
-                initialValue: '91330100MA2XXXXXX8',
-                readOnly: true,
-                showDivider: false,
-              ),
-            ]),
+                const ZFormRow(
+                  label: '企业税号',
+                  initialValue: '91330100MA2XXXXXX8',
+                  readOnly: true,
+                  showDivider: false,
+                ),
+              ],
+            ),
           ),
           DemoSection(
             title: isZh ? '完整表单提交校验' : 'Form Submission Validation',
             description: isZh
                 ? '点击“提交校验”一次性验证姓名非空与 11 位手机号格式'
                 : 'Run multi-field validation with inline error feedback',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _card(context, [
-                  ZFormRow(
-                    label: '申请人',
-                    required: true,
-                    controller: _applicantCtrl,
-                    placeholder: '请输入真实姓名',
-                    errorText: _applicantErr,
-                    clearable: true,
-                    onChanged: (_) {
-                      if (_applicantErr != null) {
-                        setState(() => _applicantErr = null);
-                      }
-                    },
+            child: ZForm(
+              controller: _formCtrl,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ZFormGroup(
+                    children: [
+                      ZFormRow(
+                        name: 'applicant',
+                        label: '申请人',
+                        required: true,
+                        controller: _applicantCtrl,
+                        placeholder: '请输入真实姓名',
+                        clearable: true,
+                        validator: (v) => (v == null || v.trim().isEmpty)
+                            ? '请输入申请人姓名'
+                            : null,
+                      ),
+                      ZFormRow(
+                        name: 'phone',
+                        label: '手机号',
+                        required: true,
+                        controller: _phoneCtrl,
+                        placeholder: '请输入 11 位手机号',
+                        keyboardType: TextInputType.phone,
+                        maxLength: 11,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        clearable: true,
+                        showDivider: false,
+                        validator: (v) => (v == null || v.trim().length != 11)
+                            ? '请输入 11 位手机号码'
+                            : null,
+                      ),
+                    ],
                   ),
-                  ZFormRow(
-                    label: '手机号',
-                    required: true,
-                    controller: _phoneCtrl,
-                    placeholder: '请输入 11 位手机号',
-                    keyboardType: TextInputType.phone,
-                    maxLength: 11,
-                    errorText: _phoneErr,
-                    clearable: true,
-                    showDivider: false,
-                    onChanged: (_) {
-                      if (_phoneErr != null) {
-                        setState(() => _phoneErr = null);
-                      }
-                    },
+                  const SizedBox(height: ZSpacing.s3),
+                  ZBaseButton(
+                    label: '提交校验',
+                    type: ZBaseButtonType.primary,
+                    block: true,
+                    shape: ZBaseButtonShape.round,
+                    onPressed: _validateFullForm,
                   ),
-                ]),
-                const SizedBox(height: ZSpacing.s3),
-                ZBaseButton(
-                  label: '提交校验',
-                  type: ZBaseButtonType.primary,
-                  block: true,
-                  shape: ZBaseButtonShape.round,
-                  onPressed: _validateFullForm,
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           DemoSection(
@@ -323,18 +318,22 @@ class _FormRowDemoPageState extends State<FormRowDemoPage> {
             description: isZh
                 ? '标签置于上方，留出整行宽度给多行说明输入'
                 : 'Stack label above multi-line note inputs',
-            child: _card(context, [
-              ZFormRow(
-                label: '超标原因与备注说明',
-                layout: ZFormRowLayout.vertical,
-                controller: _noteCtrl,
-                placeholder: '若当前行程超出差标上限，请填写具体原因',
-                maxLines: 3,
-                clearable: true,
-                showDivider: false,
-                onChanged: (_) {},
-              ),
-            ]),
+            child: ZFormGroup(
+              children: [
+                ZFormRow(
+                  label: '超标原因与备注说明',
+                  layout: ZFormRowLayout.vertical,
+                  controller: _noteCtrl,
+                  placeholder: '若当前行程超出差标上限，请填写具体原因',
+                  maxLines: 3,
+                  maxLength: 100,
+                  showWordLimit: true,
+                  clearable: true,
+                  showDivider: false,
+                  onChanged: (_) {},
+                ),
+              ],
+            ),
           ),
         ],
       ),

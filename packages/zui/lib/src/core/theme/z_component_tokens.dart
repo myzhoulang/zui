@@ -9,7 +9,11 @@ extension ZComponentTokensX on ZTokens {
   ZTabsTokens get tabs => ZTabsTokens(this);
   ZToastTokens get toast => ZToastTokens(this);
   ZTagTokens get tag => ZTagTokens(this);
+  ZFormTokens get form => ZFormTokens(this);
   ZFormRowTokens get formRow => ZFormRowTokens(this);
+  ZNumberKeyboardTokens get numberKeyboard => ZNumberKeyboardTokens(this);
+  ZPasscodeInputTokens get passcodeInput => ZPasscodeInputTokens(this);
+  ZPickerTokens get picker => ZPickerTokens(this);
   ZBottomSheetTokens get bottomSheet => ZBottomSheetTokens(this);
   ZAppBarTokens get appBar => ZAppBarTokens(this);
   ZBottomBarTokens get bottomBar => ZBottomBarTokens(this);
@@ -361,6 +365,8 @@ class ZFormRowTokens {
   Color get iconColor => _t.textSecondary;
   Color get clearIconColor => _t.textPlaceholder;
   Color get loadingIndicatorColor => _t.primary;
+  Color get counterColor => _t.textTertiary;
+  Color get counterLimitColor => _t.danger;
 
   // Geometry
   double get minHeight => 48;
@@ -795,4 +801,105 @@ class ZLoadMoreTokens {
   double get indicatorSize => 16;
   double get dividerWidth => 48;
   double get dividerHeight => 1;
+}
+
+class ZFormTokens {
+  const ZFormTokens(this._t);
+  final ZTokens _t;
+
+  Color get groupBg => _t.surface;
+  Color get groupBorderColor => _t.border;
+  Color get headerColor => _t.textSecondary;
+  Color get footerColor => _t.textTertiary;
+
+  double get groupRadius => ZRadius.lg;
+  double get groupBorderWidth => 1;
+  double get headerPaddingH => ZSpacing.s4;
+  double get headerPaddingTop => ZSpacing.s3;
+  double get headerPaddingBottom => ZSpacing.s2;
+  double get footerPaddingH => ZSpacing.s4;
+  double get footerPaddingTop => ZSpacing.s2;
+  double get footerPaddingBottom => ZSpacing.s2;
+  double get insetPaddingH => ZSpacing.s4;
+}
+
+class ZPickerTokens {
+  const ZPickerTokens(this._t);
+  final ZTokens _t;
+
+  Color get bg => _t.surface;
+  Color get selectedTextColor => _t.textPrimary;
+  Color get unselectedTextColor => _t.textSecondary;
+  Color get disabledTextColor => _t.disabledText;
+  Color get indicatorBg => Color.lerp(_t.surface, _t.textPrimary, 0.04)!;
+  Color get indicatorBorderColor => _t.border;
+  Color get fadeColor => _t.surface;
+  Color get focusRingColor => _t.primary.withValues(alpha: 0.25);
+
+  double get itemExtent => 44;
+  int get visibleItemCount => 5;
+  double get horizontalPadding => ZSpacing.s3;
+  double get indicatorRadius => ZRadius.sm;
+  double get indicatorHorizontalMargin => ZSpacing.s3;
+  double get borderWidth => 1;
+}
+
+class ZNumberKeyboardTokens {
+  const ZNumberKeyboardTokens(this._t);
+  final ZTokens _t;
+
+  bool get _isDark => _t.brightness == Brightness.dark;
+
+  Color get bg => _t.bgPage;
+  Color get headerBg => _t.surface;
+  Color get headerBorderColor => _t.border;
+  Color get titleColor => _t.textSecondary;
+  Color get closeIconColor => _t.textSecondary;
+  Color get keyBg => _t.surface;
+  Color get keyPressedBg => Color.lerp(_t.surface, _t.textPrimary, 0.08)!;
+  Color get keyTextColor => _t.textPrimary;
+  Color get actionKeyBg => Color.lerp(_t.bgPage, _t.textPrimary, 0.04)!;
+  Color get confirmBg => _t.primary;
+  Color get confirmPressedBg => Color.lerp(
+        _t.primary,
+        _isDark ? ZTokens.pureLight : ZTokens.pureDark,
+        0.12,
+      )!;
+  Color get confirmTextColor => _t.onPrimary;
+  Color get disabledConfirmBg => _t.disabledBg;
+  Color get disabledConfirmTextColor => _t.disabledText;
+
+  double get keyMinHeight => 48;
+  double get keyGap => ZSpacing.s2;
+  double get padding => ZSpacing.s2;
+  double get keyRadius => ZRadius.md;
+  double get headerMinHeight => 44;
+  double get minTouchTarget => 44;
+}
+
+class ZPasscodeInputTokens {
+  const ZPasscodeInputTokens(this._t);
+  final ZTokens _t;
+
+  Color get cellBg => _t.surface;
+  Color get disabledBg => _t.disabledBg;
+  Color get borderColor => _t.border;
+  Color get focusedBorderColor => _t.primary;
+  Color get errorBorderColor => _t.danger;
+  Color get textColor => _t.textPrimary;
+  Color get disabledTextColor => _t.disabledText;
+  Color get dotColor => _t.textPrimary;
+  Color get cursorColor => _t.primary;
+  Color get helperColor => _t.textTertiary;
+  Color get errorColor => _t.danger;
+  Color get focusRingColor => _t.primary.withValues(alpha: 0.2);
+
+  double get cellMinHeight => 48;
+  double get cellGap => ZSpacing.s2;
+  double get cellRadius => ZRadius.md;
+  double get borderWidth => 1;
+  double get focusedBorderWidth => 1.5;
+  double get dotSize => 10;
+  double get cursorWidth => 1.5;
+  double get cursorHeight => 20;
 }

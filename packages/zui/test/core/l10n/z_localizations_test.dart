@@ -24,6 +24,11 @@ void main() {
       expect(l10n.localeSection, '语言切换');
       expect(l10n.chipCompliant, '差规标准');
       expect(l10n.buttonPrimary, '主按钮');
+      expect(l10n.pickerSelectPrompt, '请选择');
+      expect(l10n.pickerYearUnit, '年');
+      expect(l10n.pickerMinuteUnit, '分');
+      expect(l10n.keyboardSecurityTitle, '安全数字键盘');
+      expect(l10n.passcodeSemanticLabel, '密码或验证码输入框');
     });
 
     testWidgets('loads English strings for en_US', (tester) async {
@@ -46,6 +51,11 @@ void main() {
       expect(l10n.localeSection, 'Language');
       expect(l10n.chipCompliant, 'Policy');
       expect(l10n.buttonPrimary, 'Primary');
+      expect(l10n.pickerSelectPrompt, 'Select');
+      expect(l10n.pickerYearUnit, '');
+      expect(l10n.pickerMinuteUnit, '');
+      expect(l10n.keyboardSecurityTitle, 'Secure Numeric Keyboard');
+      expect(l10n.passcodeSemanticLabel, 'Passcode input');
     });
 
     testWidgets('context.zL10n falls back to Chinese when no delegate mounted',

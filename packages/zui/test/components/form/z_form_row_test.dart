@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zui/zui.dart';
 
@@ -304,6 +305,68 @@ void main() {
         label: '备注说明',
         layout: ZFormRowLayout.vertical,
       );
+    });
+
+    testWidgets('supports inputFormatters, autofillHints, and showWordLimit',
+        (tester) async {
+      final amountCtrl = TextEditingController();
+      final noteCtrl = TextEditingController();
+      addTearDown(amountCtrl.dispose);
+      addTearDown(noteCtrl.dispose);
+
+      await tester.pumpWidget(
+        _wrap(
+          Column(
+            children: [
+              ZFormRow(
+                label: '金额',
+                controller: amountCtrl,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                autofillHints: const [AutofillHints.transactionAmount],
+              ),
+              ZFormRow(
+                label: '备注',
+                layout: ZFormRowLayout.vertical,
+                controller: noteCtrl,
+                maxLines: 3,
+                maxLength: 5,
+                showWordLimit: true,
+                helperText: '请简述行程',
+              ),
+            ],
+          ),
+          width: 360,
+          textScale: 1.3,
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.first, '12ab34');
+      await tester.pump();
+      expect(amountCtrl.text, '1234');
+
+      final amountTf = tester.widget<TextField>(fields.first);
+      expect(
+        amountTf.autofillHints,
+        contains(AutofillHints.transactionAmount),
+      );
+
+      final tokens = _themes.first.$2;
+      final initialCounter =
+          tester.widget<Text>(find.byKey(ZFormRow.wordLimitKey));
+      expect(initialCounter.data, '0/5');
+      expect(initialCounter.style?.color, tokens.formRow.counterColor);
+
+      await tester.enterText(fields.last, '出差去北京');
+      await tester.pump();
+      final limitCounter =
+          tester.widget<Text>(find.byKey(ZFormRow.wordLimitKey));
+      expect(limitCounter.data, '5/5');
+      expect(limitCounter.style?.color, tokens.formRow.counterLimitColor);
+      expect(tester.takeException(), isNull);
     });
   });
 }
