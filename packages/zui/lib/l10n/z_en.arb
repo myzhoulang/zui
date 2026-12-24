@@ -66,6 +66,11 @@
   "pickerSelectTime": "Select Time",
   "pickerSemanticLabel": "Wheel picker",
   "pickerYearUnit": "",
+  "pullRefreshError": "Refresh failed",
+  "pullRefreshLoading": "Refreshing...",
+  "pullRefreshLoosing": "Release to refresh...",
+  "pullRefreshPulling": "Pull to refresh...",
+  "pullRefreshSuccess": "Refreshed",
   "rateSemanticLabel": "Rating",
   "rateStarsValue": "{value} stars",
   "@rateStarsValue": {

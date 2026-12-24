@@ -1,0 +1,116 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zui/zui.dart';
+
+void main() {
+  Widget wrap(Widget child, {ZTokens? tokens, double textScale = 1.0}) {
+    final t = tokens ?? ZTokens.fromPrimary(const Color(0xFF1EAD6F));
+    return MaterialApp(
+      theme: t.toMaterialTheme(),
+      builder: (context, inner) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(textScale),
+        ),
+        child: inner!,
+      ),
+      home: Scaffold(body: child),
+    );
+  }
+
+  testWidgets('swipes open, closes sibling via group controller, fires action',
+      (tester) async {
+    final group = ZSwipeCellGroupController();
+    final ctrlA = ZSwipeCellController();
+    final ctrlB = ZSwipeCellController();
+    addTearDown(ctrlA.dispose);
+    addTearDown(ctrlB.dispose);
+
+    var deleted = 0;
+
+    await tester.pumpWidget(
+      wrap(
+        ListView(
+          children: [
+            ZSwipeCell(
+              controller: ctrlA,
+              groupController: group,
+              rightActions: [
+                ZSwipeAction(
+                  label: '删除',
+                  tone: ZSwipeActionTone.danger,
+                  onPressed: () => deleted++,
+                ),
+              ],
+              child: const ZListTile(title: '行程 A', showDivider: false),
+            ),
+            ZSwipeCell(
+              controller: ctrlB,
+              groupController: group,
+              rightActions: const [
+                ZSwipeAction(
+                  label: '归档',
+                  tone: ZSwipeActionTone.primary,
+                ),
+              ],
+              child: const ZListTile(title: '行程 B', showDivider: false),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    // Swipe A left to reveal delete
+    await tester.drag(find.text('行程 A'), const Offset(-120, 0));
+    await tester.pumpAndSettle();
+    expect(ctrlA.isOpen, isTrue);
+
+    // Open B programmatically -> auto closes A
+    ctrlB.openRight();
+    await tester.pumpAndSettle();
+    expect(ctrlA.isOpen, isFalse);
+    expect(ctrlB.isOpen, isTrue);
+
+    // Re-open A and tap delete action
+    ctrlA.openRight();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ZSwipeCell.actionKey(ZSwipeSide.right, 0)).first);
+    await tester.pumpAndSettle();
+    expect(deleted, 1);
+    expect(ctrlA.isOpen, isFalse);
+  });
+
+  testWidgets('passes 6-theme 360px 1.3x textScaler without overflow',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    for (final primary in [
+      const Color(0xFF1EAD6F),
+      const Color(0xFF5373DB),
+      const Color(0xFFFADB14),
+    ]) {
+      for (final brightness in Brightness.values) {
+        await tester.pumpWidget(
+          wrap(
+            const ZSwipeCell(
+              rightActions: [
+                ZSwipeAction(label: '置顶', tone: ZSwipeActionTone.primary),
+                ZSwipeAction(label: '删除', tone: ZSwipeActionTone.danger),
+              ],
+              child: ZListTile(
+                title: '杭州东 → 上海虹桥 G7502',
+                subtitle: '待审批 · 差规内',
+                showDivider: false,
+              ),
+            ),
+            tokens: ZTokens.fromPrimary(primary, brightness: brightness),
+            textScale: 1.3,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
+}

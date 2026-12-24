@@ -15,6 +15,8 @@ extension ZComponentTokensX on ZTokens {
   ZTabBarTokens get tabBar => ZTabBarTokens(this);
   ZDropdownMenuTokens get dropdownMenu => ZDropdownMenuTokens(this);
   ZCollapseTokens get collapse => ZCollapseTokens(this);
+  ZSwipeCellTokens get swipeCell => ZSwipeCellTokens(this);
+  ZPullRefreshTokens get pullRefresh => ZPullRefreshTokens(this);
   ZTabsTokens get tabs => ZTabsTokens(this);
   ZToastTokens get toast => ZToastTokens(this);
   ZTagTokens get tag => ZTagTokens(this);
@@ -1077,4 +1079,34 @@ class ZCollapseTokens {
 
   double get headerMinHeight => 48;
   double get radius => ZRadius.lg;
+}
+
+class ZSwipeCellTokens {
+  const ZSwipeCellTokens(this._t);
+  final ZTokens _t;
+
+  Color get neutralBg => _t.textSecondary;
+  Color get neutralText => _t.surface;
+  Color get primaryBg => _t.primary;
+  Color get primaryText => _t.onPrimary;
+  Color get warningBg => _t.warning;
+  Color get warningText => ZTokens.contrastOn(_t.warning);
+  Color get dangerBg => _t.danger;
+  Color get dangerText => ZTokens.contrastOn(_t.danger);
+
+  double get actionMinWidth => 68;
+  double get minHeight => 48;
+}
+
+class ZPullRefreshTokens {
+  const ZPullRefreshTokens(this._t);
+  final ZTokens _t;
+
+  Color get indicatorColor => _t.primary;
+  Color get textColor => _t.textSecondary;
+  Color get successColor => _t.success;
+  Color get errorColor => _t.danger;
+  Color get bg => _t.bgPage;
+
+  double get headerHeight => 56;
 }

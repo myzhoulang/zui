@@ -481,6 +481,24 @@ class ZuiWidgetbookApp extends StatelessWidget {
               ],
             ),
             WidgetbookComponent(
+              name: 'ZSwipeCell',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Swipe Actions',
+                  builder: (context) => const _ZSwipeCellPreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZPullRefresh',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Cross-platform Refresh',
+                  builder: (context) => const _ZPullRefreshPreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
               name: 'ZBottomSheet',
               useCases: [
                 WidgetbookUseCase(
@@ -1895,6 +1913,63 @@ class _ZCollapsePreview extends StatelessWidget {
             title: '行李额说明',
             child: Text('免费托运 20kg。'),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ZSwipeCellPreview extends StatelessWidget {
+  const _ZSwipeCellPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(ZSpacing.s4),
+      child: ZSwipeCell(
+        rightActions: [
+          ZSwipeAction(
+            label: '置顶',
+            tone: ZSwipeActionTone.primary,
+            onPressed: () => showZToast(context, '已置顶'),
+          ),
+          ZSwipeAction(
+            label: '删除',
+            tone: ZSwipeActionTone.danger,
+            onPressed: () => showZToast(context, '已删除'),
+          ),
+        ],
+        child: const ZListTile(
+          title: '杭州东 → 上海虹桥 G7502',
+          subtitle: '向左滑动呼出操作按钮',
+          showDivider: false,
+        ),
+      ),
+    );
+  }
+}
+
+class _ZPullRefreshPreview extends StatefulWidget {
+  const _ZPullRefreshPreview();
+
+  @override
+  State<_ZPullRefreshPreview> createState() => _ZPullRefreshPreviewState();
+}
+
+class _ZPullRefreshPreviewState extends State<_ZPullRefreshPreview> {
+  int _count = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return ZPullRefresh(
+      onRefresh: () async {
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        if (mounted) setState(() => _count++);
+      },
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          ZListTile(title: '已刷新 $_count 次', subtitle: '下拉顶部触发刷新'),
         ],
       ),
     );

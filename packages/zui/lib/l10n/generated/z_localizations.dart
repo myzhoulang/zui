@@ -494,6 +494,36 @@ abstract class ZLocalizations {
   /// **'年'**
   String get pickerYearUnit;
 
+  /// No description provided for @pullRefreshError.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新失败'**
+  String get pullRefreshError;
+
+  /// No description provided for @pullRefreshLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新中…'**
+  String get pullRefreshLoading;
+
+  /// No description provided for @pullRefreshLoosing.
+  ///
+  /// In zh, this message translates to:
+  /// **'释放即可刷新…'**
+  String get pullRefreshLoosing;
+
+  /// No description provided for @pullRefreshPulling.
+  ///
+  /// In zh, this message translates to:
+  /// **'下拉即可刷新…'**
+  String get pullRefreshPulling;
+
+  /// No description provided for @pullRefreshSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新成功'**
+  String get pullRefreshSuccess;
+
   /// No description provided for @rateSemanticLabel.
   ///
   /// In zh, this message translates to:

@@ -207,6 +207,21 @@ class ZLocalizationsZh extends ZLocalizations {
   String get pickerYearUnit => '年';
 
   @override
+  String get pullRefreshError => '刷新失败';
+
+  @override
+  String get pullRefreshLoading => '刷新中…';
+
+  @override
+  String get pullRefreshLoosing => '释放即可刷新…';
+
+  @override
+  String get pullRefreshPulling => '下拉即可刷新…';
+
+  @override
+  String get pullRefreshSuccess => '刷新成功';
+
+  @override
   String get rateSemanticLabel => '评分';
 
   @override

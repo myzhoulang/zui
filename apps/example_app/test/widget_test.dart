@@ -48,6 +48,8 @@ void main() {
       ('Dialog 对话框', '提示框（ZDialog.alert）'),
       ('Toast 轻提示', '文字提示（showZToast）'),
       ('BottomSheet 底部弹窗', '基础弹窗（showZBottomSheet）'),
+      ('SwipeCell 滑动操作', '左滑操作与组级互斥收起'),
+      ('PullRefresh 下拉刷新', '兼容 iOS / Android / 鸿蒙物理特性'),
     ];
 
     for (final (entryLabel, sectionText) in routeExpectations) {

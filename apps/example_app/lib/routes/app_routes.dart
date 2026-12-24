@@ -22,6 +22,7 @@ import '../pages/notice_banner_demo_page.dart';
 import '../pages/page_skeleton_demo_page.dart';
 import '../pages/passcode_keyboard_demo_page.dart';
 import '../pages/picker_demo_page.dart';
+import '../pages/pull_refresh_demo_page.dart';
 import '../pages/radio_demo_page.dart';
 import '../pages/rate_demo_page.dart';
 import '../pages/search_bar_demo_page.dart';
@@ -29,6 +30,7 @@ import '../pages/skeleton_demo_page.dart';
 import '../pages/slider_demo_page.dart';
 import '../pages/step_timeline_demo_page.dart';
 import '../pages/stepper_demo_page.dart';
+import '../pages/swipe_cell_demo_page.dart';
 import '../pages/switch_demo_page.dart';
 import '../pages/tab_bar_demo_page.dart';
 import '../pages/tabs_demo_page.dart';
@@ -82,6 +84,8 @@ abstract final class AppRoutes {
   static const String dialog = '/components/dialog';
   static const String toast = '/components/toast';
   static const String bottomSheet = '/components/bottom-sheet';
+  static const String swipeCell = '/components/swipe-cell';
+  static const String pullRefresh = '/components/pull-refresh';
   static const String pageSkeleton = '/components/page-skeleton';
   static const String travelBookingFlow = '/flows/travel-booking';
 
@@ -279,6 +283,16 @@ abstract final class AppRoutes {
           labelZh: 'BottomSheet 底部弹窗',
           labelEn: 'BottomSheet',
         ),
+        DemoEntry(
+          route: swipeCell,
+          labelZh: 'SwipeCell 滑动操作',
+          labelEn: 'SwipeCell',
+        ),
+        DemoEntry(
+          route: pullRefresh,
+          labelZh: 'PullRefresh 下拉刷新',
+          labelEn: 'PullRefresh',
+        ),
       ],
     ),
     DemoGroup(
@@ -345,6 +359,9 @@ abstract final class AppRoutes {
       toast => (_) => ToastDemoPage(themeController: themeController),
       bottomSheet => (_) =>
           BottomSheetDemoPage(themeController: themeController),
+      swipeCell => (_) => SwipeCellDemoPage(themeController: themeController),
+      pullRefresh => (_) =>
+          PullRefreshDemoPage(themeController: themeController),
       pageSkeleton => (_) =>
           PageSkeletonDemoPage(themeController: themeController),
       travelBookingFlow => (_) =>

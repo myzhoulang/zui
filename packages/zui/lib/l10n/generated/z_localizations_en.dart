@@ -207,6 +207,21 @@ class ZLocalizationsEn extends ZLocalizations {
   String get pickerYearUnit => '';
 
   @override
+  String get pullRefreshError => 'Refresh failed';
+
+  @override
+  String get pullRefreshLoading => 'Refreshing...';
+
+  @override
+  String get pullRefreshLoosing => 'Release to refresh...';
+
+  @override
+  String get pullRefreshPulling => 'Pull to refresh...';
+
+  @override
+  String get pullRefreshSuccess => 'Refreshed';
+
+  @override
   String get rateSemanticLabel => 'Rating';
 
   @override

@@ -66,6 +66,11 @@
   "pickerSelectTime": "选择时间",
   "pickerSemanticLabel": "滚轮选择器",
   "pickerYearUnit": "年",
+  "pullRefreshError": "刷新失败",
+  "pullRefreshLoading": "刷新中…",
+  "pullRefreshLoosing": "释放即可刷新…",
+  "pullRefreshPulling": "下拉即可刷新…",
+  "pullRefreshSuccess": "刷新成功",
   "rateSemanticLabel": "评分",
   "rateStarsValue": "{value} 星",
   "@rateStarsValue": {

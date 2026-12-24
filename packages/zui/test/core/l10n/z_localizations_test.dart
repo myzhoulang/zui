@@ -36,6 +36,7 @@ void main() {
       expect(l10n.rateStarsValue('4.5'), '4.5 星');
       expect(l10n.dropdownMenuClose, '收起菜单');
       expect(l10n.collapseExpanded, '已展开');
+      expect(l10n.pullRefreshPulling, '下拉即可刷新…');
     });
 
     testWidgets('loads English strings for en_US', (tester) async {
@@ -70,6 +71,7 @@ void main() {
       expect(l10n.rateStarsValue('4.5'), '4.5 stars');
       expect(l10n.dropdownMenuClose, 'Close menu');
       expect(l10n.collapseExpanded, 'Expanded');
+      expect(l10n.pullRefreshPulling, 'Pull to refresh...');
     });
 
     testWidgets('context.zL10n falls back to Chinese when no delegate mounted',
