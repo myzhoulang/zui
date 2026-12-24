@@ -1,6 +1,8 @@
 export 'l10n/generated/z_localizations.dart';
+export 'src/components/basic/z_badge.dart';
 export 'src/components/basic/z_base_button.dart';
 export 'src/components/basic/z_tag.dart';
+export 'src/components/display/z_collapse.dart';
 export 'src/components/display/z_list_tile.dart';
 export 'src/components/display/z_step_timeline.dart';
 export 'src/components/feedback/z_bottom_sheet.dart';
@@ -29,6 +31,8 @@ export 'src/components/form/z_switch.dart';
 export 'src/components/form/z_uploader.dart';
 export 'src/components/navigation/z_app_bar.dart';
 export 'src/components/navigation/z_bottom_bar.dart';
+export 'src/components/navigation/z_dropdown_menu.dart';
+export 'src/components/navigation/z_tab_bar.dart';
 export 'src/components/navigation/z_tabs.dart';
 export 'src/core/l10n/z_locale_controller.dart';
 export 'src/core/theme/theme.dart';

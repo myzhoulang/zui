@@ -290,6 +290,18 @@ abstract class ZLocalizations {
   /// **'商旅精选'**
   String get chipSelected;
 
+  /// No description provided for @collapseCollapsed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已收起'**
+  String get collapseCollapsed;
+
+  /// No description provided for @collapseExpanded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已展开'**
+  String get collapseExpanded;
+
   /// No description provided for @componentSection.
   ///
   /// In zh, this message translates to:
@@ -313,6 +325,18 @@ abstract class ZLocalizations {
   /// In zh, this message translates to:
   /// **'基础架构演示'**
   String get demoTitle;
+
+  /// No description provided for @dropdownMenuClose.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起菜单'**
+  String get dropdownMenuClose;
+
+  /// No description provided for @dropdownMenuReset.
+  ///
+  /// In zh, this message translates to:
+  /// **'重置'**
+  String get dropdownMenuReset;
 
   /// No description provided for @emptyDefaultTitle.
   ///

@@ -34,6 +34,8 @@ void main() {
       expect(l10n.cascaderPlaceholder, '请选择');
       expect(l10n.sliderSemanticLabel, '滑块');
       expect(l10n.rateStarsValue('4.5'), '4.5 星');
+      expect(l10n.dropdownMenuClose, '收起菜单');
+      expect(l10n.collapseExpanded, '已展开');
     });
 
     testWidgets('loads English strings for en_US', (tester) async {
@@ -66,6 +68,8 @@ void main() {
       expect(l10n.cascaderPlaceholder, 'Please select');
       expect(l10n.sliderSemanticLabel, 'Slider');
       expect(l10n.rateStarsValue('4.5'), '4.5 stars');
+      expect(l10n.dropdownMenuClose, 'Close menu');
+      expect(l10n.collapseExpanded, 'Expanded');
     });
 
     testWidgets('context.zL10n falls back to Chinese when no delegate mounted',

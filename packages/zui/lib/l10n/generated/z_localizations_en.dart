@@ -105,6 +105,12 @@ class ZLocalizationsEn extends ZLocalizations {
   String get chipSelected => 'Selected';
 
   @override
+  String get collapseCollapsed => 'Collapsed';
+
+  @override
+  String get collapseExpanded => 'Expanded';
+
+  @override
   String get componentSection => 'Components';
 
   @override
@@ -115,6 +121,12 @@ class ZLocalizationsEn extends ZLocalizations {
 
   @override
   String get demoTitle => 'Architecture Demo';
+
+  @override
+  String get dropdownMenuClose => 'Close menu';
+
+  @override
+  String get dropdownMenuReset => 'Reset';
 
   @override
   String get emptyDefaultTitle => 'No data';

@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:zui/zui.dart';
 
 import '../pages/app_bar_demo_page.dart';
+import '../pages/badge_demo_page.dart';
 import '../pages/bottom_bar_demo_page.dart';
 import '../pages/bottom_sheet_demo_page.dart';
 import '../pages/button_demo_page.dart';
 import '../pages/calendar_sheet_demo_page.dart';
 import '../pages/cascader_demo_page.dart';
 import '../pages/checkbox_demo_page.dart';
+import '../pages/collapse_demo_page.dart';
 import '../pages/dialog_demo_page.dart';
+import '../pages/dropdown_menu_demo_page.dart';
 import '../pages/empty_state_demo_page.dart';
 import '../pages/filter_chip_demo_page.dart';
 import '../pages/form_demo_page.dart';
@@ -27,6 +30,7 @@ import '../pages/slider_demo_page.dart';
 import '../pages/step_timeline_demo_page.dart';
 import '../pages/stepper_demo_page.dart';
 import '../pages/switch_demo_page.dart';
+import '../pages/tab_bar_demo_page.dart';
 import '../pages/tabs_demo_page.dart';
 import '../pages/tag_demo_page.dart';
 import '../pages/toast_demo_page.dart';
@@ -47,6 +51,7 @@ abstract final class AppRoutes {
   static const String home = '/';
   static const String button = '/components/button';
   static const String tag = '/components/tag';
+  static const String badge = '/components/badge';
   static const String filterChip = '/components/filter-chip';
   static const String form = '/components/form';
   static const String formRow = '/components/form-row';
@@ -63,9 +68,12 @@ abstract final class AppRoutes {
   static const String checkbox = '/components/checkbox';
   static const String radio = '/components/radio';
   static const String tabs = '/components/tabs';
+  static const String tabBar = '/components/tab-bar';
+  static const String dropdownMenu = '/components/dropdown-menu';
   static const String appBar = '/components/app-bar';
   static const String bottomBar = '/components/bottom-bar';
   static const String listTile = '/components/list-tile';
+  static const String collapse = '/components/collapse';
   static const String stepTimeline = '/components/step-timeline';
   static const String noticeBanner = '/components/notice-banner';
   static const String emptyState = '/components/empty-state';
@@ -91,6 +99,11 @@ abstract final class AppRoutes {
           route: tag,
           labelZh: 'Tag 标签',
           labelEn: 'Tag',
+        ),
+        DemoEntry(
+          route: badge,
+          labelZh: 'Badge 徽标',
+          labelEn: 'Badge',
         ),
       ],
     ),
@@ -185,6 +198,16 @@ abstract final class AppRoutes {
           labelEn: 'Tabs',
         ),
         DemoEntry(
+          route: tabBar,
+          labelZh: 'TabBar 底部导航',
+          labelEn: 'TabBar',
+        ),
+        DemoEntry(
+          route: dropdownMenu,
+          labelZh: 'DropdownMenu 下拉菜单',
+          labelEn: 'DropdownMenu',
+        ),
+        DemoEntry(
           route: appBar,
           labelZh: 'AppBar 顶部导航栏',
           labelEn: 'AppBar',
@@ -204,6 +227,11 @@ abstract final class AppRoutes {
           route: listTile,
           labelZh: 'ListTile 列表项',
           labelEn: 'ListTile',
+        ),
+        DemoEntry(
+          route: collapse,
+          labelZh: 'Collapse 折叠面板',
+          labelEn: 'Collapse',
         ),
         DemoEntry(
           route: stepTimeline,
@@ -280,6 +308,7 @@ abstract final class AppRoutes {
       home => homeBuilder,
       button => (_) => ButtonDemoPage(themeController: themeController),
       tag => (_) => TagDemoPage(themeController: themeController),
+      badge => (_) => BadgeDemoPage(themeController: themeController),
       filterChip => (_) => FilterChipDemoPage(themeController: themeController),
       form => (_) => FormDemoPage(themeController: themeController),
       formRow => (_) => FormRowDemoPage(themeController: themeController),
@@ -298,9 +327,13 @@ abstract final class AppRoutes {
       checkbox => (_) => CheckboxDemoPage(themeController: themeController),
       radio => (_) => RadioDemoPage(themeController: themeController),
       tabs => (_) => TabsDemoPage(themeController: themeController),
+      tabBar => (_) => TabBarDemoPage(themeController: themeController),
+      dropdownMenu => (_) =>
+          DropdownMenuDemoPage(themeController: themeController),
       appBar => (_) => AppBarDemoPage(themeController: themeController),
       bottomBar => (_) => BottomBarDemoPage(themeController: themeController),
       listTile => (_) => ListTileDemoPage(themeController: themeController),
+      collapse => (_) => CollapseDemoPage(themeController: themeController),
       stepTimeline => (_) =>
           StepTimelineDemoPage(themeController: themeController),
       noticeBanner => (_) =>

@@ -196,6 +196,10 @@ void main() {
           expect(t.cascader.listHeight, 320);
           expect(t.slider.minTouchTarget, greaterThanOrEqualTo(44));
           expect(t.rate.minTouchTarget, greaterThanOrEqualTo(44));
+          expect(t.badge.dangerText, ZTokens.contrastOn(t.danger));
+          expect(t.tabBar.minHeight, greaterThanOrEqualTo(44));
+          expect(t.dropdownMenu.barHeight, greaterThanOrEqualTo(44));
+          expect(t.collapse.headerMinHeight, greaterThanOrEqualTo(44));
           expect(t.filterChip.disabledBg, t.disabledBg);
           expect(t.radio.selectedDot, t.primary);
           expect(t.radio.minTouchTarget, greaterThanOrEqualTo(44));

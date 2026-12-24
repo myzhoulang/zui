@@ -11,6 +11,10 @@ extension ZComponentTokensX on ZTokens {
   ZCascaderTokens get cascader => ZCascaderTokens(this);
   ZSliderTokens get slider => ZSliderTokens(this);
   ZRateTokens get rate => ZRateTokens(this);
+  ZBadgeTokens get badge => ZBadgeTokens(this);
+  ZTabBarTokens get tabBar => ZTabBarTokens(this);
+  ZDropdownMenuTokens get dropdownMenu => ZDropdownMenuTokens(this);
+  ZCollapseTokens get collapse => ZCollapseTokens(this);
   ZTabsTokens get tabs => ZTabsTokens(this);
   ZToastTokens get toast => ZToastTokens(this);
   ZTagTokens get tag => ZTagTokens(this);
@@ -1004,4 +1008,73 @@ class ZRateTokens {
   double get iconSize => 24;
   double get gutter => ZSpacing.s1;
   double get minTouchTarget => 44;
+}
+
+class ZBadgeTokens {
+  const ZBadgeTokens(this._t);
+  final ZTokens _t;
+
+  Color get dangerBg => _t.danger;
+  Color get dangerText => ZTokens.contrastOn(_t.danger);
+  Color get primaryBg => _t.primary;
+  Color get primaryText => _t.onPrimary;
+  Color get warningBg => _t.warning;
+  Color get warningText => ZTokens.contrastOn(_t.warning);
+  Color get successBg => _t.success;
+  Color get successText => ZTokens.contrastOn(_t.success);
+  Color get neutralBg => _t.textSecondary;
+  Color get neutralText => _t.surface;
+  Color get borderColor => _t.surface;
+
+  double get dotSize => 8;
+  double get minHeight => 18;
+  double get radius => ZRadius.pill;
+}
+
+class ZTabBarTokens {
+  const ZTabBarTokens(this._t);
+  final ZTokens _t;
+
+  Color get bg => _t.surface;
+  Color get borderColor => _t.border;
+  Color get activeColor => _t.primary;
+  Color get inactiveColor => _t.textSecondary;
+
+  double get minHeight => 52;
+  double get iconSize => 22;
+  double get itemGap => 2;
+}
+
+class ZDropdownMenuTokens {
+  const ZDropdownMenuTokens(this._t);
+  final ZTokens _t;
+
+  Color get barBg => _t.surface;
+  Color get barBorderColor => _t.border;
+  Color get activeColor => _t.primary;
+  Color get inactiveColor => _t.textPrimary;
+  Color get disabledColor => _t.disabledText;
+  Color get panelBg => _t.surface;
+  Color get scrim => ZTokens.scrim;
+
+  double get barHeight => 44;
+  double get panelRadius => ZRadius.lg;
+  double get optionMinHeight => 46;
+  double get maxPanelHeightRatio => 0.6;
+}
+
+class ZCollapseTokens {
+  const ZCollapseTokens(this._t);
+  final ZTokens _t;
+
+  Color get bg => _t.surface;
+  Color get dividerColor => _t.border;
+  Color get titleColor => _t.textPrimary;
+  Color get valueColor => _t.textSecondary;
+  Color get contentTextColor => _t.textSecondary;
+  Color get disabledColor => _t.disabledText;
+  Color get arrowColor => _t.textTertiary;
+
+  double get headerMinHeight => 48;
+  double get radius => ZRadius.lg;
 }

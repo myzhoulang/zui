@@ -445,6 +445,42 @@ class ZuiWidgetbookApp extends StatelessWidget {
               ],
             ),
             WidgetbookComponent(
+              name: 'ZBadge',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Counts, Dots & Tones',
+                  builder: (context) => const _ZBadgePreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZTabBar',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Bottom Navigation',
+                  builder: (context) => const _ZTabBarPreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZDropdownMenu',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Filter Bar',
+                  builder: (context) => const _ZDropdownMenuPreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZCollapse',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Accordion Card',
+                  builder: (context) => const _ZCollapsePreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
               name: 'ZBottomSheet',
               useCases: [
                 WidgetbookUseCase(
@@ -1746,6 +1782,120 @@ class _ZRatePreviewState extends State<_ZRatePreview> {
         allowHalf: true,
         allowClear: true,
         onChanged: (v) => setState(() => _val = v),
+      ),
+    );
+  }
+}
+
+class _ZBadgePreview extends StatelessWidget {
+  const _ZBadgePreview();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Wrap(
+        spacing: ZSpacing.s4,
+        children: [
+          ZBadge(count: 6, child: Icon(Icons.mail_outline)),
+          ZBadge(count: 128, max: 99),
+          ZBadge.dot(child: Icon(Icons.notifications_outlined)),
+          ZBadge(content: 'NEW', tone: ZBadgeTone.primary),
+        ],
+      ),
+    );
+  }
+}
+
+class _ZTabBarPreview extends StatefulWidget {
+  const _ZTabBarPreview();
+
+  @override
+  State<_ZTabBarPreview> createState() => _ZTabBarPreviewState();
+}
+
+class _ZTabBarPreviewState extends State<_ZTabBarPreview> {
+  int _idx = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ZTabBar(
+        currentIndex: _idx,
+        safeArea: false,
+        items: const [
+          ZTabBarItem(label: '首页', icon: Icons.home_outlined),
+          ZTabBarItem(label: '行程', icon: Icons.route_outlined, dot: true),
+          ZTabBarItem(
+            label: '审批',
+            icon: Icons.fact_check_outlined,
+            badgeCount: 5,
+          ),
+          ZTabBarItem(label: '我的', icon: Icons.person_outline),
+        ],
+        onTap: (i) => setState(() => _idx = i),
+      ),
+    );
+  }
+}
+
+class _ZDropdownMenuPreview extends StatefulWidget {
+  const _ZDropdownMenuPreview();
+
+  @override
+  State<_ZDropdownMenuPreview> createState() => _ZDropdownMenuPreviewState();
+}
+
+class _ZDropdownMenuPreviewState extends State<_ZDropdownMenuPreview> {
+  String _sort = 'default';
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const SizedBox(height: ZSpacing.s6),
+        ZDropdownMenu(
+          items: [
+            ZDropdownMenuItem<Object?>(
+              title: _sort == 'default' ? '综合排序' : '价格最低',
+              value: _sort,
+              options: const [
+                ZDropdownOption(value: 'default', label: '综合排序'),
+                ZDropdownOption(value: 'price', label: '价格最低'),
+              ],
+              onChanged: (v) => setState(() => _sort = v as String),
+            ),
+            const ZDropdownMenuItem<Object?>(title: '舱位'),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _ZCollapsePreview extends StatelessWidget {
+  const _ZCollapsePreview();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.all(ZSpacing.s4),
+      child: ZCollapse(
+        accordion: true,
+        card: true,
+        initialExpandedIds: {'a'},
+        items: [
+          ZCollapseItem(
+            id: 'a',
+            title: '退改签规则',
+            child: Text('起飞前 2 小时免费退票。'),
+          ),
+          ZCollapseItem(
+            id: 'b',
+            title: '行李额说明',
+            child: Text('免费托运 20kg。'),
+          ),
+        ],
       ),
     );
   }

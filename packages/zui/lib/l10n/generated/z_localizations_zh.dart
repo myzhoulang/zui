@@ -105,6 +105,12 @@ class ZLocalizationsZh extends ZLocalizations {
   String get chipSelected => '商旅精选';
 
   @override
+  String get collapseCollapsed => '已收起';
+
+  @override
+  String get collapseExpanded => '已展开';
+
+  @override
   String get componentSection => '组件层演示';
 
   @override
@@ -115,6 +121,12 @@ class ZLocalizationsZh extends ZLocalizations {
 
   @override
   String get demoTitle => '基础架构演示';
+
+  @override
+  String get dropdownMenuClose => '收起菜单';
+
+  @override
+  String get dropdownMenuReset => '重置';
 
   @override
   String get emptyDefaultTitle => '暂无数据';
