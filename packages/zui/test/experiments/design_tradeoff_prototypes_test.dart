@@ -300,11 +300,15 @@ void main() {
           borderRadius: BorderRadius.vertical(top: Radius.circular(2)),
         );
 
+        final TargetPlatform secondaryPlatform =
+            TargetPlatform.values.where((p) => p.name == 'ohos').firstOrNull ??
+                TargetPlatform.android;
+
         // Material showModalBottomSheet 受宿主 bottomSheetTheme 影响且默认受 9/16 高度上限约束
         await tester.pumpWidget(
           _wrap(
             tokens: tokens,
-            platform: TargetPlatform.ohos,
+            platform: secondaryPlatform,
             hostBottomSheetTheme: const BottomSheetThemeData(
               shape: hostOverrideShape,
             ),
@@ -340,8 +344,8 @@ void main() {
         await tester.tapAt(const Offset(180, 40));
         await tester.pumpAndSettle();
 
-        // 自研 ZBottomSheet 在 iOS 与 ohos 上保持一致圆角、安全区与 0.85 高度上限
-        for (final platform in [TargetPlatform.iOS, TargetPlatform.ohos]) {
+        // 自研 ZBottomSheet 在 iOS 与目标平台（ohos / android）上保持一致圆角、安全区与 0.85 高度上限
+        for (final platform in [TargetPlatform.iOS, secondaryPlatform]) {
           await tester.pumpWidget(
             _wrap(
               tokens: tokens,
@@ -397,7 +401,7 @@ void main() {
         }
 
         // Confirm defaultTargetPlatform sanity import check
-        expect(TargetPlatform.ohos, isNotNull);
+        expect(secondaryPlatform, isA<TargetPlatform>());
         expect(defaultTargetPlatform, isA<TargetPlatform>());
       },
     );

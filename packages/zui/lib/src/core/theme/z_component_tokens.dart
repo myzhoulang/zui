@@ -28,9 +28,9 @@ class ZButtonTokens {
 
   bool get _isDark => _t.brightness == Brightness.dark;
   Color _hoverShade(Color c) =>
-      Color.lerp(c, const Color(0xFFFFFFFF), _isDark ? 0.12 : 0.14)!;
+      Color.lerp(c, ZTokens.pureLight, _isDark ? 0.12 : 0.14)!;
   Color _pressedShade(Color c) =>
-      Color.lerp(c, const Color(0xFF000000), _isDark ? 0.16 : 0.14)!;
+      Color.lerp(c, ZTokens.pureDark, _isDark ? 0.16 : 0.14)!;
 
   Color get primaryBg => _t.primary;
   Color get primaryBgHover => _hoverShade(_t.primary);
@@ -91,8 +91,8 @@ class ZButtonTokens {
   Color get disabledBg => _t.disabledBg;
   Color get disabledText => _t.disabledText;
   Color get disabledBorder => Color.lerp(_t.border, _t.textPlaceholder, 0.45)!;
-  Color get ghostDefaultColor => const Color(0xFFFFFFFF);
-  Color get ghostDisabledColor => const Color(0x66FFFFFF);
+  Color get ghostDefaultColor => ZTokens.pureLight;
+  Color get ghostDisabledColor => ZTokens.pureLight.withValues(alpha: 0.40);
   Color get focusRingColor => Color.lerp(_t.surface, _t.primary, 0.35)!;
 
   // Gradients (derived strictly from semantic tokens)
@@ -132,8 +132,7 @@ class ZButtonTokens {
         tileMode: g.tileMode,
         transform: g.transform,
         colors: [
-          for (final c in g.colors)
-            Color.lerp(c, const Color(0xFFFFFFFF), 0.12)!,
+          for (final c in g.colors) Color.lerp(c, ZTokens.pureLight, 0.12)!,
         ],
       );
   LinearGradient gradientForPressed(LinearGradient g) => LinearGradient(
@@ -143,8 +142,7 @@ class ZButtonTokens {
         tileMode: g.tileMode,
         transform: g.transform,
         colors: [
-          for (final c in g.colors)
-            Color.lerp(c, const Color(0xFF000000), 0.16)!,
+          for (final c in g.colors) Color.lerp(c, ZTokens.pureDark, 0.16)!,
         ],
       );
 
@@ -448,7 +446,7 @@ class ZBottomBarTokens {
   double get minHeight => 56;
   double get minTouchTarget => 44;
   double get paddingH => ZSpacing.s4;
-  double get paddingV => ZSpacing.s2;
+  double get paddingV => ZSpacing.s3;
   double get actionGap => ZSpacing.s2;
   double get sectionGap => ZSpacing.s3;
   double get iconSize => 20;

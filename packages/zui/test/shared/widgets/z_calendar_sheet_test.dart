@@ -155,6 +155,58 @@ void main() {
       expect(picked!.nights, 3);
     });
 
+    testWidgets('cross-week range applies rounded outer caps on row edges',
+        (tester) async {
+      final radius = Radius.circular(_themes.first.$2.calendarSheet.radius);
+      await tester.pumpWidget(
+        _wrapApp(
+          homeBuilder: (_) => ZCalendarSheet(
+            mode: ZCalendarSelectionMode.range,
+            minDate: minDate,
+            maxDate: maxDate,
+            initialRange: ZCalendarRange(
+              start: DateTime(2026, 12, 26),
+              end: DateTime(2026, 12, 29),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      BoxDecoration decorationFor(DateTime day) {
+        final container = tester.widget<AnimatedContainer>(
+          find
+              .descendant(
+                of: find.byKey(ZCalendarSheet.dayKey(day)),
+                matching: find.byType(AnimatedContainer),
+              )
+              .first,
+        );
+        return container.decoration! as BoxDecoration;
+      }
+
+      // 2026-12-26 is Saturday (row end & range start): rounded on all corners.
+      expect(
+        decorationFor(DateTime(2026, 12, 26)).borderRadius,
+        BorderRadius.all(radius),
+      );
+      // 2026-12-27 is Sunday (row start & in-range): rounded on left only.
+      expect(
+        decorationFor(DateTime(2026, 12, 27)).borderRadius,
+        BorderRadius.horizontal(left: radius),
+      );
+      // 2026-12-28 is Monday (middle in-range): square corners.
+      expect(
+        decorationFor(DateTime(2026, 12, 28)).borderRadius,
+        BorderRadius.zero,
+      );
+      // 2026-12-29 is Tuesday (range end): rounded on right only.
+      expect(
+        decorationFor(DateTime(2026, 12, 29)).borderRadius,
+        BorderRadius.horizontal(right: radius),
+      );
+    });
+
     testWidgets('uses contrastOn foreground across 3 primaries x light/dark',
         (tester) async {
       for (final (name, tokens) in _themes) {

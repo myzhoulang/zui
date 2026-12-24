@@ -326,21 +326,35 @@ class _ZCalendarSheetState extends State<ZCalendarSheet> {
               ),
             ),
           ),
-          SizedBox(height: 1, child: ColoredBox(color: t.dividerColor)),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: ZSpacing.s4,
-              vertical: ZSpacing.s3,
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: t.bg,
+              border: Border(
+                top: BorderSide(color: t.dividerColor, width: 1),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: t.dividerColor.withValues(alpha: 0.65),
+                  blurRadius: 8,
+                  offset: const Offset(0, -2),
+                ),
+              ],
             ),
-            child: ZBaseButton(
-              key: ZCalendarSheet.confirmButtonKey,
-              label: effectiveConfirmText,
-              type: ZBaseButtonType.primary,
-              size: ZBaseButtonSize.lg,
-              shape: ZBaseButtonShape.round,
-              block: true,
-              disabled: !_canConfirm,
-              onPressed: _canConfirm ? _handleConfirm : null,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: ZSpacing.s4,
+                vertical: ZSpacing.s3,
+              ),
+              child: ZBaseButton(
+                key: ZCalendarSheet.confirmButtonKey,
+                label: effectiveConfirmText,
+                type: ZBaseButtonType.primary,
+                size: ZBaseButtonSize.lg,
+                shape: ZBaseButtonShape.round,
+                block: true,
+                disabled: !_canConfirm,
+                onPressed: _canConfirm ? _handleConfirm : null,
+              ),
             ),
           ),
         ],
@@ -451,15 +465,32 @@ class _ZCalendarSheetState extends State<ZCalendarSheet> {
         ? t.selectedSubLabelColor
         : (disabled ? t.disabledDayColor : t.subLabelColor);
 
-    final borderRadius = isSingleSelected
-        ? BorderRadius.circular(t.radius)
-        : (isRangeStart && _rangeEnd != null
-            ? BorderRadius.horizontal(left: Radius.circular(t.radius))
-            : (isRangeEnd
-                ? BorderRadius.horizontal(right: Radius.circular(t.radius))
-                : (isInRange
-                    ? BorderRadius.zero
-                    : BorderRadius.circular(t.radius))));
+    final isRowStart = cellIndex % 7 == 0 || dayNum == 1;
+    final isRowEnd = cellIndex % 7 == 6 || dayNum == daysInMonth;
+    final bool roundLeft;
+    final bool roundRight;
+    if (isSingleSelected) {
+      roundLeft = true;
+      roundRight = true;
+    } else if (isRangeStart) {
+      roundLeft = true;
+      roundRight = _rangeEnd == null || isRowEnd;
+    } else if (isRangeEnd) {
+      roundLeft = isRowStart;
+      roundRight = true;
+    } else if (isInRange) {
+      roundLeft = isRowStart;
+      roundRight = isRowEnd;
+    } else {
+      roundLeft = true;
+      roundRight = true;
+    }
+    final borderRadius = BorderRadius.only(
+      topLeft: roundLeft ? Radius.circular(t.radius) : Radius.zero,
+      bottomLeft: roundLeft ? Radius.circular(t.radius) : Radius.zero,
+      topRight: roundRight ? Radius.circular(t.radius) : Radius.zero,
+      bottomRight: roundRight ? Radius.circular(t.radius) : Radius.zero,
+    );
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),

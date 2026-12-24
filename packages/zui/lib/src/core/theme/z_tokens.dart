@@ -182,6 +182,10 @@ class ZTokens extends ThemeExtension<ZTokens> {
   Color get disabledText => textPlaceholder;
   Color get skeleton => border;
 
+  /// 纯白与纯黑混色锚点（供组件层派生悬停/按压与幽灵态，避免组件层出现硬编码色值）。
+  static const Color pureLight = Color(0xFFFFFFFF);
+  static const Color pureDark = Color(0xFF000000);
+
   /// 弹窗遮罩（black 45%）。
   static const Color scrim = Color(0x73000000);
 

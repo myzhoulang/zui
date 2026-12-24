@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+failures=0
+
+check_absent() {
+  local label="$1"
+  local pattern="$2"
+  shift 2
+
+  local matches
+  if matches="$(grep -rnE "$pattern" "$@" 2>/dev/null || true)" && [[ -n "$matches" ]]; then
+    echo "FAIL: $label"
+    echo "$matches"
+    failures=$((failures + 1))
+  else
+    echo "PASS: $label"
+  fi
+}
+
+check_absent \
+  "No hardcoded Color(0x...) in shared widgets or component tokens" \
+  'Color\(0x' \
+  packages/zui/lib/src/shared/widgets \
+  packages/zui/lib/src/core/theme/z_component_tokens.dart
+
+check_absent \
+  "No raw TextStyle(...) in shared widgets" \
+  'TextStyle\(' \
+  packages/zui/lib/src/shared/widgets
+
+check_absent \
+  "No brand names in packages/zui" \
+  '曹操|吉利|CaoCao|Geely|caocao|geely' \
+  packages/zui
+
+check_absent \
+  "No machine-local user paths in pubspec.yaml" \
+  '(/Users/|C:\\Users\\)' \
+  pubspec.yaml
+
+if (( failures > 0 )); then
+  echo ""
+  echo "ZUI guard checks failed: $failures error(s)."
+  exit 1
+fi
+
+echo ""
+echo "All ZUI guard checks passed."

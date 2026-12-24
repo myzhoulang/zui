@@ -19,9 +19,11 @@ dependency_overrides:
     path: third_party/accessibility_tools
 
 melos:
-  sdkPath: /Users/zhoulangzhoulang/development/flutter_ohos
-
   scripts:
+    guards:
+      description: 白标、零硬编码色值与跨机路径门禁检查
+      run: ./scripts/check_zui_guards.sh
+
     analyze:
       description: 全仓静态检查
       run: dart analyze --fatal-infos .
