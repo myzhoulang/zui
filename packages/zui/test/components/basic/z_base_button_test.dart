@@ -1,6 +1,51 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zui/zui.dart';
+
+class _CountingCanvas implements Canvas {
+  _CountingCanvas(this._delegate);
+
+  final Canvas _delegate;
+  int drawPathCount = 0;
+  int translateCount = 0;
+  int saveCount = 0;
+  int restoreCount = 0;
+  Offset? lastTranslate;
+  Path? lastDrawnPath;
+  Paint? lastDrawPathPaint;
+
+  @override
+  void drawPath(Path path, Paint paint) {
+    drawPathCount++;
+    lastDrawnPath = path;
+    lastDrawPathPaint = paint;
+    _delegate.drawPath(path, paint);
+  }
+
+  @override
+  void save() {
+    saveCount++;
+    _delegate.save();
+  }
+
+  @override
+  void restore() {
+    restoreCount++;
+    _delegate.restore();
+  }
+
+  @override
+  void translate(double dx, double dy) {
+    translateCount++;
+    lastTranslate = Offset(dx, dy);
+    _delegate.translate(dx, dy);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 final _greenTokens = ZTokens.fromPrimary(const Color(0xFF1EAD6F));
 final _blueTokens = ZTokens.fromPrimary(const Color(0xFF5373DB));
@@ -806,6 +851,256 @@ void main() {
         );
 
         expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'dashed border batches into 1 drawPath and caches path across color changes and collapseLeft modes',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            Column(
+              children: [
+                ZBaseButton(
+                  label: 'SingleDashed',
+                  type: ZBaseButtonType.dashed,
+                  onPressed: () {},
+                ),
+                ZBaseButtonGroup(
+                  children: [
+                    ZBaseButton(
+                      label: 'GroupLeft',
+                      type: ZBaseButtonType.dashed,
+                      onPressed: () {},
+                    ),
+                    ZBaseButton(
+                      label: 'GroupRight',
+                      type: ZBaseButtonType.dashed,
+                      onPressed: () {},
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+
+        final standaloneBorder = _buttonMaterial(
+          tester,
+          find.widgetWithText(ZBaseButton, 'SingleDashed'),
+        ).shape! as OutlinedBorder;
+        final collapsedBorder = _buttonMaterial(
+          tester,
+          find.widgetWithText(ZBaseButton, 'GroupRight'),
+        ).shape! as OutlinedBorder;
+
+        const rect = Rect.fromLTWH(0, 0, 200, 40);
+        const colors = <Color>[
+          Color(0xFF1EAD6F),
+          Color(0xFF5373DB),
+          Color(0xFFE53935),
+        ];
+
+        Path? paintBorderAndVerify(OutlinedBorder baseBorder) {
+          Path? cachedPath;
+          for (var i = 0; i < colors.length; i++) {
+            final colored = i == 0
+                ? baseBorder.copyWith(
+                    side: baseBorder.side.copyWith(color: colors[i]),
+                  )
+                : ShapeBorder.lerp(
+                    baseBorder.copyWith(
+                      side: baseBorder.side.copyWith(color: colors[i - 1]),
+                    ),
+                    baseBorder.copyWith(
+                      side: baseBorder.side.copyWith(color: colors[i]),
+                    ),
+                    1.0,
+                  )! as OutlinedBorder;
+            final recorder = ui.PictureRecorder();
+            final canvas = _CountingCanvas(Canvas(recorder));
+            colored.paint(canvas, rect, textDirection: TextDirection.ltr);
+            recorder.endRecording();
+
+            expect(canvas.drawPathCount, 1);
+            expect(canvas.translateCount, 0);
+            expect(canvas.lastDrawPathPaint?.strokeCap, StrokeCap.butt);
+            expect(
+              canvas.lastDrawPathPaint?.color.toARGB32(),
+              colors[i].toARGB32(),
+            );
+            expect(canvas.lastDrawnPath, isNotNull);
+            if (cachedPath == null) {
+              cachedPath = canvas.lastDrawnPath;
+            } else {
+              expect(identical(canvas.lastDrawnPath, cachedPath), isTrue);
+            }
+          }
+          return cachedPath;
+        }
+
+        final standalonePath = paintBorderAndVerify(standaloneBorder);
+        final collapsedPath = paintBorderAndVerify(collapsedBorder);
+        expect(identical(standalonePath, collapsedPath), isFalse);
+      },
+    );
+
+    testWidgets(
+      'dashed border translates non-zero rect offsets and skips empty or invisible borders',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            ZBaseButton(
+              label: 'OffsetDashed',
+              type: ZBaseButtonType.dashed,
+              onPressed: () {},
+            ),
+          ),
+        );
+
+        final border = _buttonMaterial(tester).shape! as OutlinedBorder;
+
+        final zeroRecorder = ui.PictureRecorder();
+        final zeroCanvas = _CountingCanvas(Canvas(zeroRecorder));
+        border.paint(
+          zeroCanvas,
+          const Rect.fromLTWH(0, 0, 200, 40),
+          textDirection: TextDirection.ltr,
+        );
+        zeroRecorder.endRecording();
+
+        expect(zeroCanvas.drawPathCount, 1);
+        expect(zeroCanvas.translateCount, 0);
+        expect(zeroCanvas.saveCount, 0);
+        expect(zeroCanvas.restoreCount, 0);
+
+        final offsetRecorder = ui.PictureRecorder();
+        final offsetCanvas = _CountingCanvas(Canvas(offsetRecorder));
+        border.paint(
+          offsetCanvas,
+          const Rect.fromLTWH(16, 24, 200, 40),
+          textDirection: TextDirection.ltr,
+        );
+        offsetRecorder.endRecording();
+
+        expect(offsetCanvas.drawPathCount, 1);
+        expect(offsetCanvas.translateCount, 1);
+        expect(offsetCanvas.lastTranslate, const Offset(16, 24));
+        expect(offsetCanvas.saveCount, 1);
+        expect(offsetCanvas.restoreCount, 1);
+        expect(
+          identical(offsetCanvas.lastDrawnPath, zeroCanvas.lastDrawnPath),
+          isTrue,
+        );
+
+        final edgeRecorder = ui.PictureRecorder();
+        final edgeCanvas = _CountingCanvas(Canvas(edgeRecorder));
+        border.paint(edgeCanvas, Rect.zero, textDirection: TextDirection.ltr);
+        border.paint(
+          edgeCanvas,
+          const Rect.fromLTWH(0, 0, 200, 0),
+          textDirection: TextDirection.ltr,
+        );
+        border.copyWith(side: BorderSide.none).paint(
+              edgeCanvas,
+              const Rect.fromLTWH(0, 0, 200, 40),
+              textDirection: TextDirection.ltr,
+            );
+        border.copyWith(side: border.side.copyWith(width: 0)).paint(
+              edgeCanvas,
+              const Rect.fromLTWH(0, 0, 200, 40),
+              textDirection: TextDirection.ltr,
+            );
+        edgeRecorder.endRecording();
+
+        expect(edgeCanvas.drawPathCount, 0);
+      },
+    );
+
+    testWidgets(
+      'dashed border cache evicts oldest entries when exceeding 32 unique sizes',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            ZBaseButton(
+              label: 'CacheEvict',
+              type: ZBaseButtonType.dashed,
+              onPressed: () {},
+            ),
+          ),
+        );
+
+        final border = _buttonMaterial(tester).shape! as OutlinedBorder;
+
+        Path paintSize(double width) {
+          final recorder = ui.PictureRecorder();
+          final canvas = _CountingCanvas(Canvas(recorder));
+          border.paint(
+            canvas,
+            Rect.fromLTWH(0, 0, width, 40),
+            textDirection: TextDirection.ltr,
+          );
+          recorder.endRecording();
+          expect(canvas.drawPathCount, 1);
+          return canvas.lastDrawnPath!;
+        }
+
+        final firstPath = paintSize(101);
+        Path? lastPath;
+        for (var i = 1; i < 33; i++) {
+          lastPath = paintSize(101.0 + i);
+        }
+
+        // Most recently used entry remains cached.
+        expect(identical(paintSize(133), lastPath), isTrue);
+        // Oldest entry was evicted after 32 newer unique entries.
+        expect(identical(paintSize(101), firstPath), isFalse);
+      },
+    );
+
+    testWidgets(
+      'dashed border microbenchmark: 1,000 repaints of 200x40 with changing colors',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            ZBaseButton(
+              label: 'Benchmark',
+              type: ZBaseButtonType.dashed,
+              onPressed: () {},
+            ),
+          ),
+        );
+
+        final baseBorder = _buttonMaterial(tester).shape! as OutlinedBorder;
+        final borders = List<OutlinedBorder>.generate(
+          1000,
+          (i) => baseBorder.copyWith(
+            side: baseBorder.side.copyWith(
+              color: Color.fromARGB(255, i % 256, (i * 3) % 256, (i * 7) % 256),
+            ),
+          ),
+        );
+        const rect = Rect.fromLTWH(0, 0, 200, 40);
+
+        final warmupRecorder = ui.PictureRecorder();
+        final warmupCanvas = _CountingCanvas(Canvas(warmupRecorder));
+        for (var i = 0; i < 20; i++) {
+          borders[i]
+              .paint(warmupCanvas, rect, textDirection: TextDirection.ltr);
+        }
+        warmupRecorder.endRecording();
+
+        final recorder = ui.PictureRecorder();
+        final canvas = _CountingCanvas(Canvas(recorder));
+        final stopwatch = Stopwatch()..start();
+        for (var i = 0; i < 1000; i++) {
+          borders[i].paint(canvas, rect, textDirection: TextDirection.ltr);
+        }
+        stopwatch.stop();
+        recorder.endRecording();
+
+        expect(canvas.drawPathCount, 1000);
+        expect(stopwatch.elapsedMilliseconds, lessThan(250));
       },
     );
   });

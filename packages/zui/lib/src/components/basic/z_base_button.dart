@@ -787,6 +787,8 @@ class _ZButtonStyleColors {
   final Gradient? gradient;
 }
 
+typedef _DashedPathKey = (Size, BorderRadius, double, bool);
+
 class _ZButtonBorder extends OutlinedBorder {
   const _ZButtonBorder({
     required this.borderRadius,
@@ -801,6 +803,116 @@ class _ZButtonBorder extends OutlinedBorder {
 
   static const double _dashLength = 4.0;
   static const double _gapLength = 3.0;
+  static const int _maxDashedPathCacheSize = 32;
+  static final Map<_DashedPathKey, Path> _dashedPathCache =
+      <_DashedPathKey, Path>{};
+
+  static Path _buildBorderPath(
+    Rect rect,
+    BorderRadius resolvedBorderRadius,
+    double inset, {
+    required bool collapseLeft,
+  }) {
+    if (collapseLeft) {
+      final strokedRect = rect.deflate(inset);
+      final maxRadius = math.min(strokedRect.width, strokedRect.height / 2);
+      final trX = resolvedBorderRadius.topRight.x.clamp(0.0, maxRadius);
+      final trY = resolvedBorderRadius.topRight.y.clamp(0.0, maxRadius);
+      final brX = resolvedBorderRadius.bottomRight.x.clamp(0.0, maxRadius);
+      final brY = resolvedBorderRadius.bottomRight.y.clamp(0.0, maxRadius);
+      final path = Path()
+        ..moveTo(rect.left, strokedRect.top)
+        ..lineTo(strokedRect.right - trX, strokedRect.top);
+      if (trX > 0 && trY > 0) {
+        path.arcToPoint(
+          Offset(strokedRect.right, strokedRect.top + trY),
+          radius: Radius.elliptical(
+            (trX - inset).clamp(0.0, double.infinity),
+            (trY - inset).clamp(0.0, double.infinity),
+          ),
+        );
+      }
+      path.lineTo(strokedRect.right, strokedRect.bottom - brY);
+      if (brX > 0 && brY > 0) {
+        path.arcToPoint(
+          Offset(strokedRect.right - brX, strokedRect.bottom),
+          radius: Radius.elliptical(
+            (brX - inset).clamp(0.0, double.infinity),
+            (brY - inset).clamp(0.0, double.infinity),
+          ),
+        );
+      }
+      path.lineTo(rect.left, strokedRect.bottom);
+      return path;
+    }
+
+    final rrect = resolvedBorderRadius.toRRect(rect).deflate(inset);
+    return Path()..addRRect(rrect);
+  }
+
+  static Path _buildDashedPath(
+    Rect rect,
+    BorderRadius resolvedBorderRadius,
+    double strokeWidth, {
+    required bool collapseLeft,
+  }) {
+    final basePath = _buildBorderPath(
+      rect,
+      resolvedBorderRadius,
+      strokeWidth / 2,
+      collapseLeft: collapseLeft,
+    );
+    final dashedPath = Path();
+    const cycle = _dashLength + _gapLength;
+    for (final metric in basePath.computeMetrics()) {
+      final totalLen = metric.length;
+      if (totalLen <= 0) continue;
+      if (!collapseLeft) {
+        final count = math.max(1, (totalLen / cycle).round());
+        final period = totalLen / count;
+        final dash = period * (_dashLength / cycle);
+        for (var i = 0; i < count; i++) {
+          final start = i * period;
+          final end = (start + dash).clamp(0.0, totalLen);
+          dashedPath.addPath(metric.extractPath(start, end), Offset.zero);
+        }
+      } else {
+        var distance = 0.0;
+        while (distance < totalLen) {
+          final next = (distance + _dashLength).clamp(0.0, totalLen);
+          dashedPath.addPath(metric.extractPath(distance, next), Offset.zero);
+          distance += cycle;
+        }
+      }
+    }
+    return dashedPath;
+  }
+
+  static Path _getOrBuildDashedPath({
+    required Size size,
+    required BorderRadius resolvedBorderRadius,
+    required double strokeWidth,
+    required bool collapseLeft,
+  }) {
+    final key = (size, resolvedBorderRadius, strokeWidth, collapseLeft);
+    final cached = _dashedPathCache.remove(key);
+    if (cached != null) {
+      _dashedPathCache[key] = cached;
+      return cached;
+    }
+
+    final dashedPath = _buildDashedPath(
+      Offset.zero & size,
+      resolvedBorderRadius,
+      strokeWidth,
+      collapseLeft: collapseLeft,
+    );
+    if (_dashedPathCache.length >= _maxDashedPathCacheSize) {
+      _dashedPathCache.remove(_dashedPathCache.keys.first);
+    }
+    _dashedPathCache[key] = dashedPath;
+    return dashedPath;
+  }
 
   @override
   ShapeBorder scale(double t) => _ZButtonBorder(
@@ -840,80 +952,38 @@ class _ZButtonBorder extends OutlinedBorder {
       ..isAntiAlias = true;
 
     final inset = side.width / 2;
+    final resolvedBorderRadius = borderRadius.resolve(textDirection);
     if (!collapseLeft && !dashed) {
-      final rrect = borderRadius.resolve(textDirection).toRRect(rect).deflate(
-            inset,
-          );
+      final rrect = resolvedBorderRadius.toRRect(rect).deflate(inset);
       canvas.drawRRect(rrect, strokePaint);
       return;
     }
 
-    final Path path;
-    if (collapseLeft) {
-      final strokedRect = rect.deflate(inset);
-      final resolved = borderRadius.resolve(textDirection);
-      final maxRadius = math.min(strokedRect.width, strokedRect.height / 2);
-      final trX = resolved.topRight.x.clamp(0.0, maxRadius);
-      final trY = resolved.topRight.y.clamp(0.0, maxRadius);
-      final brX = resolved.bottomRight.x.clamp(0.0, maxRadius);
-      final brY = resolved.bottomRight.y.clamp(0.0, maxRadius);
-      path = Path()
-        ..moveTo(rect.left, strokedRect.top)
-        ..lineTo(strokedRect.right - trX, strokedRect.top);
-      if (trX > 0 && trY > 0) {
-        path.arcToPoint(
-          Offset(strokedRect.right, strokedRect.top + trY),
-          radius: Radius.elliptical(
-            (trX - inset).clamp(0.0, double.infinity),
-            (trY - inset).clamp(0.0, double.infinity),
-          ),
-        );
-      }
-      path.lineTo(strokedRect.right, strokedRect.bottom - brY);
-      if (brX > 0 && brY > 0) {
-        path.arcToPoint(
-          Offset(strokedRect.right - brX, strokedRect.bottom),
-          radius: Radius.elliptical(
-            (brX - inset).clamp(0.0, double.infinity),
-            (brY - inset).clamp(0.0, double.infinity),
-          ),
-        );
-      }
-      path.lineTo(rect.left, strokedRect.bottom);
-    } else {
-      final rrect = borderRadius.resolve(textDirection).toRRect(rect).deflate(
-            inset,
-          );
-      path = Path()..addRRect(rrect);
-    }
-
     if (!dashed) {
+      final path = _buildBorderPath(
+        rect,
+        resolvedBorderRadius,
+        inset,
+        collapseLeft: true,
+      );
       canvas.drawPath(path, strokePaint);
       return;
     }
 
     strokePaint.strokeCap = StrokeCap.butt;
-    const cycle = _dashLength + _gapLength;
-    for (final metric in path.computeMetrics()) {
-      final totalLen = metric.length;
-      if (totalLen <= 0) continue;
-      if (!collapseLeft) {
-        final count = math.max(1, (totalLen / cycle).round());
-        final period = totalLen / count;
-        final dash = period * (_dashLength / cycle);
-        for (var i = 0; i < count; i++) {
-          final start = i * period;
-          final end = (start + dash).clamp(0.0, totalLen);
-          canvas.drawPath(metric.extractPath(start, end), strokePaint);
-        }
-      } else {
-        var distance = 0.0;
-        while (distance < totalLen) {
-          final next = (distance + _dashLength).clamp(0.0, totalLen);
-          canvas.drawPath(metric.extractPath(distance, next), strokePaint);
-          distance += cycle;
-        }
-      }
+    final dashedPath = _getOrBuildDashedPath(
+      size: rect.size,
+      resolvedBorderRadius: resolvedBorderRadius,
+      strokeWidth: side.width,
+      collapseLeft: collapseLeft,
+    );
+    if (rect.topLeft != Offset.zero) {
+      canvas.save();
+      canvas.translate(rect.left, rect.top);
+      canvas.drawPath(dashedPath, strokePaint);
+      canvas.restore();
+    } else {
+      canvas.drawPath(dashedPath, strokePaint);
     }
   }
 
