@@ -1,10 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:zui/zui.dart';
 
 import '../widgets/demo_scaffold.dart';
 
-/// Toast 轻提示独立演示页（覆盖函数/静态调用、时长、自动替换、长多行文案与业务反馈）。
-class ToastDemoPage extends StatelessWidget {
+/// Toast 轻提示独立演示页（参考 Vant 4：基础、加载、成功/失败、位置、自定义图标、动态更新与遮罩）。
+class ToastDemoPage extends StatefulWidget {
   const ToastDemoPage({
     super.key,
     required this.themeController,
@@ -13,129 +15,254 @@ class ToastDemoPage extends StatelessWidget {
   final ZThemeController themeController;
 
   @override
+  State<ToastDemoPage> createState() => _ToastDemoPageState();
+}
+
+class _ToastDemoPageState extends State<ToastDemoPage> {
+  Timer? _countdownTimer;
+  Timer? _autoCloseTimer;
+
+  @override
+  void dispose() {
+    _countdownTimer?.cancel();
+    _autoCloseTimer?.cancel();
+    ZToast.clear();
+    super.dispose();
+  }
+
+  void _showAutoCloseLoading({
+    required ZToastLoadingType loadingType,
+    required String message,
+  }) {
+    _autoCloseTimer?.cancel();
+    ZToast.loading(
+      context,
+      message: message,
+      loadingType: loadingType,
+    );
+    _autoCloseTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted) ZToast.clear();
+    });
+  }
+
+  void _startDynamicCountdown() {
+    _countdownTimer?.cancel();
+    var seconds = 3;
+    final ctrl = ZToast.loading(
+      context,
+      message: '倒计时 $seconds 秒',
+      forbidClick: true,
+    );
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted || !ctrl.isActive) {
+        timer.cancel();
+        return;
+      }
+      seconds -= 1;
+      if (seconds > 0) {
+        ctrl.update(message: '倒计时 $seconds 秒');
+      } else {
+        timer.cancel();
+        ctrl.update(
+          message: '处理完成',
+          type: ZToastType.success,
+          forbidClick: false,
+          duration: const Duration(milliseconds: 1200),
+        );
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final isZh = Localizations.localeOf(context).languageCode == 'zh';
 
     return DemoPageScaffold(
       title: isZh ? 'Toast 轻提示' : 'Toast',
-      themeController: themeController,
+      themeController: widget.themeController,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           DemoSection(
             title: isZh ? '基础用法' : 'Basic Usage',
             description: isZh
-                ? '轻量级非阻塞反馈，采用浮动圆角样式并自动适配亮暗主题'
-                : 'Non-blocking floating snackbar styled with ZTokens.toast',
-            child: DemoPillTile(
-              label: '文字提示（showZToast）',
-              subtitle: '默认展示 2 秒',
-              onTap: () => showZToast(context, '操作成功'),
-            ),
-          ),
-          DemoSection(
-            title: isZh ? '静态快捷调用（ZToast.show）' : 'Static Facade',
-            description: isZh
-                ? '与函数式 showZToast 等价，方便按组件命名空间统一调用'
-                : 'Equivalent to showZToast for class-namespaced call sites',
-            child: DemoPillTile(
-              label: '调用 ZToast.show',
-              subtitle: '统一通过组件静态门面弹出轻提示',
-              onTap: () => ZToast.show(context, '已通过 ZToast.show 触发'),
-            ),
-          ),
-          DemoSection(
-            title: isZh ? '自定义展示时长' : 'Custom Duration',
-            description: isZh
-                ? '根据信息重要程度设置短（1s）、标准（2s）或长（4s）停留'
-                : 'Tune display duration from brief confirmation to longer notices',
+                ? '参考 Vant 4 基于 Overlay 的居中轻提示，支持文字、加载、成功与失败四种形态'
+                : 'Vant 4-style Overlay toasts for text, loading, success, and fail',
             child: Column(
               children: [
                 DemoPillTile(
-                  label: '短提示（1 秒）',
-                  onTap: () => showZToast(
+                  label: '文字提示（showZToast）',
+                  subtitle: '默认居中展示 2 秒，不阻断背景交互',
+                  onTap: () => showZToast(context, '提示内容'),
+                ),
+                const SizedBox(height: ZSpacing.s2 + 2),
+                DemoPillTile(
+                  label: '加载提示（ZToast.loading）',
+                  subtitle: '默认 forbidClick 禁止背景点击（演示 2 秒后自动关闭）',
+                  onTap: () => _showAutoCloseLoading(
+                    loadingType: ZToastLoadingType.circular,
+                    message: '加载中...',
+                  ),
+                ),
+                const SizedBox(height: ZSpacing.s2 + 2),
+                DemoPillTile(
+                  label: '成功提示（ZToast.success）',
+                  subtitle: '大图标 + 居中文案',
+                  onTap: () => ZToast.success(context, '提交成功'),
+                ),
+                const SizedBox(height: ZSpacing.s2 + 2),
+                DemoPillTile(
+                  label: '失败提示（ZToast.fail）',
+                  subtitle: '大图标 + 居中文案',
+                  onTap: () => ZToast.fail(context, '提交失败'),
+                ),
+              ],
+            ),
+          ),
+          DemoSection(
+            title: isZh ? '自定义图标与加载样式' : 'Custom Icon & Spinner',
+            description: isZh
+                ? '支持传入任意自定义 icon，或将加载指示器切换为菊花 spinner 风格'
+                : 'Use any custom icon or switch loadingType to radial spinner',
+            child: Column(
+              children: [
+                DemoPillTile(
+                  label: '自定义图标（icon）',
+                  subtitle: '搭配圆角方块容器与居中标题',
+                  onTap: () => ZToast.show(
                     context,
                     '已加入收藏',
-                    duration: const Duration(seconds: 1),
+                    icon: const Icon(Icons.favorite_border_rounded),
                   ),
                 ),
                 const SizedBox(height: ZSpacing.s2 + 2),
                 DemoPillTile(
-                  label: '标准提示（2 秒）',
-                  onTap: () => showZToast(
-                    context,
-                    '行程筛选条件已应用',
-                    duration: const Duration(seconds: 2),
-                  ),
-                ),
-                const SizedBox(height: ZSpacing.s2 + 2),
-                DemoPillTile(
-                  label: '长提示（4 秒）',
-                  onTap: () => showZToast(
-                    context,
-                    '这条提示将持续显示 4 秒钟，适合阅读稍长的说明文案',
-                    duration: const Duration(seconds: 4),
+                  label: '菊花加载图标（spinner）',
+                  subtitle: 'ZToastLoadingType.spinner 12 瓣旋转动效',
+                  onTap: () => _showAutoCloseLoading(
+                    loadingType: ZToastLoadingType.spinner,
+                    message: '正在同步...',
                   ),
                 ),
               ],
             ),
           ),
           DemoSection(
-            title: isZh ? '连续触发自动覆盖' : 'Consecutive Replacement',
+            title: isZh ? '自定义位置' : 'Custom Position',
             description: isZh
-                ? '调用前会自动关闭旧 SnackBar，确保屏幕底部始终只出现一条提示'
-                : 'Replaces any active toast immediately without queuing spam',
-            child: DemoPillTile(
-              label: '快速连续替换当前提示',
-              subtitle: '连点可观察时间戳即时刷新，无排队堆积',
-              onTap: () => showZToast(
-                context,
-                '最新提示时间戳：${DateTime.now().millisecondsSinceEpoch % 10000}',
-              ),
+                ? '通过 position 控制提示出现在屏幕顶部、居中或底部（自动避让键盘与安全区）'
+                : 'Position toast at top, middle, or bottom with safe-area padding',
+            child: Column(
+              children: [
+                DemoPillTile(
+                  label: '顶部展示（top）',
+                  onTap: () => showZToast(
+                    context,
+                    '顶部提示',
+                    position: ZToastPosition.top,
+                  ),
+                ),
+                const SizedBox(height: ZSpacing.s2 + 2),
+                DemoPillTile(
+                  label: '居中展示（middle）',
+                  onTap: () => showZToast(
+                    context,
+                    '居中提示（默认）',
+                    position: ZToastPosition.middle,
+                  ),
+                ),
+                const SizedBox(height: ZSpacing.s2 + 2),
+                DemoPillTile(
+                  label: '底部展示（bottom）',
+                  onTap: () => showZToast(
+                    context,
+                    '底部提示',
+                    position: ZToastPosition.bottom,
+                  ),
+                ),
+              ],
             ),
           ),
           DemoSection(
-            title: isZh ? '长多行文案自适应换行' : 'Multi-Line Long Message',
+            title: isZh ? '动态更新提示' : 'Dynamic Update',
             description: isZh
-                ? '校验较长的异常原因在窄屏上自然折行且不裁切'
-                : 'Long messages wrap cleanly across multiple lines',
+                ? '复用 ZToastController.update 原地更新倒计时文案与成功状态，无闪烁重建'
+                : 'Update message and status in-place via ZToastController.update',
             child: DemoPillTile(
-              label: '弹出长错误信息提示',
-              subtitle: '多行文字保持统一行高与左右留白',
-              onTap: () => showZToast(
-                context,
-                '当前所选舱位已超出所在部门的国内出差标准（上限 ¥800），请更换经济舱或填写超标说明后重新提交。',
-                duration: const Duration(seconds: 4),
-              ),
+              label: '倒计时 3 秒 → 切换成功态',
+              subtitle: '参考 Vant 经典动态更新示例',
+              onTap: _startDynamicCountdown,
             ),
           ),
           DemoSection(
-            title: isZh ? '商旅常用反馈组合' : 'Business Scenarios',
+            title: isZh ? '背景遮罩与点击关闭' : 'Overlay & Click to Close',
             description: isZh
-                ? '保存草稿、复制单号、网络异常等高频操作的一句话反馈模板'
-                : 'Common one-line copy examples for business travel actions',
+                ? '控制 forbidClick 禁止穿透点击、显示半透明遮罩或允许点击提示/遮罩提前关闭'
+                : 'Control backdrop blocking, dimming overlay, and tap-to-dismiss',
+            child: Column(
+              children: [
+                DemoPillTile(
+                  label: '显示背景遮罩（点击遮罩关闭）',
+                  subtitle: 'overlay: true + closeOnClickOverlay: true',
+                  onTap: () => showZToast(
+                    context,
+                    '点击背景遮罩关闭',
+                    overlay: true,
+                    closeOnClickOverlay: true,
+                    duration: Duration.zero,
+                  ),
+                ),
+                const SizedBox(height: ZSpacing.s2 + 2),
+                DemoPillTile(
+                  label: '点击提示本身关闭',
+                  subtitle: 'closeOnClick: true（常驻直到点击）',
+                  onTap: () => showZToast(
+                    context,
+                    '轻触我即可关闭',
+                    closeOnClick: true,
+                    duration: Duration.zero,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          DemoSection(
+            title: isZh ? '时长、连续覆盖与长文案' : 'Duration, Singleton & Long Copy',
+            description: isZh
+                ? '支持自定义停留时长，连续触发自动覆盖旧提示，长文案自动居中换行'
+                : 'Tune duration, test singleton replacement, and wrap long messages',
             child: Wrap(
               spacing: ZSpacing.s2,
               runSpacing: ZSpacing.s2,
               children: [
                 ZBaseButton(
-                  label: '保存草稿',
+                  label: '短提示 1s',
                   size: ZBaseButtonSize.sm,
                   variant: ZBaseButtonVariant.outlined,
-                  onPressed: () => showZToast(context, '草稿已自动保存'),
+                  onPressed: () => showZToast(
+                    context,
+                    '已复制单号',
+                    duration: const Duration(seconds: 1),
+                  ),
                 ),
                 ZBaseButton(
-                  label: '复制订单号',
+                  label: '连续替换',
                   size: ZBaseButtonSize.sm,
                   variant: ZBaseButtonVariant.outlined,
-                  onPressed: () => showZToast(context, '订单号 TR2026122401 已复制'),
+                  onPressed: () => showZToast(
+                    context,
+                    '时间戳：${DateTime.now().millisecondsSinceEpoch % 10000}',
+                  ),
                 ),
                 ZBaseButton(
-                  label: '网络异常',
+                  label: '长多行文案',
                   size: ZBaseButtonSize.sm,
-                  color: ZBaseButtonColor.danger,
                   variant: ZBaseButtonVariant.outlined,
-                  onPressed: () => showZToast(context, '网络连接不稳定，请稍后重试'),
+                  onPressed: () => showZToast(
+                    context,
+                    '当前所选舱位已超出所在部门的国内出差标准（上限 ¥800），请更换经济舱或填写超标说明后提交。',
+                    duration: const Duration(seconds: 4),
+                  ),
                 ),
               ],
             ),

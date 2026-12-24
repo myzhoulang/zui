@@ -248,15 +248,55 @@ class ZuiWidgetbookApp extends StatelessWidget {
               name: 'ZToast',
               useCases: [
                 WidgetbookUseCase(
-                  name: 'Trigger',
+                  name: 'Vant 4 Styles',
                   builder: (context) => Scaffold(
                     body: Center(
-                      child: ZBaseButton(
-                        label: context.zL10n.apiLoad,
-                        onPressed: () => showZToast(
-                          context,
-                          context.zL10n.apiData,
-                        ),
+                      child: Wrap(
+                        spacing: ZSpacing.s2,
+                        runSpacing: ZSpacing.s2,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          ZBaseButton(
+                            label: 'Text',
+                            onPressed: () => showZToast(
+                              context,
+                              context.zL10n.apiData,
+                            ),
+                          ),
+                          ZBaseButton(
+                            label: 'Success',
+                            onPressed: () => ZToast.success(context, '提交成功'),
+                          ),
+                          ZBaseButton(
+                            label: 'Fail',
+                            onPressed: () => ZToast.fail(context, '提交失败'),
+                          ),
+                          ZBaseButton(
+                            label: 'Loading',
+                            onPressed: () => ZToast.loading(
+                              context,
+                              message: '加载中...',
+                              loadingType: ZToastLoadingType.spinner,
+                              duration: const Duration(seconds: 2),
+                            ),
+                          ),
+                          ZBaseButton(
+                            label: 'Top',
+                            onPressed: () => showZToast(
+                              context,
+                              '顶部提示',
+                              position: ZToastPosition.top,
+                            ),
+                          ),
+                          ZBaseButton(
+                            label: 'Bottom',
+                            onPressed: () => showZToast(
+                              context,
+                              '底部提示',
+                              position: ZToastPosition.bottom,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),

@@ -103,8 +103,8 @@ void main() {
       expect(t.filterChip.selectedBg, t.primary);
       expect(t.tabs.height, 44);
       expect(t.tabs.indicator, t.primary);
-      expect(t.toast.bg, t.textPrimary);
-      expect(t.toast.text, ZTokens.contrastOn(t.toast.bg));
+      expect(t.toast.bg, ZTokens.pureDark.withValues(alpha: 0.78));
+      expect(t.toast.text, ZTokens.pureLight);
       expect(t.toast.radius, ZRadius.md);
       expect(t.tag.primarySolidBg, t.primary);
       expect(t.tag.primarySolidText, t.onPrimary);

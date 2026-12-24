@@ -225,9 +225,28 @@ class ZToastTokens {
   const ZToastTokens(this._t);
   final ZTokens _t;
 
-  Color get bg => _t.textPrimary;
-  Color get text => ZTokens.contrastOn(_t.textPrimary);
+  bool get _isDark => _t.brightness == Brightness.dark;
+
+  Color get bg => _isDark
+      ? Color.lerp(_t.surface, ZTokens.pureLight, 0.14)!.withValues(alpha: 0.92)
+      : ZTokens.pureDark.withValues(alpha: 0.78);
+  Color get text => ZTokens.pureLight;
+  Color get iconColor => text;
+  Color? get borderColor => _isDark ? _t.border : null;
+  Color get overlayBg => ZTokens.scrim;
+
+  // Geometry (Vant 4 aligned)
   double get radius => ZRadius.md;
+  double get textMinWidth => 96;
+  double get textPaddingH => ZSpacing.s3;
+  double get textPaddingV => ZSpacing.s2;
+  double get iconBoxMinSize => 96;
+  double get iconBoxPadding => ZSpacing.s4;
+  double get iconSize => 36;
+  double get loadingSize => 30;
+  double get iconGap => ZSpacing.s2;
+  double get maxWidthFactor => 0.72;
+  double get edgeOffsetFactor => 0.18;
 }
 
 class ZTagTokens {

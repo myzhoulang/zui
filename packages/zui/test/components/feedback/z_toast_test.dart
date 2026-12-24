@@ -2,60 +2,116 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zui/zui.dart';
 
-final _greenTokens = ZTokens.fromPrimary(const Color(0xFF1EAD6F));
-final _blueTokens = ZTokens.fromPrimary(const Color(0xFF5373DB));
+final _themes = <(String, ZTokens)>[
+  ('green-light', ZTokens.fromPrimary(const Color(0xFF1EAD6F))),
+  (
+    'green-dark',
+    ZTokens.fromPrimary(const Color(0xFF1EAD6F), brightness: Brightness.dark),
+  ),
+  ('blue-light', ZTokens.fromPrimary(const Color(0xFF5373DB))),
+  (
+    'blue-dark',
+    ZTokens.fromPrimary(const Color(0xFF5373DB), brightness: Brightness.dark),
+  ),
+  ('yellow-light', ZTokens.fromPrimary(const Color(0xFFFADB14))),
+  (
+    'yellow-dark',
+    ZTokens.fromPrimary(const Color(0xFFFADB14), brightness: Brightness.dark),
+  ),
+];
+
+Widget _wrap(
+  Widget child, {
+  ZTokens? tokens,
+  double width = 375,
+  double textScale = 1.0,
+}) {
+  final effectiveTokens = tokens ?? _themes.first.$2;
+  return MaterialApp(
+    theme: effectiveTokens.toMaterialTheme(),
+    builder: (context, innerChild) => MediaQuery(
+      data: MediaQueryData(
+        size: Size(width, 812),
+        textScaler: TextScaler.linear(textScale),
+      ),
+      child: innerChild!,
+    ),
+    home: Scaffold(body: child),
+  );
+}
 
 void main() {
-  group('showZToast & ZToast.show', () {
-    testWidgets('renders floating SnackBar with ZTokens.toast styling', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: _blueTokens.toMaterialTheme(),
-          home: Scaffold(
-            body: Builder(
-              builder: (context) => ElevatedButton(
-                onPressed: () => showZToast(context, '操作成功'),
-                child: const Text('Show'),
-              ),
-            ),
-          ),
-        ),
-      );
+  tearDown(ZToast.clear);
 
-      await tester.tap(find.text('Show'));
-      await tester.pump();
+  group('ZToast (Vant 4 Overlay)', () {
+    testWidgets(
+      'renders text toast with ZToastTokens, passes taps through, and auto-dismisses',
+      (tester) async {
+        var bgTapped = 0;
+        final tokens = _themes[2].$2;
 
-      final t = _blueTokens.toast;
-      final snackBar = tester.widget<SnackBar>(find.byType(SnackBar));
-      expect(snackBar.backgroundColor, t.bg);
-      expect(snackBar.behavior, SnackBarBehavior.floating);
-      final shape = snackBar.shape! as RoundedRectangleBorder;
-      expect(shape.borderRadius, BorderRadius.circular(t.radius));
-      expect(tester.widget<Text>(find.text('操作成功')).style?.color, t.text);
-    });
-
-    testWidgets('ZToast.show replaces currently visible SnackBar', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: _greenTokens.toMaterialTheme(),
-          home: Scaffold(
-            body: Builder(
+        await tester.pumpWidget(
+          _wrap(
+            Builder(
               builder: (context) => Column(
                 children: [
                   ElevatedButton(
-                    onPressed: () => ZToast.show(context, '第一条'),
-                    child: const Text('First'),
+                    onPressed: () => showZToast(
+                      context,
+                      '操作成功',
+                      duration: const Duration(seconds: 2),
+                    ),
+                    child: const Text('Show'),
                   ),
                   ElevatedButton(
-                    onPressed: () => ZToast.show(context, '第二条'),
-                    child: const Text('Second'),
+                    onPressed: () => bgTapped += 1,
+                    child: const Text('Background'),
                   ),
                 ],
               ),
+            ),
+            tokens: tokens,
+          ),
+        );
+
+        await tester.tap(find.text('Show'));
+        await tester.pump();
+        await tester.pump(ZMotion.fast);
+
+        final t = tokens.toast;
+        final box = tester.widget<DecoratedBox>(find.byKey(ZToast.toastBoxKey));
+        final deco = box.decoration as BoxDecoration;
+        expect(deco.color, t.bg);
+        expect(deco.borderRadius, BorderRadius.circular(t.radius));
+        expect(tester.widget<Text>(find.text('操作成功')).style?.color, t.text);
+        expect(find.byKey(ZToast.overlayKey), findsNothing);
+
+        await tester.tap(find.text('Background'));
+        expect(bgTapped, 1);
+
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pumpAndSettle();
+        expect(find.byKey(ZToast.toastBoxKey), findsNothing);
+      },
+    );
+
+    testWidgets('singleton replaces currently visible toast immediately', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          Builder(
+            builder: (context) => Column(
+              children: [
+                ElevatedButton(
+                  onPressed: () => ZToast.show(context, '第一条'),
+                  child: const Text('First'),
+                ),
+                ElevatedButton(
+                  onPressed: () => ZToast.show(context, '第二条'),
+                  child: const Text('Second'),
+                ),
+              ],
             ),
           ),
         ),
@@ -67,9 +123,295 @@ void main() {
 
       await tester.tap(find.text('Second'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('第一条'), findsNothing);
       expect(find.text('第二条'), findsOneWidget);
     });
+
+    testWidgets(
+      'loading toast stays active, blocks background taps, supports spinner, and clears',
+      (tester) async {
+        var bgTapped = 0;
+
+        await tester.pumpWidget(
+          _wrap(
+            Builder(
+              builder: (context) => Column(
+                children: [
+                  ElevatedButton(
+                    onPressed: () => ZToast.loading(context, message: '加载中...'),
+                    child: const Text('LoadCircular'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => ZToast.loading(
+                      context,
+                      message: '同步中...',
+                      loadingType: ZToastLoadingType.spinner,
+                    ),
+                    child: const Text('LoadSpinner'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => bgTapped += 1,
+                    child: const Text('Bg'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('LoadCircular'));
+        await tester.pump();
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(find.byKey(ZToast.overlayKey), findsOneWidget);
+
+        await tester.tap(find.text('Bg'), warnIfMissed: false);
+        expect(bgTapped, 0);
+
+        await tester.pump(const Duration(seconds: 5));
+        expect(find.text('加载中...'), findsOneWidget);
+
+        ZToast.clear();
+        await tester.pump();
+        expect(find.byKey(ZToast.toastBoxKey), findsNothing);
+
+        await tester.tap(find.text('LoadSpinner'));
+        await tester.pump();
+        expect(find.text('同步中...'), findsOneWidget);
+        expect(find.byType(CustomPaint), findsWidgets);
+
+        ZToast.clear();
+        await tester.pump();
+        expect(find.byKey(ZToast.toastBoxKey), findsNothing);
+      },
+    );
+
+    testWidgets('success, fail, and custom icon render status icon box', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          Builder(
+            builder: (context) => Column(
+              children: [
+                ElevatedButton(
+                  onPressed: () => ZToast.success(context, '成功文案'),
+                  child: const Text('Success'),
+                ),
+                ElevatedButton(
+                  onPressed: () => ZToast.fail(context, '失败文案'),
+                  child: const Text('Fail'),
+                ),
+                ElevatedButton(
+                  onPressed: () => ZToast.show(
+                    context,
+                    '已点赞',
+                    icon: const Icon(Icons.thumb_up_outlined),
+                  ),
+                  child: const Text('Custom'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Success'));
+      await tester.pump();
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+      expect(find.text('成功文案'), findsOneWidget);
+
+      await tester.tap(find.text('Fail'));
+      await tester.pump();
+      expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+      expect(find.text('失败文案'), findsOneWidget);
+
+      await tester.tap(find.text('Custom'));
+      await tester.pump();
+      expect(find.byIcon(Icons.thumb_up_outlined), findsOneWidget);
+      expect(find.text('已点赞'), findsOneWidget);
+    });
+
+    testWidgets('positions toast at top, middle, and bottom', (tester) async {
+      late BuildContext ctx;
+      await tester.pumpWidget(
+        _wrap(
+          Builder(
+            builder: (context) {
+              ctx = context;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+
+      showZToast(ctx, '顶部', position: ZToastPosition.top);
+      await tester.pump();
+      final topY = tester.getCenter(find.byKey(ZToast.toastBoxKey)).dy;
+
+      showZToast(ctx, '居中', position: ZToastPosition.middle);
+      await tester.pump();
+      final midY = tester.getCenter(find.byKey(ZToast.toastBoxKey)).dy;
+
+      showZToast(ctx, '底部', position: ZToastPosition.bottom);
+      await tester.pump();
+      final botY = tester.getCenter(find.byKey(ZToast.toastBoxKey)).dy;
+
+      expect(topY, lessThan(midY));
+      expect(midY, lessThan(botY));
+    });
+
+    testWidgets('ZToastController.update updates message and type in-place', (
+      tester,
+    ) async {
+      late ZToastController ctrl;
+      await tester.pumpWidget(
+        _wrap(
+          Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () =>
+                  ctrl = ZToast.loading(context, message: '倒计时 3 秒'),
+              child: const Text('Start'),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      expect(find.text('倒计时 3 秒'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      ctrl.update(
+        message: '加载完成',
+        type: ZToastType.success,
+        duration: const Duration(seconds: 1),
+      );
+      await tester.pump();
+      expect(find.text('加载完成'), findsOneWidget);
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(ZMotion.fast);
+      await tester.pump();
+      expect(find.byKey(ZToast.toastBoxKey), findsNothing);
+    });
+
+    testWidgets('closeOnClick and closeOnClickOverlay dismiss and fire onClose',
+        (tester) async {
+      var closedCount = 0;
+      late BuildContext ctx;
+      await tester.pumpWidget(
+        _wrap(
+          Builder(
+            builder: (context) {
+              ctx = context;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+
+      showZToast(
+        ctx,
+        '点我关闭',
+        closeOnClick: true,
+        duration: Duration.zero,
+        onClose: () => closedCount += 1,
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(ZToast.toastBoxKey));
+      await tester.pump();
+      await tester.pump(ZMotion.fast);
+      await tester.pump();
+      expect(closedCount, 1);
+      expect(find.byKey(ZToast.toastBoxKey), findsNothing);
+
+      showZToast(
+        ctx,
+        '点遮罩关闭',
+        overlay: true,
+        closeOnClickOverlay: true,
+        duration: Duration.zero,
+        onClose: () => closedCount += 1,
+      );
+      await tester.pump();
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pump();
+      await tester.pump(ZMotion.fast);
+      await tester.pump();
+      expect(closedCount, 2);
+      expect(find.byKey(ZToast.toastBoxKey), findsNothing);
+    });
+
+    testWidgets('respects 3 primaries x light/dark tokens', (tester) async {
+      for (final (name, tokens) in _themes) {
+        late BuildContext ctx;
+        await tester.pumpWidget(
+          _wrap(
+            Builder(
+              builder: (context) {
+                ctx = context;
+                return const SizedBox.shrink();
+              },
+            ),
+            tokens: tokens,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 350));
+
+        ZToast.success(ctx, '主题校验');
+        await tester.pump();
+
+        final box = tester.widget<DecoratedBox>(find.byKey(ZToast.toastBoxKey));
+        final deco = box.decoration as BoxDecoration;
+        expect(deco.color, tokens.toast.bg, reason: 'Theme $name bg mismatch');
+        expect(
+          tester.widget<Text>(find.text('主题校验')).style?.color,
+          tokens.toast.text,
+          reason: 'Theme $name text mismatch',
+        );
+        ZToast.clear();
+        await tester.pump();
+      }
+    });
+
+    testWidgets(
+      'zero overflow at 360/375/430 widths and 1.3x textScaler with long copy',
+      (tester) async {
+        for (final width in [360.0, 375.0, 430.0]) {
+          tester.view.physicalSize = Size(width, 812);
+          tester.view.devicePixelRatio = 1.0;
+
+          late BuildContext ctx;
+          await tester.pumpWidget(
+            _wrap(
+              Builder(
+                builder: (context) {
+                  ctx = context;
+                  return const SizedBox.shrink();
+                },
+              ),
+              width: width,
+              textScale: 1.3,
+            ),
+          );
+
+          ZToast.success(
+            ctx,
+            '当前所选舱位已超出所在部门的国内出差标准（上限 ¥800），请更换经济舱或填写超标说明后提交',
+          );
+          await tester.pump();
+
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'Overflow detected at width=$width, textScale=1.3',
+          );
+          ZToast.clear();
+          await tester.pump();
+        }
+        tester.view.reset();
+      },
+    );
   });
 }
