@@ -205,5 +205,37 @@ void main() {
       }
       tester.view.reset();
     });
+
+    testWidgets(
+        'clearable search bar keeps constant height when typing and clearing',
+        (tester) async {
+      final ctrl = TextEditingController();
+      addTearDown(ctrl.dispose);
+
+      await tester.pumpWidget(
+        _wrap(
+          ZSearchBar(
+            controller: ctrl,
+            placeholder: '搜索车站',
+            clearable: true,
+          ),
+        ),
+      );
+
+      final emptyHeight = tester.getSize(find.byType(ZSearchBar)).height;
+
+      await tester.enterText(find.byType(TextField), '杭州东');
+      await tester.pump();
+      final filledHeight = tester.getSize(find.byType(ZSearchBar)).height;
+      final clearSize = tester.getSize(find.byKey(ZSearchBar.clearButtonKey));
+      expect(clearSize.width, greaterThanOrEqualTo(44));
+      expect(clearSize.height, greaterThanOrEqualTo(44));
+      expect(filledHeight, equals(emptyHeight));
+
+      await tester.tap(find.byKey(ZSearchBar.clearButtonKey));
+      await tester.pump();
+      final clearedHeight = tester.getSize(find.byType(ZSearchBar)).height;
+      expect(clearedHeight, equals(emptyHeight));
+    });
   });
 }

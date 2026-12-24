@@ -236,5 +236,74 @@ void main() {
         );
       }
     });
+
+    testWidgets(
+        'clearable input keeps constant height when typing and clearing',
+        (tester) async {
+      Future<void> verifyStableHeight({
+        required String label,
+        required ZFormRowLayout layout,
+        String? errorText,
+        bool showDivider = true,
+        double? expectedHeight,
+      }) async {
+        final ctrl = TextEditingController();
+        addTearDown(ctrl.dispose);
+
+        await tester.pumpWidget(
+          _wrap(
+            ZFormRow(
+              label: label,
+              controller: ctrl,
+              placeholder: '请输入',
+              clearable: true,
+              layout: layout,
+              errorText: errorText,
+              showDivider: showDivider,
+            ),
+          ),
+        );
+
+        final emptyHeight = tester.getSize(find.byType(ZFormRow)).height;
+        if (expectedHeight != null) {
+          expect(emptyHeight, equals(expectedHeight));
+        }
+
+        await tester.enterText(find.byType(TextField), '出差申请');
+        await tester.pump();
+        final filledHeight = tester.getSize(find.byType(ZFormRow)).height;
+        final clearSize = tester.getSize(find.byKey(ZFormRow.clearButtonKey));
+        expect(clearSize.width, greaterThanOrEqualTo(44));
+        expect(clearSize.height, greaterThanOrEqualTo(44));
+        expect(filledHeight, equals(emptyHeight));
+
+        await tester.tap(find.byKey(ZFormRow.clearButtonKey));
+        await tester.pump();
+        final clearedHeight = tester.getSize(find.byType(ZFormRow)).height;
+        expect(clearedHeight, equals(emptyHeight));
+      }
+
+      await verifyStableHeight(
+        label: '出差事由',
+        layout: ZFormRowLayout.horizontal,
+        showDivider: false,
+        expectedHeight: 48.0,
+      );
+      await verifyStableHeight(
+        label: '出差事由',
+        layout: ZFormRowLayout.horizontal,
+        showDivider: true,
+        expectedHeight: 49.0,
+      );
+      await verifyStableHeight(
+        label: '报销抬头',
+        layout: ZFormRowLayout.horizontal,
+        errorText: '报销抬头不能为空',
+      );
+      await verifyStableHeight(
+        label: '备注说明',
+        layout: ZFormRowLayout.vertical,
+      );
+    });
   });
 }

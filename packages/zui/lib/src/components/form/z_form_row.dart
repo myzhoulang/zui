@@ -198,6 +198,8 @@ class _ZFormRowState extends State<ZFormRow> {
         !widget.disabled &&
         !widget.readOnly &&
         !widget.loading;
+    final reserveClearHeight =
+        widget.clearable && !widget.disabled && !widget.readOnly;
 
     final labelWidget = Row(
       mainAxisSize: MainAxisSize.min,
@@ -249,28 +251,52 @@ class _ZFormRowState extends State<ZFormRow> {
           showClear: showClear && widget.layout == ZFormRowLayout.horizontal,
         );
 
-        final mainRow = widget.layout == ZFormRowLayout.horizontal
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  if (widget.leading != null) ...[
-                    IconTheme(
-                      data: IconThemeData(size: t.iconSize, color: iconColor),
-                      child: widget.leading!,
+        final isHorizontal = widget.layout == ZFormRowLayout.horizontal;
+        final hasSubtext = hasError || hasHelper;
+
+        final mainRow = isHorizontal
+            ? ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: reserveClearHeight ? t.minTouchTarget : 0,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          top: t.paddingV,
+                          bottom: hasSubtext ? ZSpacing.s1 : t.paddingV,
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            if (widget.leading != null) ...[
+                              IconTheme(
+                                data: IconThemeData(
+                                  size: t.iconSize,
+                                  color: iconColor,
+                                ),
+                                child: widget.leading!,
+                              ),
+                              const SizedBox(width: ZSpacing.s2),
+                            ],
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minWidth: labelMinW,
+                                maxWidth: math.max(labelMinW, labelMaxW),
+                              ),
+                              child: labelWidget,
+                            ),
+                            SizedBox(width: t.gap),
+                            Expanded(child: controlWidget),
+                          ],
+                        ),
+                      ),
                     ),
-                    const SizedBox(width: ZSpacing.s2),
+                    ...trailingActions,
                   ],
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minWidth: labelMinW,
-                      maxWidth: math.max(labelMinW, labelMaxW),
-                    ),
-                    child: labelWidget,
-                  ),
-                  SizedBox(width: t.gap),
-                  Expanded(child: controlWidget),
-                  ...trailingActions,
-                ],
+                ),
               )
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -294,12 +320,17 @@ class _ZFormRowState extends State<ZFormRow> {
                     ],
                   ),
                   SizedBox(height: t.verticalGap),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(child: controlWidget),
-                      if (showClear) _buildClearButton(t: t, l10n: l10n),
-                    ],
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: reserveClearHeight ? t.minTouchTarget : 0,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(child: controlWidget),
+                        if (showClear) _buildClearButton(t: t, l10n: l10n),
+                      ],
+                    ),
                   ),
                 ],
               );
@@ -307,10 +338,12 @@ class _ZFormRowState extends State<ZFormRow> {
         return ConstrainedBox(
           constraints: BoxConstraints(minHeight: t.minHeight),
           child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: t.paddingH,
-              vertical: t.paddingV,
-            ),
+            padding: isHorizontal
+                ? EdgeInsets.symmetric(horizontal: t.paddingH)
+                : EdgeInsets.symmetric(
+                    horizontal: t.paddingH,
+                    vertical: t.paddingV,
+                  ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -318,21 +351,34 @@ class _ZFormRowState extends State<ZFormRow> {
               children: [
                 mainRow,
                 if (hasError) ...[
-                  const SizedBox(height: ZSpacing.s1),
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      widget.errorText!,
-                      textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
-                      style: ZTextStyles.caption.copyWith(color: t.errorColor),
+                  if (!isHorizontal) const SizedBox(height: ZSpacing.s1),
+                  Padding(
+                    padding: EdgeInsets.only(
+                      bottom: isHorizontal ? t.paddingV : 0,
+                    ),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        widget.errorText!,
+                        textHeightBehavior:
+                            ZTextStyles.defaultTextHeightBehavior,
+                        style: ZTextStyles.caption.copyWith(
+                          color: t.errorColor,
+                        ),
+                      ),
                     ),
                   ),
                 ] else if (hasHelper) ...[
-                  const SizedBox(height: ZSpacing.s1),
-                  Text(
-                    widget.helperText!,
-                    textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
-                    style: ZTextStyles.caption.copyWith(color: t.helperColor),
+                  if (!isHorizontal) const SizedBox(height: ZSpacing.s1),
+                  Padding(
+                    padding: EdgeInsets.only(
+                      bottom: isHorizontal ? t.paddingV : 0,
+                    ),
+                    child: Text(
+                      widget.helperText!,
+                      textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
+                      style: ZTextStyles.caption.copyWith(color: t.helperColor),
+                    ),
                   ),
                 ],
               ],
@@ -496,6 +542,8 @@ class _ZFormRowState extends State<ZFormRow> {
       semanticButton: true,
       semanticLabel: l10n.actionClear,
       child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
         child: Icon(
           Icons.cancel,
           size: t.iconSize,

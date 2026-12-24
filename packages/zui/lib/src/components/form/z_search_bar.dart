@@ -202,6 +202,8 @@ class _ZSearchBarState extends State<ZSearchBar> {
         !widget.disabled &&
         !widget.readOnly &&
         !widget.loading;
+    final reserveClearHeight =
+        widget.clearable && !widget.disabled && !widget.readOnly;
     final shouldShowCancel =
         widget.showCancel || (widget.showCancelOnFocus && _focused);
     final shouldShowAction =
@@ -231,104 +233,112 @@ class _ZSearchBarState extends State<ZSearchBar> {
           left: t.fieldPaddingH,
           right: showClear ? 0 : t.fieldPaddingH,
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            IconTheme(
-              data: IconThemeData(size: t.iconSize, color: iconColor),
-              child: leadingIcon,
-            ),
-            SizedBox(width: t.gap),
-            Expanded(
-              child: _isTriggerMode
-                  ? Padding(
-                      padding: EdgeInsets.symmetric(vertical: t.fieldPaddingV),
-                      child: Text(
-                        _hasText
-                            ? _effectiveController.text
-                            : effectivePlaceholder,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textHeightBehavior:
-                            ZTextStyles.defaultTextHeightBehavior,
-                        style: ZTextStyles.body.copyWith(
-                          color: widget.disabled
-                              ? t.disabledText
-                              : (_hasText ? t.textColor : t.placeholderColor),
-                        ),
-                      ),
-                    )
-                  : TextField(
-                      controller: _effectiveController,
-                      focusNode: _effectiveFocusNode,
-                      enabled: !widget.disabled,
-                      readOnly: widget.readOnly,
-                      autofocus: widget.autofocus,
-                      maxLength: widget.maxLength,
-                      maxLines: 1,
-                      textInputAction: widget.textInputAction,
-                      onChanged: widget.onChanged,
-                      onSubmitted: widget.onSubmitted,
-                      onTap: widget.onTap,
-                      style: ZTextStyles.body.copyWith(
-                        color: widget.disabled ? t.disabledText : t.textColor,
-                      ),
-                      decoration: InputDecoration(
-                        isCollapsed: true,
-                        isDense: true,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        disabledBorder: InputBorder.none,
-                        errorBorder: InputBorder.none,
-                        focusedErrorBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(
-                          vertical: t.fieldPaddingV,
-                        ),
-                        counterText: '',
-                        hintText: effectivePlaceholder,
-                        hintStyle: ZTextStyles.body.copyWith(
-                          color: widget.disabled
-                              ? t.disabledText
-                              : t.placeholderColor,
-                        ),
-                      ),
-                    ),
-            ),
-            if (widget.loading) ...[
-              SizedBox(width: t.gap),
-              SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: t.loadingIndicatorColor,
-                ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: reserveClearHeight ? t.minTouchTarget : 0,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              IconTheme(
+                data: IconThemeData(size: t.iconSize, color: iconColor),
+                child: leadingIcon,
               ),
-            ] else if (showClear) ...[
-              ZPressable(
-                key: ZSearchBar.clearButtonKey,
-                onTap: _handleClear,
-                minWidth: t.minTouchTarget,
-                minHeight: t.minTouchTarget,
-                pressedOpacity: 0.72,
-                borderRadius: radius,
-                semanticLabel: l10n.actionClear,
-                excludeSemantics: true,
-                child: Center(
-                  child: Icon(
-                    Icons.cancel,
-                    size: t.iconSize,
-                    color: t.clearIconColor,
+              SizedBox(width: t.gap),
+              Expanded(
+                child: _isTriggerMode
+                    ? Padding(
+                        padding:
+                            EdgeInsets.symmetric(vertical: t.fieldPaddingV),
+                        child: Text(
+                          _hasText
+                              ? _effectiveController.text
+                              : effectivePlaceholder,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textHeightBehavior:
+                              ZTextStyles.defaultTextHeightBehavior,
+                          style: ZTextStyles.body.copyWith(
+                            color: widget.disabled
+                                ? t.disabledText
+                                : (_hasText ? t.textColor : t.placeholderColor),
+                          ),
+                        ),
+                      )
+                    : TextField(
+                        controller: _effectiveController,
+                        focusNode: _effectiveFocusNode,
+                        enabled: !widget.disabled,
+                        readOnly: widget.readOnly,
+                        autofocus: widget.autofocus,
+                        maxLength: widget.maxLength,
+                        maxLines: 1,
+                        textInputAction: widget.textInputAction,
+                        onChanged: widget.onChanged,
+                        onSubmitted: widget.onSubmitted,
+                        onTap: widget.onTap,
+                        style: ZTextStyles.body.copyWith(
+                          color: widget.disabled ? t.disabledText : t.textColor,
+                        ),
+                        decoration: InputDecoration(
+                          isCollapsed: true,
+                          isDense: true,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          disabledBorder: InputBorder.none,
+                          errorBorder: InputBorder.none,
+                          focusedErrorBorder: InputBorder.none,
+                          contentPadding: EdgeInsets.symmetric(
+                            vertical: t.fieldPaddingV,
+                          ),
+                          counterText: '',
+                          hintText: effectivePlaceholder,
+                          hintStyle: ZTextStyles.body.copyWith(
+                            color: widget.disabled
+                                ? t.disabledText
+                                : t.placeholderColor,
+                          ),
+                        ),
+                      ),
+              ),
+              if (widget.loading) ...[
+                SizedBox(width: t.gap),
+                SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: t.loadingIndicatorColor,
                   ),
                 ),
-              ),
+              ] else if (showClear) ...[
+                ZPressable(
+                  key: ZSearchBar.clearButtonKey,
+                  onTap: _handleClear,
+                  minWidth: t.minTouchTarget,
+                  minHeight: t.minTouchTarget,
+                  pressedOpacity: 0.72,
+                  borderRadius: radius,
+                  semanticLabel: l10n.actionClear,
+                  excludeSemantics: true,
+                  child: Center(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: Icon(
+                      Icons.cancel,
+                      size: t.iconSize,
+                      color: t.clearIconColor,
+                    ),
+                  ),
+                ),
+              ],
+              if (widget.suffix != null) ...[
+                SizedBox(width: t.gap),
+                widget.suffix!,
+              ],
             ],
-            if (widget.suffix != null) ...[
-              SizedBox(width: t.gap),
-              widget.suffix!,
-            ],
-          ],
+          ),
         ),
       ),
     );
