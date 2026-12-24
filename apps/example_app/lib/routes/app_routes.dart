@@ -23,6 +23,7 @@ import '../pages/switch_demo_page.dart';
 import '../pages/tabs_demo_page.dart';
 import '../pages/tag_demo_page.dart';
 import '../pages/toast_demo_page.dart';
+import '../pages/travel_booking_flow_page.dart';
 
 /// 外部宿主 App 自定义的主题色预设（组件库内部不绑定具体品牌）。
 const kExampleThemes = <(String, Color)>[
@@ -58,6 +59,7 @@ abstract final class AppRoutes {
   static const String toast = '/components/toast';
   static const String bottomSheet = '/components/bottom-sheet';
   static const String pageSkeleton = '/components/page-skeleton';
+  static const String travelBookingFlow = '/flows/travel-booking';
 
   static const List<DemoGroup> componentGroups = <DemoGroup>[
     DemoGroup(
@@ -204,6 +206,11 @@ abstract final class AppRoutes {
           labelZh: 'PageSkeleton 商旅页面骨架',
           labelEn: 'Page Skeleton (1A + 2B)',
         ),
+        DemoEntry(
+          route: travelBookingFlow,
+          labelZh: '商旅预订审批全链路',
+          labelEn: 'Travel Booking Flow',
+        ),
       ],
     ),
   ];
@@ -242,6 +249,8 @@ abstract final class AppRoutes {
           BottomSheetDemoPage(themeController: themeController),
       pageSkeleton => (_) =>
           PageSkeletonDemoPage(themeController: themeController),
+      travelBookingFlow => (_) =>
+          TravelBookingFlowPage(themeController: themeController),
       _ => homeBuilder,
     };
 

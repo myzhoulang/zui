@@ -96,4 +96,59 @@ void main() {
     );
     expect(find.text('Types'), findsOneWidget);
   });
+
+  testWidgets('End-to-end travel booking and approval flow works seamlessly',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const ZuiExampleApp());
+    await tester.pumpAndSettle();
+
+    // Open via the top entry card on Business tab (always above the fold).
+    await tester.tap(find.text('业务组件'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('商旅预订与审批全链路'));
+    await tester.pumpAndSettle();
+    expect(find.text('商旅车次预订'), findsOneWidget);
+
+    // Search miss triggers ZEmptyState and reset restores train list.
+    await tester.enterText(find.byType(TextField).first, 'ZZZ');
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('重置筛选'),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('重置筛选'));
+    await tester.pumpAndSettle();
+
+    // Check consent ZCheckbox and submit via ZDialog.confirm.
+    await tester.scrollUntilVisible(
+      find.text('同意企业差旅政策与自动报销授权'),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('同意企业差旅政策与自动报销授权'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(ZBottomBar.primaryButtonKey));
+    await tester.pumpAndSettle();
+    expect(find.text('确认提交差旅申请'), findsOneWidget);
+
+    await tester.tap(find.byKey(ZDialog.confirmButtonKey));
+    await tester.pumpAndSettle();
+
+    // Arrives at approval detail page with ZStepTimeline.
+    expect(find.text('审批进度详情'), findsOneWidget);
+    expect(find.text('等待直属主管审批'), findsOneWidget);
+
+    // Cancel order via danger ZDialog.confirm.
+    await tester.tap(find.byKey(ZBottomBar.primaryButtonKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ZDialog.confirmButtonKey));
+    await tester.pumpAndSettle();
+    expect(find.text('申请人已取消订单'), findsOneWidget);
+  });
 }

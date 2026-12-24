@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:zui/zui.dart';
 
+import '../routes/app_routes.dart';
+
 class BusinessGalleryPage extends StatefulWidget {
   const BusinessGalleryPage({
     super.key,
@@ -65,6 +67,22 @@ class _BusinessGalleryPageState extends State<BusinessGalleryPage> {
             child: ListView(
               padding: const EdgeInsets.all(ZSpacing.s4),
               children: [
+                ZListTile(
+                  title: isZh ? '商旅预订与审批全链路' : 'Travel Booking Flow',
+                  subtitle: isZh
+                      ? '串联全部 21 个通用组件（筛选/日历/表单/弹窗/时间轴）'
+                      : 'End-to-end flow composing ZUI components',
+                  leading: const Icon(Icons.route_outlined),
+                  tag: const ZTag(label: 'NEW', color: ZTagColor.primary),
+                  isLink: true,
+                  showDivider: false,
+                  onTap: () => unawaited(
+                    Navigator.of(context).pushNamed(
+                      AppRoutes.travelBookingFlow,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: ZSpacing.s4),
                 const Text('CenterPickupPin', style: ZTextStyles.section),
                 const SizedBox(height: ZSpacing.s3),
                 Container(
