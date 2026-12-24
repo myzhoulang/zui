@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/theme/theme.dart';
+import '../../internal/z_focus_surface.dart';
 
 /// 按钮快捷类型（Ant Design `type` 语法糖）。
 /// 传入显式 [ZBaseButton.color] 或 [ZBaseButton.variant] 时优先使用显式参数。
@@ -105,7 +106,6 @@ class _ZBaseButtonState extends State<ZBaseButton> {
   Timer? _delayTimer;
   bool _hovered = false;
   bool _pressed = false;
-  bool _focused = false;
 
   @override
   void initState() {
@@ -655,30 +655,18 @@ class _ZBaseButtonState extends State<ZBaseButton> {
             ? SystemMouseCursors.forbidden
             : SystemMouseCursors.basic;
 
-    final inkWell = InkWell(
-      customBorder: shapeBorder,
+    Widget result = ZFocusSurface(
+      disabled: isDisabled || _innerLoading,
+      onTap: enabled ? effectiveAction : null,
+      onLongPress: enabled ? widget.onLongPress : null,
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
       mouseCursor: cursor,
-      splashColor: Colors.transparent,
-      highlightColor: Colors.transparent,
-      hoverColor: Colors.transparent,
-      onTap: enabled ? effectiveAction : null,
-      onLongPress: enabled ? widget.onLongPress : null,
-      onHover: (v) {
-        if (_hovered != v) setState(() => _hovered = v);
-      },
-      onHighlightChanged: (v) {
-        if (_pressed != v) setState(() => _pressed = v);
-      },
-      onFocusChange: (v) {
-        if (_focused != v) setState(() => _focused = v);
-      },
-      child: buttonBody,
-    );
-
-    Widget result = AnimatedContainer(
-      duration: ZMotion.fast,
+      shapeBorder: shapeBorder,
+      focusRingShape: RoundedRectangleBorder(borderRadius: borderRadius),
+      materialColor: colors.gradient != null ? Colors.transparent : colors.bg,
+      gradient: colors.gradient,
+      clipBehavior: Clip.antiAlias,
       width: isCircle
           ? height
           : widget.block
@@ -687,28 +675,13 @@ class _ZBaseButtonState extends State<ZBaseButton> {
                   ? height
                   : null,
       height: height,
-      decoration: ShapeDecoration(
-        shape: RoundedRectangleBorder(borderRadius: borderRadius),
-        shadows: _focused && enabled
-            ? [
-                BoxShadow(
-                  color: t.focusRingColor,
-                  spreadRadius: 2,
-                ),
-              ]
-            : null,
-      ),
-      child: Material(
-        color: colors.gradient != null ? Colors.transparent : colors.bg,
-        shape: shapeBorder,
-        clipBehavior: Clip.antiAlias,
-        child: colors.gradient != null
-            ? Ink(
-                decoration: BoxDecoration(gradient: colors.gradient),
-                child: inkWell,
-              )
-            : inkWell,
-      ),
+      onHover: (v) {
+        if (_hovered != v) setState(() => _hovered = v);
+      },
+      onHighlightChanged: (v) {
+        if (_pressed != v) setState(() => _pressed = v);
+      },
+      child: buttonBody,
     );
 
     result = Semantics(

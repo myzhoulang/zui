@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/theme.dart';
+import '../../internal/z_focus_traversal.dart';
 import '../../internal/z_pressable.dart';
 
 /// 跨端通用单选框组件（1A 轻盈留白 + 2B 三端统一按压反馈）。
@@ -163,6 +164,20 @@ class ZRadioGroup<T> extends StatelessWidget {
   final bool disabled;
   final double spacing;
 
+  int get _preferredEnabledIndex {
+    var enabledBefore = 0;
+    for (final opt in options) {
+      final optDisabled = disabled || opt.disabled;
+      if (!optDisabled && opt.value == value) {
+        return enabledBefore;
+      }
+      if (!optDisabled) {
+        enabledBefore++;
+      }
+    }
+    return 0;
+  }
+
   @override
   Widget build(BuildContext context) {
     final items = [
@@ -177,23 +192,28 @@ class ZRadioGroup<T> extends StatelessWidget {
         ),
     ];
 
-    if (direction == Axis.horizontal) {
-      return Wrap(
-        spacing: spacing,
-        runSpacing: ZSpacing.s1,
-        children: items,
-      );
-    }
+    final Widget body = direction == Axis.horizontal
+        ? Wrap(
+            spacing: spacing,
+            runSpacing: ZSpacing.s1,
+            children: items,
+          )
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < items.length; i++) ...[
+                if (i > 0) SizedBox(height: spacing / 2),
+                items[i],
+              ],
+            ],
+          );
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < items.length; i++) ...[
-          if (i > 0) SizedBox(height: spacing / 2),
-          items[i],
-        ],
-      ],
+    return ZCompositeFocusGroup(
+      axis: direction,
+      allowCrossAxisArrows: true,
+      preferredEnabledIndex: _preferredEnabledIndex,
+      child: body,
     );
   }
 }

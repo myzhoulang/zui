@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../l10n/generated/z_localizations.dart';
 import '../../core/l10n/z_locale_controller.dart';
 import '../../core/theme/theme.dart';
+import '../../internal/z_pressable.dart';
 
 /// 表单行布局方向：
 /// - [horizontal] 左右并排（默认）
@@ -91,7 +92,6 @@ class ZFormRow extends StatefulWidget {
 
 class _ZFormRowState extends State<ZFormRow> {
   TextEditingController? _ownedController;
-  bool _pressed = false;
 
   bool get _isEditable =>
       widget.child == null &&
@@ -186,9 +186,7 @@ class _ZFormRowState extends State<ZFormRow> {
         ? TextAlign.end
         : TextAlign.start;
 
-    final bgColor = widget.disabled
-        ? t.disabledBg
-        : (_pressed && canTapRow ? t.pressedBg : t.bg);
+    final bgColor = widget.disabled ? t.disabledBg : t.bg;
     final labelColor = widget.disabled ? t.disabledText : t.labelColor;
     final valueColor = widget.disabled ? t.disabledText : t.valueColor;
     final placeholderColor =
@@ -360,28 +358,21 @@ class _ZFormRowState extends State<ZFormRow> {
       ],
     );
 
+    if (canTapRow) {
+      return ZPressable(
+        onTap: widget.onTap,
+        normalColor: t.bg,
+        pressedColor: t.pressedBg,
+        semanticButton: true,
+        focusNode: _isEditable ? null : widget.focusNode,
+        child: content,
+      );
+    }
+
     content = DecoratedBox(
       decoration: BoxDecoration(color: bgColor),
       child: content,
     );
-
-    if (canTapRow) {
-      return Semantics(
-        button: true,
-        enabled: true,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (_) => setState(() => _pressed = true),
-            onTapUp: (_) => setState(() => _pressed = false),
-            onTapCancel: () => setState(() => _pressed = false),
-            onTap: widget.onTap,
-            child: content,
-          ),
-        ),
-      );
-    }
 
     return Semantics(
       enabled: !widget.disabled,
@@ -496,27 +487,19 @@ class _ZFormRowState extends State<ZFormRow> {
     required ZFormRowTokens t,
     required ZLocalizations l10n,
   }) {
-    return Semantics(
-      button: true,
-      enabled: true,
-      label: l10n.actionClear,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          key: ZFormRow.clearButtonKey,
-          behavior: HitTestBehavior.opaque,
-          onTap: _handleClear,
-          child: SizedBox(
-            width: t.minTouchTarget,
-            height: t.minTouchTarget,
-            child: Center(
-              child: Icon(
-                Icons.cancel,
-                size: t.iconSize,
-                color: t.clearIconColor,
-              ),
-            ),
-          ),
+    return ZPressable(
+      key: ZFormRow.clearButtonKey,
+      onTap: _handleClear,
+      minWidth: t.minTouchTarget,
+      minHeight: t.minTouchTarget,
+      borderRadius: BorderRadius.circular(t.minTouchTarget / 2),
+      semanticButton: true,
+      semanticLabel: l10n.actionClear,
+      child: Center(
+        child: Icon(
+          Icons.cancel,
+          size: t.iconSize,
+          color: t.clearIconColor,
         ),
       ),
     );
