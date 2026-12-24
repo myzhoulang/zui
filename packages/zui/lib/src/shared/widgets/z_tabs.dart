@@ -1,0 +1,1066 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../core/theme/theme.dart';
+
+/// 选项卡样式类型（对齐 Vant Tabs `type`）。
+enum ZTabsType { line, card }
+
+/// 选项卡排列方向：横向（默认）或竖向侧边栏。
+enum ZTabsDirection { horizontal, vertical }
+
+/// 横向选项卡对齐方式：
+/// - [even] 等宽分布（默认）
+/// - [shrink] 收缩靠左排列（Vant `shrink`）
+/// - [spaceBetween] 两端对齐（设计稿「单程 / 往返 / 多程」形态）
+enum ZTabsAlignment { even, shrink, spaceBetween }
+
+/// 单个选项卡定义（对齐 Vant `van-tab`）。
+class ZTabPane {
+  const ZTabPane({
+    required this.title,
+    this.name,
+    this.content,
+    this.builder,
+    this.titleBuilder,
+    this.icon,
+    this.disabled = false,
+    this.dot = false,
+    this.badge,
+  });
+
+  final String title;
+  final String? name;
+  final Widget? content;
+  final WidgetBuilder? builder;
+  final Widget Function(BuildContext context, bool active)? titleBuilder;
+  final Widget? icon;
+  final bool disabled;
+  final bool dot;
+  final String? badge;
+}
+
+/// 选项卡组件：基于当前设计稿（加粗深色激活标题 + 品牌色圆角胶囊下划线）
+/// 并完整对齐 Vant 4 Tabs 能力，额外支持竖向排列与滚动自动高亮（`scrollspy`）。
+/// 仅引用组件层 tokens（`context.zTokens.tabs`）。
+class ZTabs extends StatefulWidget {
+  const ZTabs({
+    super.key,
+    required this.tabs,
+    this.activeIndex,
+    this.activeName,
+    this.initialIndex = 0,
+    this.initialName,
+    this.type = ZTabsType.line,
+    this.direction = ZTabsDirection.horizontal,
+    this.alignment = ZTabsAlignment.even,
+    this.shrink = false,
+    this.border = false,
+    this.ellipsis = true,
+    this.swipeThreshold = 5,
+    this.color,
+    this.background,
+    this.titleActiveColor,
+    this.titleInactiveColor,
+    this.lineWidth,
+    this.lineHeight,
+    this.verticalNavWidth,
+    this.contentHeight,
+    this.navLeft,
+    this.navRight,
+    this.duration = ZMotion.normal,
+    this.animated = false,
+    this.swipeable = false,
+    this.lazyRender = true,
+    this.sticky = false,
+    this.scrollspy = false,
+    this.scrollspyOffset = 0,
+    this.scrollController,
+    this.onChange,
+    this.onClickTab,
+    this.onDisabledTap,
+    this.beforeChange,
+  });
+
+  final List<ZTabPane> tabs;
+  final int? activeIndex;
+  final String? activeName;
+  final int initialIndex;
+  final String? initialName;
+  final ZTabsType type;
+  final ZTabsDirection direction;
+  final ZTabsAlignment alignment;
+  final bool shrink;
+  final bool border;
+  final bool ellipsis;
+  final int swipeThreshold;
+  final Color? color;
+  final Color? background;
+  final Color? titleActiveColor;
+  final Color? titleInactiveColor;
+  final double? lineWidth;
+  final double? lineHeight;
+  final double? verticalNavWidth;
+  final double? contentHeight;
+  final Widget? navLeft;
+  final Widget? navRight;
+  final Duration duration;
+  final bool animated;
+  final bool swipeable;
+  final bool lazyRender;
+  final bool sticky;
+  final bool scrollspy;
+  final double scrollspyOffset;
+  final ScrollController? scrollController;
+  final ValueChanged<int>? onChange;
+  final void Function(int index, String? name, String title)? onClickTab;
+  final void Function(int index, String? name, String title)? onDisabledTap;
+  final FutureOr<bool> Function(int targetIndex, String? targetName)?
+      beforeChange;
+
+  @override
+  State<ZTabs> createState() => _ZTabsState();
+}
+
+class _ZTabsState extends State<ZTabs> {
+  late int _activeIndex;
+  late Set<int> _renderedIndices;
+  late List<GlobalKey> _tabKeys;
+  late List<GlobalKey> _sectionKeys;
+  final GlobalKey _navRowKey = GlobalKey();
+  final GlobalKey _viewportKey = GlobalKey();
+
+  final ScrollController _navScrollController = ScrollController();
+  PageController? _pageController;
+  ScrollController? _ownedScrollController;
+
+  bool _isProgrammaticScroll = false;
+  int _changeToken = 0;
+  int _scrollToken = 0;
+  bool _pageSwitchingFromTap = false;
+
+  double? _indicatorLeft;
+  double? _indicatorWidth;
+  double? _lastNavWidth;
+
+  ScrollController get _contentScrollController {
+    if (widget.scrollController != null) return widget.scrollController!;
+    _ownedScrollController ??= ScrollController();
+    return _ownedScrollController!;
+  }
+
+  bool get _isControlled =>
+      widget.activeIndex != null || widget.activeName != null;
+
+  bool get _isHorizontalScrollable =>
+      widget.direction == ZTabsDirection.horizontal &&
+      (widget.tabs.length > widget.swipeThreshold ||
+          _effectiveAlignment == ZTabsAlignment.shrink);
+
+  ZTabsAlignment get _effectiveAlignment =>
+      widget.shrink ? ZTabsAlignment.shrink : widget.alignment;
+
+  bool get _usePageView =>
+      widget.swipeable &&
+      !widget.scrollspy &&
+      widget.direction == ZTabsDirection.horizontal;
+
+  @override
+  void initState() {
+    super.initState();
+    _activeIndex = _resolveInitialIndex();
+    _initKeys();
+    _renderedIndices = (widget.lazyRender && !widget.scrollspy)
+        ? {_activeIndex}
+        : Set<int>.from(List.generate(widget.tabs.length, (i) => i));
+    if (_usePageView) {
+      _pageController = PageController(initialPage: _activeIndex);
+    }
+    if (widget.scrollspy) {
+      _contentScrollController.addListener(_onContentScroll);
+    }
+    _scheduleIndicatorMeasure();
+  }
+
+  @override
+  void didUpdateWidget(ZTabs oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.tabs.length != oldWidget.tabs.length) {
+      _initKeys();
+      _activeIndex = _clampIndex(_activeIndex);
+      if (!widget.lazyRender || widget.scrollspy) {
+        _renderedIndices =
+            Set<int>.from(List.generate(widget.tabs.length, (i) => i));
+      } else {
+        _renderedIndices = _renderedIndices
+            .where((i) => i < widget.tabs.length)
+            .toSet()
+          ..add(_activeIndex);
+      }
+    }
+
+    if (widget.activeName != oldWidget.activeName ||
+        widget.activeIndex != oldWidget.activeIndex) {
+      final resolved = _resolveControlledIndex();
+      if (resolved != null && resolved != _activeIndex) {
+        _activeIndex = resolved;
+        _renderedIndices.add(_activeIndex);
+        _syncControllersAfterSwitch(_activeIndex, animate: true);
+        if (widget.scrollspy) {
+          unawaited(_scrollToSection(_activeIndex));
+        }
+      }
+    }
+
+    if (widget.scrollController != oldWidget.scrollController) {
+      oldWidget.scrollController?.removeListener(_onContentScroll);
+      if (widget.scrollspy) {
+        _contentScrollController.addListener(_onContentScroll);
+      }
+    } else if (widget.scrollspy != oldWidget.scrollspy) {
+      if (widget.scrollspy) {
+        _contentScrollController.addListener(_onContentScroll);
+        _renderedIndices =
+            Set<int>.from(List.generate(widget.tabs.length, (i) => i));
+      } else {
+        _contentScrollController.removeListener(_onContentScroll);
+      }
+    }
+
+    if (_usePageView && _pageController == null) {
+      _pageController = PageController(initialPage: _activeIndex);
+    } else if (!_usePageView && _pageController != null) {
+      _pageController!.dispose();
+      _pageController = null;
+    }
+
+    _scheduleIndicatorMeasure();
+  }
+
+  @override
+  void dispose() {
+    widget.scrollController?.removeListener(_onContentScroll);
+    _ownedScrollController?.removeListener(_onContentScroll);
+    _ownedScrollController?.dispose();
+    _navScrollController.dispose();
+    _pageController?.dispose();
+    super.dispose();
+  }
+
+  void _initKeys() {
+    _tabKeys = List.generate(widget.tabs.length, (_) => GlobalKey());
+    _sectionKeys = List.generate(widget.tabs.length, (_) => GlobalKey());
+  }
+
+  int _clampIndex(int index) {
+    if (widget.tabs.isEmpty) return 0;
+    return index.clamp(0, widget.tabs.length - 1);
+  }
+
+  int _resolveInitialIndex() {
+    final controlled = _resolveControlledIndex();
+    if (controlled != null) return controlled;
+    int candidate;
+    if (widget.initialName != null) {
+      final idx = widget.tabs.indexWhere((e) => e.name == widget.initialName);
+      candidate = idx >= 0 ? idx : _clampIndex(widget.initialIndex);
+    } else {
+      candidate = _clampIndex(widget.initialIndex);
+    }
+    if (widget.tabs.isNotEmpty && widget.tabs[candidate].disabled) {
+      final firstEnabled = widget.tabs.indexWhere((e) => !e.disabled);
+      if (firstEnabled >= 0) return firstEnabled;
+    }
+    return candidate;
+  }
+
+  int? _resolveControlledIndex() {
+    if (widget.activeName != null) {
+      final idx = widget.tabs.indexWhere((e) => e.name == widget.activeName);
+      if (idx >= 0) return idx;
+    }
+    if (widget.activeIndex != null) {
+      return _clampIndex(widget.activeIndex!);
+    }
+    return null;
+  }
+
+  void _scheduleIndicatorMeasure() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _measureIndicator();
+    });
+  }
+
+  void _measureIndicator() {
+    if (widget.direction != ZTabsDirection.horizontal ||
+        widget.type != ZTabsType.line ||
+        widget.tabs.isEmpty) {
+      return;
+    }
+    final tabBox =
+        _tabKeys[_activeIndex].currentContext?.findRenderObject() as RenderBox?;
+    final rowBox = _navRowKey.currentContext?.findRenderObject() as RenderBox?;
+    if (tabBox == null ||
+        rowBox == null ||
+        !tabBox.attached ||
+        !rowBox.attached) {
+      return;
+    }
+    final topLeft = tabBox.localToGlobal(Offset.zero, ancestor: rowBox);
+    final desiredWidth = widget.lineWidth ?? 32.0;
+    final left = topLeft.dx + (tabBox.size.width - desiredWidth) / 2;
+    if (_indicatorLeft != left || _indicatorWidth != desiredWidth) {
+      setState(() {
+        _indicatorLeft = left;
+        _indicatorWidth = desiredWidth;
+      });
+    }
+  }
+
+  void _scrollTabIntoView(int index) {
+    final ctx = _tabKeys[index].currentContext;
+    if (ctx == null) return;
+    unawaited(
+      Scrollable.ensureVisible(
+        ctx,
+        alignment: 0.5,
+        duration: widget.duration,
+        curve: Curves.easeOutCubic,
+      ),
+    );
+  }
+
+  void _syncControllersAfterSwitch(int index, {required bool animate}) {
+    _scheduleIndicatorMeasure();
+    if (_isHorizontalScrollable ||
+        widget.direction == ZTabsDirection.vertical) {
+      _scrollTabIntoView(index);
+    }
+    if (_usePageView &&
+        _pageController != null &&
+        _pageController!.hasClients &&
+        _pageController!.page?.round() != index) {
+      _pageSwitchingFromTap = true;
+      if (animate) {
+        unawaited(
+          _pageController!
+              .animateToPage(
+                index,
+                duration: widget.duration,
+                curve: Curves.easeOutCubic,
+              )
+              .whenComplete(() => _pageSwitchingFromTap = false),
+        );
+      } else {
+        _pageController!.jumpToPage(index);
+        _pageSwitchingFromTap = false;
+      }
+    }
+  }
+
+  Future<void> _handleTabTap(int index) async {
+    final tab = widget.tabs[index];
+    if (tab.disabled) {
+      widget.onDisabledTap?.call(index, tab.name, tab.title);
+      return;
+    }
+    widget.onClickTab?.call(index, tab.name, tab.title);
+
+    if (index == _activeIndex) {
+      if (widget.scrollspy) {
+        await _scrollToSection(index);
+      }
+      return;
+    }
+
+    final token = ++_changeToken;
+    if (widget.beforeChange != null) {
+      final allowed = await widget.beforeChange!(index, tab.name);
+      if (!mounted || token != _changeToken || !allowed) return;
+    }
+
+    if (!_isControlled) {
+      setState(() {
+        _activeIndex = index;
+        _renderedIndices.add(index);
+      });
+      widget.onChange?.call(index);
+      _syncControllersAfterSwitch(index, animate: true);
+      if (widget.scrollspy) {
+        await _scrollToSection(index);
+      }
+      return;
+    }
+
+    widget.onChange?.call(index);
+  }
+
+  Future<void> _handlePageChanged(int index) async {
+    if (_pageSwitchingFromTap || index == _activeIndex) return;
+    final tab = widget.tabs[index];
+    if (tab.disabled) {
+      _pageSwitchingFromTap = true;
+      final controller = _pageController;
+      if (controller != null) {
+        unawaited(
+          controller
+              .animateToPage(
+                _activeIndex,
+                duration: widget.duration,
+                curve: Curves.easeOutCubic,
+              )
+              .whenComplete(() => _pageSwitchingFromTap = false),
+        );
+      }
+      widget.onDisabledTap?.call(index, tab.name, tab.title);
+      return;
+    }
+
+    final token = ++_changeToken;
+    if (widget.beforeChange != null) {
+      final allowed = await widget.beforeChange!(index, tab.name);
+      if (!mounted || token != _changeToken) return;
+      if (!allowed) {
+        _pageSwitchingFromTap = true;
+        final controller = _pageController;
+        if (controller != null) {
+          unawaited(
+            controller
+                .animateToPage(
+                  _activeIndex,
+                  duration: widget.duration,
+                  curve: Curves.easeOutCubic,
+                )
+                .whenComplete(() => _pageSwitchingFromTap = false),
+          );
+        }
+        return;
+      }
+    }
+
+    if (!_isControlled) {
+      setState(() {
+        _activeIndex = index;
+        _renderedIndices.add(index);
+      });
+    }
+    _scheduleIndicatorMeasure();
+    if (_isHorizontalScrollable) {
+      _scrollTabIntoView(index);
+    }
+    widget.onChange?.call(index);
+  }
+
+  Future<void> _scrollToSection(int index) async {
+    final controller = _contentScrollController;
+    final sectionBox =
+        _sectionKeys[index].currentContext?.findRenderObject() as RenderBox?;
+    final viewportBox =
+        _viewportKey.currentContext?.findRenderObject() as RenderBox?;
+    if (!controller.hasClients || sectionBox == null || viewportBox == null) {
+      return;
+    }
+    final deltaY =
+        sectionBox.localToGlobal(Offset.zero, ancestor: viewportBox).dy;
+    final rawTarget = controller.offset + deltaY - widget.scrollspyOffset;
+    final target = rawTarget.clamp(0.0, controller.position.maxScrollExtent);
+
+    final token = ++_scrollToken;
+    _isProgrammaticScroll = true;
+    try {
+      await controller.animateTo(
+        target,
+        duration: widget.duration,
+        curve: Curves.easeOutCubic,
+      );
+    } finally {
+      if (token == _scrollToken) {
+        _isProgrammaticScroll = false;
+      }
+    }
+  }
+
+  void _onContentScroll() {
+    if (!widget.scrollspy || _isProgrammaticScroll || widget.tabs.isEmpty) {
+      return;
+    }
+    final controller = _contentScrollController;
+    if (!controller.hasClients) return;
+
+    var nextIndex = _activeIndex;
+    final pos = controller.position;
+    if (pos.maxScrollExtent > 0 && pos.pixels >= pos.maxScrollExtent - 2) {
+      for (var i = widget.tabs.length - 1; i >= 0; i--) {
+        if (!widget.tabs[i].disabled) {
+          nextIndex = i;
+          break;
+        }
+      }
+    } else {
+      final viewportBox =
+          _viewportKey.currentContext?.findRenderObject() as RenderBox?;
+      if (viewportBox == null || !viewportBox.attached) return;
+      final threshold = widget.scrollspyOffset + 12.0;
+
+      int? candidate;
+      for (var i = 0; i < widget.tabs.length; i++) {
+        if (widget.tabs[i].disabled) continue;
+        final sectionBox =
+            _sectionKeys[i].currentContext?.findRenderObject() as RenderBox?;
+        if (sectionBox == null || !sectionBox.attached) continue;
+        final sectionTop =
+            sectionBox.localToGlobal(Offset.zero, ancestor: viewportBox).dy;
+        if (sectionTop <= threshold) {
+          candidate = i;
+        }
+      }
+      if (candidate != null) {
+        nextIndex = candidate;
+      } else {
+        for (var i = 0; i < widget.tabs.length; i++) {
+          if (!widget.tabs[i].disabled) {
+            nextIndex = i;
+            break;
+          }
+        }
+      }
+    }
+
+    if (nextIndex != _activeIndex) {
+      setState(() {
+        _activeIndex = nextIndex;
+        _renderedIndices.add(nextIndex);
+      });
+      _scheduleIndicatorMeasure();
+      _scrollTabIntoView(nextIndex);
+      widget.onChange?.call(nextIndex);
+    }
+  }
+
+  Widget _buildTabLabel(
+    BuildContext context,
+    ZTabPane tab,
+    int index,
+    ZTabsTokens t,
+  ) {
+    final active = index == _activeIndex;
+    final isCard = widget.type == ZTabsType.card &&
+        widget.direction == ZTabsDirection.horizontal;
+
+    final Color textColor;
+    if (tab.disabled) {
+      textColor = t.disabledText;
+    } else if (isCard) {
+      textColor = active
+          ? (widget.titleActiveColor ?? t.cardActiveText)
+          : (widget.titleInactiveColor ?? widget.color ?? t.cardInactiveText);
+    } else {
+      textColor = active
+          ? (widget.titleActiveColor ?? t.activeText)
+          : (widget.titleInactiveColor ?? t.inactiveText);
+    }
+
+    final textStyle = ZTextStyles.body.copyWith(
+      color: textColor,
+      fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+    );
+
+    Widget labelContent;
+    if (tab.titleBuilder != null) {
+      labelContent = DefaultTextStyle.merge(
+        style: textStyle,
+        child: IconTheme(
+          data: IconThemeData(size: 16, color: textColor),
+          child: tab.titleBuilder!(context, active),
+        ),
+      );
+    } else {
+      final text = Text(
+        tab.title,
+        maxLines: widget.ellipsis ? 1 : null,
+        overflow: widget.ellipsis ? TextOverflow.ellipsis : null,
+        textAlign: TextAlign.center,
+        textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
+        style: textStyle,
+      );
+      if (tab.icon != null) {
+        labelContent = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconTheme(
+              data: IconThemeData(size: 16, color: textColor),
+              child: tab.icon!,
+            ),
+            const SizedBox(width: ZSpacing.s1),
+            Flexible(child: text),
+          ],
+        );
+      } else {
+        labelContent = text;
+      }
+    }
+
+    if (tab.dot || tab.badge != null) {
+      labelContent = Stack(
+        clipBehavior: Clip.none,
+        children: [
+          labelContent,
+          Positioned(
+            right: tab.badge != null ? -14 : -6,
+            top: tab.badge != null ? -6 : -2,
+            child: tab.badge != null
+                ? Container(
+                    constraints: const BoxConstraints(minWidth: 14),
+                    height: 14,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    decoration: BoxDecoration(
+                      color: t.badgeBg,
+                      borderRadius: BorderRadius.circular(7),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      tab.badge!,
+                      style: ZTextStyles.tag.copyWith(
+                        color: t.badgeText,
+                        fontSize: 9,
+                        height: 1,
+                      ),
+                    ),
+                  )
+                : Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: t.badgeBg,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+          ),
+        ],
+      );
+    }
+
+    return labelContent;
+  }
+
+  Widget _buildPaneContent(BuildContext context, int index) {
+    final tab = widget.tabs[index];
+    if (!_renderedIndices.contains(index)) {
+      return const SizedBox.shrink();
+    }
+    if (tab.builder != null) {
+      return tab.builder!(context);
+    }
+    return tab.content ?? const SizedBox.shrink();
+  }
+
+  bool get _hasAnyContent =>
+      widget.tabs.any((tab) => tab.content != null || tab.builder != null);
+
+  Widget _buildHorizontalNav(BuildContext context, ZTabsTokens t) {
+    final isCard = widget.type == ZTabsType.card;
+    final indicatorColor = widget.color ?? t.indicator;
+    final navBg = widget.background ?? t.bg;
+    final lineW = widget.lineWidth ?? t.lineWidth;
+    final lineH = widget.lineHeight ?? t.lineHeight;
+
+    if (isCard) {
+      final cardBorderColor = widget.color ?? t.cardBorder;
+      return Container(
+        color: navBg,
+        padding: const EdgeInsets.symmetric(
+          horizontal: ZSpacing.s3,
+          vertical: ZSpacing.s1,
+        ),
+        child: Row(
+          children: [
+            if (widget.navLeft != null) ...[
+              widget.navLeft!,
+              const SizedBox(width: ZSpacing.s2),
+            ],
+            Expanded(
+              child: Container(
+                height: t.cardHeight,
+                foregroundDecoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(t.radius),
+                  border: Border.all(color: cardBorderColor),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(t.radius),
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < widget.tabs.length; i++) ...[
+                        if (i > 0) Container(width: 1, color: cardBorderColor),
+                        Expanded(
+                          child: GestureDetector(
+                            key: _tabKeys[i],
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => unawaited(_handleTabTap(i)),
+                            child: Container(
+                              alignment: Alignment.center,
+                              color: i == _activeIndex
+                                  ? (widget.color ?? t.cardActiveBg)
+                                  : t.cardInactiveBg,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: ZSpacing.s2,
+                              ),
+                              child: _buildTabLabel(
+                                context,
+                                widget.tabs[i],
+                                i,
+                                t,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (widget.navRight != null) ...[
+              const SizedBox(width: ZSpacing.s2),
+              widget.navRight!,
+            ],
+          ],
+        ),
+      );
+    }
+
+    final align = _effectiveAlignment;
+    final scrollable = _isHorizontalScrollable;
+
+    Widget buildTabItem(int i) {
+      final active = i == _activeIndex;
+      final itemPadding = scrollable || align == ZTabsAlignment.shrink
+          ? const EdgeInsets.symmetric(horizontal: ZSpacing.s3)
+          : align == ZTabsAlignment.spaceBetween
+              ? EdgeInsets.zero
+              : const EdgeInsets.symmetric(horizontal: ZSpacing.s1);
+
+      final child = GestureDetector(
+        key: _tabKeys[i],
+        behavior: HitTestBehavior.opaque,
+        onTap: () => unawaited(_handleTabTap(i)),
+        child: Container(
+          height: t.height,
+          padding: itemPadding,
+          alignment: Alignment.center,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Center(
+                  child: _buildTabLabel(context, widget.tabs[i], i, t),
+                ),
+              ),
+              if (_indicatorLeft == null)
+                AnimatedContainer(
+                  duration: widget.duration,
+                  width: active ? lineW : 0,
+                  height: lineH,
+                  decoration: BoxDecoration(
+                    color: active ? indicatorColor : Colors.transparent,
+                    borderRadius: BorderRadius.circular(lineH / 2),
+                  ),
+                )
+              else
+                SizedBox(height: lineH),
+            ],
+          ),
+        ),
+      );
+      return (!scrollable && align == ZTabsAlignment.even)
+          ? Expanded(child: child)
+          : child;
+    }
+
+    final tabRow = Row(
+      key: _navRowKey,
+      mainAxisSize: scrollable ? MainAxisSize.min : MainAxisSize.max,
+      mainAxisAlignment: align == ZTabsAlignment.spaceBetween && !scrollable
+          ? MainAxisAlignment.spaceBetween
+          : MainAxisAlignment.start,
+      children: [
+        for (var i = 0; i < widget.tabs.length; i++) buildTabItem(i),
+      ],
+    );
+
+    final rowWithIndicator = Stack(
+      children: [
+        tabRow,
+        if (_indicatorLeft != null && _indicatorWidth != null)
+          AnimatedPositioned(
+            duration: widget.duration,
+            curve: Curves.easeOutCubic,
+            left: _indicatorLeft!,
+            bottom: 0,
+            child: Container(
+              width: _indicatorWidth!,
+              height: lineH,
+              decoration: BoxDecoration(
+                color: indicatorColor,
+                borderRadius: BorderRadius.circular(lineH / 2),
+              ),
+            ),
+          ),
+      ],
+    );
+
+    final navTrack = LayoutBuilder(
+      builder: (context, constraints) {
+        if (_lastNavWidth != constraints.maxWidth) {
+          _lastNavWidth = constraints.maxWidth;
+          _scheduleIndicatorMeasure();
+        }
+        return scrollable
+            ? SingleChildScrollView(
+                controller: _navScrollController,
+                scrollDirection: Axis.horizontal,
+                child: rowWithIndicator,
+              )
+            : rowWithIndicator;
+      },
+    );
+
+    final navPadding = align == ZTabsAlignment.spaceBetween && !scrollable
+        ? const EdgeInsets.symmetric(horizontal: ZSpacing.s4)
+        : EdgeInsets.zero;
+
+    return Container(
+      height: t.height,
+      padding: navPadding,
+      decoration: BoxDecoration(
+        color: navBg,
+        border:
+            widget.border ? Border(bottom: BorderSide(color: t.border)) : null,
+      ),
+      child: Row(
+        children: [
+          if (widget.navLeft != null) ...[
+            widget.navLeft!,
+            const SizedBox(width: ZSpacing.s2),
+          ],
+          Expanded(child: navTrack),
+          if (widget.navRight != null) ...[
+            const SizedBox(width: ZSpacing.s2),
+            widget.navRight!,
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVerticalNav(BuildContext context, ZTabsTokens t) {
+    final navWidth = widget.verticalNavWidth ?? t.verticalNavWidth;
+    final indicatorColor = widget.color ?? t.indicator;
+    final navBg = widget.background ?? t.verticalNavBg;
+
+    return Container(
+      width: navWidth,
+      decoration: BoxDecoration(
+        color: navBg,
+        border:
+            widget.border ? Border(right: BorderSide(color: t.border)) : null,
+      ),
+      child: SingleChildScrollView(
+        controller: _navScrollController,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.navLeft != null) widget.navLeft!,
+            for (var i = 0; i < widget.tabs.length; i++)
+              GestureDetector(
+                key: _tabKeys[i],
+                behavior: HitTestBehavior.opaque,
+                onTap: () => unawaited(_handleTabTap(i)),
+                child: AnimatedContainer(
+                  duration: widget.duration,
+                  height: t.verticalItemHeight,
+                  color: i == _activeIndex ? t.verticalActiveBg : navBg,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      if (i == _activeIndex)
+                        Positioned(
+                          left: 0,
+                          child: Container(
+                            width: t.verticalIndicatorWidth,
+                            height: t.verticalIndicatorHeight,
+                            decoration: BoxDecoration(
+                              color: indicatorColor,
+                              borderRadius: BorderRadius.horizontal(
+                                right: Radius.circular(
+                                  t.verticalIndicatorWidth / 2,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: ZSpacing.s2,
+                        ),
+                        child: _buildTabLabel(
+                          context,
+                          widget.tabs[i],
+                          i,
+                          t,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            if (widget.navRight != null) widget.navRight!,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContentArea(BuildContext context, {required bool bounded}) {
+    if (widget.scrollspy) {
+      return KeyedSubtree(
+        key: _viewportKey,
+        child: SingleChildScrollView(
+          controller: _contentScrollController,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < widget.tabs.length; i++)
+                KeyedSubtree(
+                  key: _sectionKeys[i],
+                  child: _buildPaneContent(context, i),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_usePageView) {
+      return PageView.builder(
+        controller: _pageController,
+        itemCount: widget.tabs.length,
+        onPageChanged: (index) => unawaited(_handlePageChanged(index)),
+        itemBuilder: (context, index) => _buildPaneContent(context, index),
+      );
+    }
+
+    final current = _buildPaneContent(context, _activeIndex);
+    if (!widget.animated) {
+      return bounded ? SingleChildScrollView(child: current) : current;
+    }
+
+    final switched = AnimatedSwitcher(
+      duration: widget.duration,
+      transitionBuilder: (child, animation) {
+        return FadeTransition(opacity: animation, child: child);
+      },
+      child: KeyedSubtree(
+        key: ValueKey<String>('pane-$_activeIndex'),
+        child: current,
+      ),
+    );
+    return bounded ? SingleChildScrollView(child: switched) : switched;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.tabs.isEmpty) return const SizedBox.shrink();
+    final t = context.zTokens.tabs;
+
+    if (widget.direction == ZTabsDirection.vertical) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final hasBoundedHeight = constraints.hasBoundedHeight;
+          final effectiveHeight = widget.contentHeight ??
+              (hasBoundedHeight ? constraints.maxHeight : 280.0);
+          return SizedBox(
+            height: effectiveHeight,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildVerticalNav(context, t),
+                Expanded(
+                  child: ColoredBox(
+                    color: t.bg,
+                    child: _buildContentArea(context, bounded: true),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    }
+
+    final nav = _buildHorizontalNav(context, t);
+    if (!_hasAnyContent) return nav;
+
+    final needsFixedContentBox =
+        widget.scrollspy || _usePageView || widget.contentHeight != null;
+
+    if (widget.sticky && widget.scrollspy) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final hasBounded = constraints.hasBoundedHeight;
+          final body = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              nav,
+              Expanded(
+                child: _buildContentArea(context, bounded: true),
+              ),
+            ],
+          );
+          if (hasBounded && widget.contentHeight == null) return body;
+          return SizedBox(
+            height: widget.contentHeight ?? 280.0,
+            child: body,
+          );
+        },
+      );
+    }
+
+    if (!needsFixedContentBox) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          nav,
+          _buildContentArea(context, bounded: false),
+        ],
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.hasBoundedHeight && widget.contentHeight == null) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              nav,
+              Expanded(child: _buildContentArea(context, bounded: true)),
+            ],
+          );
+        }
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            nav,
+            SizedBox(
+              height: widget.contentHeight ?? 240.0,
+              child: _buildContentArea(context, bounded: true),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}

@@ -1,0 +1,660 @@
+import 'package:flutter/material.dart';
+
+import 'z_tokens.dart';
+
+/// 组件层 Token 扩展：只引用语义层 [ZTokens]。用法：`context.zTokens.button.primaryBg`。
+extension ZComponentTokensX on ZTokens {
+  ZButtonTokens get button => ZButtonTokens(this);
+  ZFilterChipTokens get filterChip => ZFilterChipTokens(this);
+  ZTabsTokens get tabs => ZTabsTokens(this);
+  ZToastTokens get toast => ZToastTokens(this);
+  ZTagTokens get tag => ZTagTokens(this);
+  ZFormRowTokens get formRow => ZFormRowTokens(this);
+  ZBottomSheetTokens get bottomSheet => ZBottomSheetTokens(this);
+  ZAppBarTokens get appBar => ZAppBarTokens(this);
+  ZBottomBarTokens get bottomBar => ZBottomBarTokens(this);
+  ZSearchBarTokens get searchBar => ZSearchBarTokens(this);
+  ZNoticeBannerTokens get noticeBanner => ZNoticeBannerTokens(this);
+  ZEmptyStateTokens get emptyState => ZEmptyStateTokens(this);
+  ZSkeletonTokens get skeletonTokens => ZSkeletonTokens(this);
+  ZListTileTokens get listTile => ZListTileTokens(this);
+  ZStepTimelineTokens get stepTimeline => ZStepTimelineTokens(this);
+  ZCalendarSheetTokens get calendarSheet => ZCalendarSheetTokens(this);
+}
+
+class ZButtonTokens {
+  const ZButtonTokens(this._t);
+  final ZTokens _t;
+
+  bool get _isDark => _t.brightness == Brightness.dark;
+  Color _hoverShade(Color c) =>
+      Color.lerp(c, const Color(0xFFFFFFFF), _isDark ? 0.12 : 0.14)!;
+  Color _pressedShade(Color c) =>
+      Color.lerp(c, const Color(0xFF000000), _isDark ? 0.16 : 0.14)!;
+
+  Color get primaryBg => _t.primary;
+  Color get primaryBgHover => _hoverShade(_t.primary);
+  Color get primaryBgPressed =>
+      _isDark ? _pressedShade(_t.primary) : _t.primaryHover;
+  Color get primaryText => _t.onPrimary;
+  Color get primarySoftBg => _t.primarySoft;
+  Color get primarySoftHoverBg => Color.lerp(_t.surface, _t.primary, 0.16)!;
+  Color get primarySoftPressedBg => Color.lerp(_t.surface, _t.primary, 0.24)!;
+
+  Color get secondaryBg => _t.surface;
+  Color get secondaryText => _t.primary;
+  Color get secondaryBorder => _t.primary;
+  Color get textButtonText => _t.primary;
+
+  // Neutral (defaultColor)
+  Color get defaultBg => _t.surface;
+  Color get defaultText => _t.textPrimary;
+  Color get defaultBorder => _t.textPlaceholder;
+  Color get defaultSolidBg => _t.textPrimary;
+  Color get defaultSolidHoverBg => _t.textSecondary;
+  Color get defaultSolidPressedBg =>
+      Color.lerp(_t.textPrimary, _t.textSecondary, 0.15)!;
+  Color get defaultSolidText => ZTokens.contrastOn(_t.textPrimary);
+  Color get defaultFilledBg => _t.bgPage;
+  Color get defaultFilledHoverBg => _t.border;
+  Color get defaultFilledPressedBg =>
+      Color.lerp(_t.border, _t.textPlaceholder, 0.45)!;
+
+  // Danger palette
+  Color get dangerBg => _t.danger;
+  Color get dangerBgHover => _hoverShade(_t.danger);
+  Color get dangerBgPressed => _pressedShade(_t.danger);
+  Color get dangerText => ZTokens.contrastOn(_t.danger);
+  Color get dangerSoftBg => _t.dangerSoft;
+  Color get dangerSoftHoverBg => Color.lerp(_t.surface, _t.danger, 0.16)!;
+  Color get dangerSoftPressedBg => Color.lerp(_t.surface, _t.danger, 0.24)!;
+
+  // Warning palette
+  Color get warningBg => _t.warning;
+  Color get warningBgHover => _hoverShade(_t.warning);
+  Color get warningBgPressed => _pressedShade(_t.warning);
+  Color get warningText => ZTokens.contrastOn(_t.warning);
+  Color get warningSoftBg => _t.warningSoft;
+  Color get warningSoftHoverBg => Color.lerp(_t.surface, _t.warning, 0.16)!;
+  Color get warningSoftPressedBg => Color.lerp(_t.surface, _t.warning, 0.24)!;
+
+  // Success palette
+  Color get successBg => _t.success;
+  Color get successBgHover => _hoverShade(_t.success);
+  Color get successBgPressed => _pressedShade(_t.success);
+  Color get successText => ZTokens.contrastOn(_t.success);
+  Color get successSoftBg => _t.successSoft;
+  Color get successSoftHoverBg => Color.lerp(_t.surface, _t.success, 0.16)!;
+  Color get successSoftPressedBg => Color.lerp(_t.surface, _t.success, 0.24)!;
+
+  // Disabled / Ghost / Focus
+  Color get disabledBg => _t.disabledBg;
+  Color get disabledText => _t.disabledText;
+  Color get disabledBorder => Color.lerp(_t.border, _t.textPlaceholder, 0.45)!;
+  Color get ghostDefaultColor => const Color(0xFFFFFFFF);
+  Color get ghostDisabledColor => const Color(0x66FFFFFF);
+  Color get focusRingColor => Color.lerp(_t.surface, _t.primary, 0.35)!;
+
+  // Gradients (derived strictly from semantic tokens)
+  LinearGradient get primaryGradient => LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          _t.primaryHover,
+          _t.primary,
+          Color.lerp(_t.primary, _t.headerGradientEnd, 0.45)!,
+        ],
+      );
+  LinearGradient get dangerGradient => LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [_t.danger, _t.price],
+      );
+  LinearGradient get warningGradient => LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [_t.price, _t.warning],
+      );
+  LinearGradient get successGradient => LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [_t.primaryHover, _t.success],
+      );
+  LinearGradient get defaultGradient => LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [_t.textPrimary, _t.textSecondary],
+      );
+  LinearGradient gradientForHover(LinearGradient g) => LinearGradient(
+        begin: g.begin,
+        end: g.end,
+        stops: g.stops,
+        tileMode: g.tileMode,
+        transform: g.transform,
+        colors: [
+          for (final c in g.colors)
+            Color.lerp(c, const Color(0xFFFFFFFF), 0.12)!,
+        ],
+      );
+  LinearGradient gradientForPressed(LinearGradient g) => LinearGradient(
+        begin: g.begin,
+        end: g.end,
+        stops: g.stops,
+        tileMode: g.tileMode,
+        transform: g.transform,
+        colors: [
+          for (final c in g.colors)
+            Color.lerp(c, const Color(0xFF000000), 0.16)!,
+        ],
+      );
+
+  // Geometry
+  double get heightSm => 32;
+  double get heightMd => 40;
+  double get heightLg => 48;
+  double get radius => ZRadius.pill;
+  double get radiusDefaultSm => ZRadius.sm;
+  double get radiusDefaultMd => ZRadius.md;
+  double get radiusDefaultLg => ZRadius.md;
+  double get borderWidth => 1;
+  double get paddingHSm => ZSpacing.s3;
+  double get paddingHMd => ZSpacing.s4;
+  double get paddingHLg => ZSpacing.s6;
+  double get paddingTextHSm => ZSpacing.s2;
+  double get paddingTextHMd => ZSpacing.s3;
+  double get paddingTextHLg => ZSpacing.s4;
+  double get iconSizeSm => 14;
+  double get iconSizeMd => 16;
+  double get iconSizeLg => 18;
+  double get iconGapSm => ZSpacing.s1;
+  double get iconGapMd => 6;
+  double get iconGapLg => ZSpacing.s2;
+}
+
+class ZFilterChipTokens {
+  const ZFilterChipTokens(this._t);
+  final ZTokens _t;
+
+  Color get selectedBg => _t.primary;
+  Color get selectedText => _t.onPrimary;
+  Color get badgeBg => _t.primaryBadgeSoft;
+  Color get badgeCheck => _t.primary;
+  Color get unselectedBg => Color.lerp(_t.bgPage, _t.textPrimary, 0.05)!;
+  Color get unselectedText => _t.textSecondary;
+  Color get iconColor => _t.onPrimary;
+  double get iconSize => 12;
+  double get iconGap => ZSpacing.s1;
+  double get height => 24;
+  double get radius => ZRadius.sm;
+}
+
+class ZTabsTokens {
+  const ZTabsTokens(this._t);
+  final ZTokens _t;
+
+  Color get bg => _t.surface;
+  Color get verticalNavBg => _t.bgPage;
+  Color get verticalActiveBg => _t.surface;
+  Color get indicator => _t.primary;
+  Color get activeText => _t.textPrimary;
+  Color get inactiveText => _t.textSecondary;
+  Color get disabledText => _t.disabledText;
+  Color get border => _t.border;
+  Color get cardActiveBg => _t.primary;
+  Color get cardActiveText => _t.onPrimary;
+  Color get cardInactiveBg => _t.surface;
+  Color get cardInactiveText => _t.primary;
+  Color get cardBorder => _t.primary;
+  Color get badgeBg => _t.danger;
+  Color get badgeText => ZTokens.contrastOn(_t.danger);
+  double get height => 44;
+  double get cardHeight => 32;
+  double get lineWidth => 32;
+  double get lineHeight => 3;
+  double get verticalIndicatorWidth => 3;
+  double get verticalIndicatorHeight => 18;
+  double get verticalNavWidth => 92;
+  double get verticalItemHeight => 46;
+  double get radius => ZRadius.sm;
+}
+
+class ZToastTokens {
+  const ZToastTokens(this._t);
+  final ZTokens _t;
+
+  Color get bg => _t.textPrimary;
+  Color get text => ZTokens.contrastOn(_t.textPrimary);
+  double get radius => ZRadius.md;
+}
+
+class ZTagTokens {
+  const ZTagTokens(this._t);
+  final ZTokens _t;
+
+  bool get _isDark => _t.brightness == Brightness.dark;
+
+  Color _softBg(Color accent) =>
+      Color.lerp(_t.surface, accent, _isDark ? 0.22 : 0.10)!;
+
+  Color _readableOnSurface(Color accent) {
+    final luminance = accent.computeLuminance();
+    if (!_isDark && luminance > 0.45) {
+      return Color.lerp(accent, _t.textPrimary, 0.55)!;
+    }
+    if (_isDark && luminance < 0.12) {
+      return Color.lerp(accent, _t.textPrimary, 0.55)!;
+    }
+    return accent;
+  }
+
+  // Default (neutral)
+  Color get defaultSolidBg => _t.textPrimary;
+  Color get defaultSolidText => ZTokens.contrastOn(_t.textPrimary);
+  Color get defaultSoftBg => _softBg(_t.textSecondary);
+  Color get defaultSoftText => _t.textSecondary;
+  Color get defaultOutlinedBorder => _t.border;
+  Color get defaultOutlinedText => _t.textSecondary;
+
+  // Primary
+  Color get primarySolidBg => _t.primary;
+  Color get primarySolidText => _t.onPrimary;
+  Color get primarySoftBg => _t.primarySoft;
+  Color get primarySoftText => _readableOnSurface(_t.primary);
+  Color get primaryOutlinedBorder => _readableOnSurface(_t.primary);
+  Color get primaryOutlinedText => _readableOnSurface(_t.primary);
+
+  // Success
+  Color get successSolidBg => _t.success;
+  Color get successSolidText => ZTokens.contrastOn(_t.success);
+  Color get successSoftBg => _t.successSoft;
+  Color get successSoftText => _readableOnSurface(_t.success);
+  Color get successOutlinedBorder => _readableOnSurface(_t.success);
+  Color get successOutlinedText => _readableOnSurface(_t.success);
+
+  // Warning
+  Color get warningSolidBg => _t.warning;
+  Color get warningSolidText => ZTokens.contrastOn(_t.warning);
+  Color get warningSoftBg => _t.warningSoft;
+  Color get warningSoftText => _readableOnSurface(_t.warning);
+  Color get warningOutlinedBorder => _readableOnSurface(_t.warning);
+  Color get warningOutlinedText => _readableOnSurface(_t.warning);
+
+  // Danger
+  Color get dangerSolidBg => _t.danger;
+  Color get dangerSolidText => ZTokens.contrastOn(_t.danger);
+  Color get dangerSoftBg => _t.dangerSoft;
+  Color get dangerSoftText => _readableOnSurface(_t.danger);
+  Color get dangerOutlinedBorder => _readableOnSurface(_t.danger);
+  Color get dangerOutlinedText => _readableOnSurface(_t.danger);
+
+  // Price
+  Color get priceSolidBg => _t.price;
+  Color get priceSolidText => ZTokens.contrastOn(_t.price);
+  Color get priceSoftBg => _softBg(_t.price);
+  Color get priceSoftText => _readableOnSurface(_t.price);
+  Color get priceOutlinedBorder => _readableOnSurface(_t.price);
+  Color get priceOutlinedText => _readableOnSurface(_t.price);
+
+  // Disabled
+  Color get disabledBg => _t.disabledBg;
+  Color get disabledText => _t.disabledText;
+  Color get disabledBorder => _t.border;
+
+  // Geometry
+  double get minHeightSm => 18;
+  double get minHeightMd => 22;
+  double get minHeightLg => 26;
+  double get paddingHSm => ZSpacing.s1;
+  double get paddingHMd => ZSpacing.s2;
+  double get paddingHLg => ZSpacing.s3;
+  double get paddingVSm => 2;
+  double get paddingVMd => ZSpacing.s1 / 2;
+  double get paddingVLg => ZSpacing.s1;
+  double get iconSizeSm => 10;
+  double get iconSizeMd => 12;
+  double get iconSizeLg => 14;
+  double get iconGap => ZSpacing.s1;
+  double get radius => ZRadius.sm;
+  double get radiusPill => ZRadius.pill;
+  double get borderWidth => 1;
+  double get minTouchTarget => 44;
+}
+
+class ZFormRowTokens {
+  const ZFormRowTokens(this._t);
+  final ZTokens _t;
+
+  Color get bg => _t.surface;
+  Color get pressedBg => Color.lerp(_t.surface, _t.textPrimary, 0.04)!;
+  Color get disabledBg => _t.disabledBg;
+  Color get labelColor => _t.textPrimary;
+  Color get valueColor => _t.textPrimary;
+  Color get placeholderColor => _t.textPlaceholder;
+  Color get helperColor => _t.textTertiary;
+  Color get disabledText => _t.disabledText;
+  Color get requiredColor => _t.danger;
+  Color get errorColor => _t.danger;
+  Color get dividerColor => _t.border;
+  Color get arrowColor => _t.textTertiary;
+  Color get iconColor => _t.textSecondary;
+  Color get clearIconColor => _t.textPlaceholder;
+  Color get loadingIndicatorColor => _t.primary;
+
+  // Geometry
+  double get minHeight => 48;
+  double get minTouchTarget => 44;
+  double get paddingH => ZSpacing.s4;
+  double get paddingV => ZSpacing.s3;
+  double get gap => ZSpacing.s3;
+  double get verticalGap => ZSpacing.s2;
+  double get labelMinWidth => 76;
+  double get labelMaxWidth => 120;
+  double get iconSize => 18;
+  double get arrowSize => 16;
+  double get dividerHeight => 1;
+  double get dividerIndent => ZSpacing.s4;
+  double get radius => ZRadius.md;
+}
+
+class ZBottomSheetTokens {
+  const ZBottomSheetTokens(this._t);
+  final ZTokens _t;
+
+  Color get bg => _t.surface;
+  Color get scrim => ZTokens.scrim;
+  Color get handleColor => _t.border;
+  Color get titleColor => _t.textPrimary;
+  Color get subtitleColor => _t.textSecondary;
+  Color get closeIconColor => _t.textSecondary;
+  Color get cancelTextColor => _t.textSecondary;
+  Color get confirmTextColor => _t.primary;
+  Color get actionTextColor => _t.textPrimary;
+  Color get actionDangerColor => _t.danger;
+  Color get actionSubtitleColor => _t.textTertiary;
+  Color get actionDisabledColor => _t.disabledText;
+  Color get actionPressedBg => Color.lerp(_t.surface, _t.textPrimary, 0.04)!;
+  Color get dividerColor => _t.border;
+  Color get cancelGapBg => _t.bgPage;
+
+  // Geometry
+  double get radius => ZRadius.lg;
+  double get handleWidth => 36;
+  double get handleHeight => 4;
+  double get handleRadius => ZRadius.pill;
+  double get headerMinHeight => 52;
+  double get actionMinHeight => 52;
+  double get minTouchTarget => 44;
+  double get paddingH => ZSpacing.s4;
+  double get paddingV => ZSpacing.s3;
+  double get cancelGapHeight => ZSpacing.s2;
+  double get maxHeightFactor => 0.85;
+  double get dismissVelocityThreshold => 700;
+  double get dismissProgressThreshold => 0.35;
+}
+
+class ZAppBarTokens {
+  const ZAppBarTokens(this._t);
+  final ZTokens _t;
+
+  Color get bg => _t.surface;
+  Color get foreground => _t.textPrimary;
+  Color get subtitleColor => _t.textSecondary;
+  Color get borderColor => _t.border;
+  Color get pressedBg => Color.lerp(_t.surface, _t.textPrimary, 0.06)!;
+
+  Color get primaryBg => _t.primary;
+  LinearGradient get primaryGradient => _t.headerGradient;
+  Color get primaryForeground => _t.onPrimary;
+  Color get primarySubtitleColor => _t.onPrimary.withValues(alpha: 0.80);
+  Color get primaryPressedBg => Color.lerp(_t.primary, _t.onPrimary, 0.14)!;
+
+  Color get transparentForeground => _t.textPrimary;
+  Color get badgeBg => _t.danger;
+  Color get badgeText => ZTokens.contrastOn(_t.danger);
+
+  // Geometry (1A airy density)
+  double get minHeight => 48;
+  double get minHeightWithSubtitle => 60;
+  double get minTouchTarget => 44;
+  double get paddingH => ZSpacing.s2;
+  double get iconSize => 22;
+  double get dividerHeight => 1;
+}
+
+class ZBottomBarTokens {
+  const ZBottomBarTokens(this._t);
+  final ZTokens _t;
+
+  bool get _isDark => _t.brightness == Brightness.dark;
+
+  Color get bg => _t.surface;
+  Color get borderColor => _t.border;
+  Color get priceColor => _t.price;
+  Color get priceLabelColor => _t.textSecondary;
+  Color get subTextColor => _t.textTertiary;
+  Color get badgeBg => _t.danger;
+  Color get badgeText => ZTokens.contrastOn(_t.danger);
+  Color get iconColor => _t.textSecondary;
+  Color get iconActiveColor => _t.primary;
+  Color get pressedBg => Color.lerp(_t.surface, _t.textPrimary, 0.05)!;
+  Color get disabledText => _t.disabledText;
+  Color get tipBg => _t.warningSoft;
+  Color get tipText => _t.warning;
+  Color get shadowColor => _t.textPrimary.withValues(
+        alpha: _isDark ? 0.24 : 0.06,
+      );
+
+  // Geometry (1A airy density)
+  double get minHeight => 56;
+  double get minTouchTarget => 44;
+  double get paddingH => ZSpacing.s4;
+  double get paddingV => ZSpacing.s2;
+  double get actionGap => ZSpacing.s2;
+  double get sectionGap => ZSpacing.s3;
+  double get iconSize => 20;
+  double get borderWidth => 1;
+  double get badgeMinSize => 16;
+}
+
+class ZSearchBarTokens {
+  const ZSearchBarTokens(this._t);
+  final ZTokens _t;
+
+  Color get bg => _t.surface;
+  Color get fieldBg => _t.bgPage;
+  Color get elevatedFieldBg => _t.surface;
+  Color get textColor => _t.textPrimary;
+  Color get placeholderColor => _t.textPlaceholder;
+  Color get iconColor => _t.textTertiary;
+  Color get clearIconColor => _t.textPlaceholder;
+  Color get actionTextColor => _t.primary;
+  Color get cancelTextColor => _t.textSecondary;
+  Color get disabledBg => _t.disabledBg;
+  Color get disabledText => _t.disabledText;
+  Color get focusedBorderColor => _t.primary;
+  Color get borderColor => _t.border;
+  Color get pressedBg => Color.lerp(_t.surface, _t.textPrimary, 0.05)!;
+  Color get loadingIndicatorColor => _t.primary;
+
+  // Geometry (1A airy density)
+  double get barPaddingH => ZSpacing.s4;
+  double get barPaddingV => ZSpacing.s2;
+  double get fieldMinHeight => 40;
+  double get minTouchTarget => 44;
+  double get fieldPaddingH => ZSpacing.s3;
+  double get fieldPaddingV => ZSpacing.s2;
+  double get iconSize => 18;
+  double get gap => ZSpacing.s2;
+  double get radiusRounded => ZRadius.md;
+  double get radiusPill => ZRadius.pill;
+  double get borderWidth => 1;
+}
+
+class ZNoticeBannerTokens {
+  const ZNoticeBannerTokens(this._t);
+  final ZTokens _t;
+
+  bool get _isDark => _t.brightness == Brightness.dark;
+
+  Color _readableOnSurface(Color accent) {
+    final luminance = accent.computeLuminance();
+    if (!_isDark && luminance > 0.45) {
+      return Color.lerp(accent, _t.textPrimary, 0.55)!;
+    }
+    if (_isDark && luminance < 0.12) {
+      return Color.lerp(accent, _t.textPrimary, 0.55)!;
+    }
+    return accent;
+  }
+
+  Color get infoBg => _t.primarySoft;
+  Color get infoFg => _readableOnSurface(_t.primary);
+  Color get warningBg => _t.warningSoft;
+  Color get warningFg => _readableOnSurface(_t.warning);
+  Color get dangerBg => _t.dangerSoft;
+  Color get dangerFg => _readableOnSurface(_t.danger);
+  Color get successBg => _t.successSoft;
+  Color get successFg => _readableOnSurface(_t.success);
+  Color get neutralBg => Color.lerp(_t.bgPage, _t.textPrimary, 0.04)!;
+  Color get neutralFg => _t.textSecondary;
+  Color get pressedOverlay => _t.textPrimary.withValues(alpha: 0.05);
+
+  double get minHeight => 44;
+  double get minTouchTarget => 44;
+  double get paddingH => ZSpacing.s4;
+  double get paddingV => ZSpacing.s2;
+  double get iconSize => 16;
+  double get gap => ZSpacing.s2;
+  double get radius => ZRadius.md;
+}
+
+class ZEmptyStateTokens {
+  const ZEmptyStateTokens(this._t);
+  final ZTokens _t;
+
+  Color get iconBg => _t.bgPage;
+  Color get iconColor => _t.textPlaceholder;
+  Color get primaryIconBg => _t.primarySoft;
+  Color get primaryIconColor => _t.primary;
+  Color get dangerIconBg => _t.dangerSoft;
+  Color get dangerIconColor => _t.danger;
+  Color get titleColor => _t.textPrimary;
+  Color get descriptionColor => _t.textSecondary;
+
+  double get paddingH => ZSpacing.s6;
+  double get paddingV => ZSpacing.s6;
+  double get iconContainerSize => 72;
+  double get iconSize => 36;
+  double get titleGap => ZSpacing.s4;
+  double get descriptionGap => ZSpacing.s2;
+  double get actionGap => ZSpacing.s4;
+  double get maxContentWidth => 280;
+}
+
+class ZSkeletonTokens {
+  const ZSkeletonTokens(this._t);
+  final ZTokens _t;
+
+  bool get _isDark => _t.brightness == Brightness.dark;
+
+  Color get baseColor => _t.skeleton;
+  Color get highlightColor =>
+      Color.lerp(_t.skeleton, _t.surface, _isDark ? 0.25 : 0.65)!;
+  Color get bg => _t.surface;
+
+  double get lineHeight => 14;
+  double get titleHeight => 18;
+  double get lineGap => ZSpacing.s2;
+  double get sectionGap => ZSpacing.s3;
+  double get avatarSize => 44;
+  double get radiusSm => ZRadius.sm;
+  double get radiusMd => ZRadius.md;
+  double get radiusPill => ZRadius.pill;
+  Duration get shimmerDuration => ZMotion.slow * 4;
+}
+
+class ZListTileTokens {
+  const ZListTileTokens(this._t);
+  final ZTokens _t;
+
+  Color get bg => _t.surface;
+  Color get pressedBg => Color.lerp(_t.surface, _t.textPrimary, 0.04)!;
+  Color get selectedBg => _t.primarySoft;
+  Color get disabledBg => _t.disabledBg;
+  Color get titleColor => _t.textPrimary;
+  Color get subtitleColor => _t.textSecondary;
+  Color get valueColor => _t.textSecondary;
+  Color get disabledText => _t.disabledText;
+  Color get iconColor => _t.textSecondary;
+  Color get arrowColor => _t.textTertiary;
+  Color get dividerColor => _t.border;
+  Color get badgeBg => _t.danger;
+  Color get badgeText => ZTokens.contrastOn(_t.danger);
+  Color get loadingIndicatorColor => _t.primary;
+
+  double get minHeight => 52;
+  double get minHeightLarge => 64;
+  double get paddingH => ZSpacing.s4;
+  double get paddingV => ZSpacing.s3;
+  double get gap => ZSpacing.s3;
+  double get subtitleGap => ZSpacing.s1;
+  double get iconSize => 20;
+  double get arrowSize => 18;
+  double get dividerHeight => 1;
+  double get dividerIndent => ZSpacing.s4;
+  double get badgeMinSize => 16;
+}
+
+class ZStepTimelineTokens {
+  const ZStepTimelineTokens(this._t);
+  final ZTokens _t;
+
+  Color get completedNodeColor => _t.primary;
+  Color get completedLineColor => _t.primary;
+  Color get completedIconColor => _t.onPrimary;
+  Color get activeNodeColor => _t.primary;
+  Color get activeNodeRingColor => _t.primarySoft;
+  Color get activeTitleColor => _t.textPrimary;
+  Color get pendingNodeColor => _t.border;
+  Color get pendingLineColor => _t.border;
+  Color get pendingTitleColor => _t.textTertiary;
+  Color get errorNodeColor => _t.danger;
+  Color get errorIconColor => ZTokens.contrastOn(_t.danger);
+  Color get errorTitleColor => _t.danger;
+  Color get titleColor => _t.textPrimary;
+  Color get subtitleColor => _t.textSecondary;
+  Color get timeColor => _t.textTertiary;
+
+  double get nodeSize => 18;
+  double get activeNodeSize => 22;
+  double get dotSize => 10;
+  double get lineThickness => 2;
+  double get itemSpacing => ZSpacing.s4;
+  double get contentGap => ZSpacing.s3;
+}
+
+class ZCalendarSheetTokens {
+  const ZCalendarSheetTokens(this._t);
+  final ZTokens _t;
+
+  Color get bg => _t.surface;
+  Color get weekdayTextColor => _t.textTertiary;
+  Color get monthTitleColor => _t.textPrimary;
+  Color get dayTextColor => _t.textPrimary;
+  Color get disabledDayColor => _t.disabledText;
+  Color get todayTextColor => _t.primary;
+  Color get selectedBg => _t.primary;
+  Color get selectedText => _t.onPrimary;
+  Color get rangeBg => _t.primarySoft;
+  Color get rangeText => _t.textPrimary;
+  Color get subLabelColor => _t.textTertiary;
+  Color get selectedSubLabelColor => _t.onPrimary;
+  Color get pressedBg => Color.lerp(_t.surface, _t.textPrimary, 0.05)!;
+  Color get dividerColor => _t.border;
+
+  double get dayCellMinHeight => 48;
+  double get weekdayHeight => 36;
+  double get radius => ZRadius.md;
+  double get paddingH => ZSpacing.s2;
+  double get monthGap => ZSpacing.s4;
+}

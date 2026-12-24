@@ -1,0 +1,180 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zui/zui.dart';
+
+final _themes = <(String, ZTokens)>[
+  ('green-light', ZTokens.fromPrimary(const Color(0xFF1EAD6F))),
+  (
+    'green-dark',
+    ZTokens.fromPrimary(const Color(0xFF1EAD6F), brightness: Brightness.dark),
+  ),
+  ('blue-light', ZTokens.fromPrimary(const Color(0xFF5373DB))),
+  (
+    'blue-dark',
+    ZTokens.fromPrimary(const Color(0xFF5373DB), brightness: Brightness.dark),
+  ),
+  ('yellow-light', ZTokens.fromPrimary(const Color(0xFFFADB14))),
+  (
+    'yellow-dark',
+    ZTokens.fromPrimary(const Color(0xFFFADB14), brightness: Brightness.dark),
+  ),
+];
+
+Widget _wrap(
+  Widget child, {
+  ZTokens? tokens,
+  double width = 375,
+  double textScale = 1.0,
+}) {
+  final effectiveTokens = tokens ?? _themes.first.$2;
+  return MaterialApp(
+    theme: effectiveTokens.toMaterialTheme(),
+    builder: (context, innerChild) => MediaQuery(
+      data: MediaQueryData(
+        size: Size(width, 812),
+        textScaler: TextScaler.linear(textScale),
+      ),
+      child: innerChild!,
+    ),
+    home: Scaffold(body: SingleChildScrollView(child: child)),
+  );
+}
+
+void main() {
+  group('ZStepTimeline', () {
+    testWidgets('renders vertical and horizontal steps and triggers onStepTap',
+        (tester) async {
+      int? tapped;
+      final steps = [
+        const ZStepItem(
+          title: '提交申请',
+          subtitle: '员工张三已提交',
+          time: '09:30',
+        ),
+        const ZStepItem(
+          title: '主管审批',
+          subtitle: '处理中',
+          time: '10:05',
+          trailing: ZTag(label: '加急', color: ZTagColor.warning),
+        ),
+        const ZStepItem(
+          title: '出票失败',
+          subtitle: '余票不足',
+          status: ZStepStatus.error,
+        ),
+        const ZStepItem(title: '行程完成'),
+      ];
+
+      await tester.pumpWidget(
+        _wrap(
+          ZStepTimeline(
+            steps: steps,
+            currentStep: 1,
+            onStepTap: (i) => tapped = i,
+          ),
+        ),
+      );
+      expect(find.text('提交申请'), findsOneWidget);
+      expect(find.text('出票失败'), findsOneWidget);
+      final verticalConnectors = find.byWidgetPredicate(
+        (w) =>
+            w is SizedBox &&
+            w.width == _themes.first.$2.stepTimeline.lineThickness &&
+            w.height == double.infinity &&
+            w.child is ColoredBox,
+      );
+      expect(verticalConnectors, findsNWidgets(steps.length - 1));
+      for (final element in verticalConnectors.evaluate()) {
+        final size = element.renderObject!.paintBounds.size;
+        expect(size.width, _themes.first.$2.stepTimeline.lineThickness);
+        expect(size.height, greaterThan(0));
+      }
+      await tester.tap(find.text('主管审批'));
+      expect(tapped, 1);
+
+      await tester.pumpWidget(
+        _wrap(
+          ZStepTimeline(
+            steps: steps,
+            currentStep: 1,
+            direction: ZStepTimelineDirection.horizontal,
+            onStepTap: (i) => tapped = i,
+          ),
+        ),
+      );
+      await tester.tap(find.text('行程完成'));
+      expect(tapped, 3);
+    });
+
+    testWidgets('uses contrastOn icon color across 3 primaries x light/dark',
+        (tester) async {
+      for (final (name, tokens) in _themes) {
+        await tester.pumpWidget(
+          _wrap(
+            const ZStepTimeline(
+              currentStep: 1,
+              steps: [
+                ZStepItem(title: '已完成'),
+                ZStepItem(title: '进行中'),
+                ZStepItem(title: '异常', status: ZStepStatus.error),
+              ],
+            ),
+            tokens: tokens,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final checkIcon = tester.widget<Icon>(find.byIcon(Icons.check));
+        final errorIcon = tester.widget<Icon>(find.byIcon(Icons.close));
+        expect(
+          checkIcon.color,
+          ZTokens.contrastOn(tokens.primary),
+          reason: 'Theme $name completed icon contrast mismatch',
+        );
+        expect(
+          errorIcon.color,
+          ZTokens.contrastOn(tokens.danger),
+          reason: 'Theme $name error icon contrast mismatch',
+        );
+      }
+    });
+
+    testWidgets(
+        'zero overflow at 360/375/430 and 1.3x textScaler (including >4 horizontal)',
+        (tester) async {
+      final manySteps = [
+        for (var i = 0; i < 6; i++)
+          ZStepItem(
+            title: '超长审批节点名称 $i',
+            subtitle: '审批详情备注信息自动换行测试',
+            time: '12:0$i',
+          ),
+      ];
+
+      for (final width in [360.0, 375.0, 430.0]) {
+        await tester.pumpWidget(
+          _wrap(
+            Column(
+              children: [
+                ZStepTimeline(steps: manySteps, currentStep: 2),
+                const SizedBox(height: ZSpacing.s4),
+                ZStepTimeline(
+                  steps: manySteps,
+                  currentStep: 2,
+                  direction: ZStepTimelineDirection.horizontal,
+                ),
+              ],
+            ),
+            width: width,
+            textScale: 1.3,
+          ),
+        );
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Overflow at width=$width',
+        );
+      }
+    });
+  });
+}

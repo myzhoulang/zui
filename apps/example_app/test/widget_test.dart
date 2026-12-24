@@ -1,0 +1,94 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zui/zui.dart';
+import 'package:zui_example_app/main.dart';
+
+void main() {
+  testWidgets('Catalog navigates to each component demo route and back',
+      (tester) async {
+    await tester.pumpWidget(const ZuiExampleApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('ZUI'), findsOneWidget);
+    expect(find.text('Button 按钮'), findsOneWidget);
+    expect(find.text('Tag 标签'), findsOneWidget);
+    expect(find.text('FilterChip 筛选标签'), findsOneWidget);
+
+    const routeExpectations = <(String, String)>[
+      ('Button 按钮', '按钮类型'),
+      ('Tag 标签', '语义色与浅底（Soft）'),
+      ('FilterChip 筛选标签', '多选组（已选 2 项）'),
+      ('FormRow 表单行', '基础展示与选择行'),
+      ('SearchBar 搜索栏', '实时输入与聚焦取消'),
+      ('CalendarSheet 日历选择器', '单日选择（带低价角标）'),
+      ('Tabs 标签页', '两端对齐、徽标与红点'),
+      ('AppBar 顶部导航栏', '浅底标准样式（Surface）'),
+      ('BottomBar 底部操作栏', '图标组 + 价格明细 + 主按钮'),
+      ('ListTile 列表项', '标准列表与徽章/标签'),
+      ('StepTimeline 步骤时间轴', '竖向时间轴（审批流）'),
+      ('NoticeBanner 通知横幅', '语义色调（5 Tones）'),
+      ('EmptyState 空状态', '切换预设场景'),
+      ('Skeleton 骨架屏', '列表预设（listItem）'),
+      ('Toast 轻提示', '文字提示（showZToast）'),
+      ('BottomSheet 底部弹窗', '基础弹窗（showZBottomSheet）'),
+    ];
+
+    for (final (entryLabel, sectionText) in routeExpectations) {
+      await tester.scrollUntilVisible(
+        find.text(entryLabel),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text(entryLabel));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text(sectionText), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.scrollUntilVisible(
+      find.text('PageSkeleton 商旅页面骨架'),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('PageSkeleton 商旅页面骨架'));
+    await tester.pumpAndSettle();
+    expect(find.text('商旅车次预订'), findsOneWidget);
+    await tester.tap(find.byKey(ZAppBar.backButtonKey));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('ZUI'),
+      -120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('ZUI'), findsOneWidget);
+
+    await tester.tap(find.text('业务组件'));
+    await tester.pumpAndSettle();
+    expect(find.text('CenterPickupPin'), findsOneWidget);
+    expect(find.text('浙A·D88296'), findsOneWidget);
+
+    await tester.tap(find.text('基础组件'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(find.text('Components'), findsOneWidget);
+    expect(find.text('Business'), findsOneWidget);
+
+    await tester.tap(find.text('Button'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Button'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Types'), findsOneWidget);
+  });
+}

@@ -1,0 +1,92 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zui/zui.dart';
+
+void main() {
+  group('ZLocalizations & ZLocaleController', () {
+    testWidgets('loads Chinese strings for zh_CN', (tester) async {
+      late ZLocalizations l10n;
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: ZLocaleController.zhCN,
+          supportedLocales: ZLocaleController.supported,
+          localizationsDelegates: ZLocalizations.localizationsDelegates,
+          home: Builder(
+            builder: (context) {
+              l10n = context.zL10n;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+
+      expect(l10n.themeSection, '主题切换');
+      expect(l10n.localeSection, '语言切换');
+      expect(l10n.chipCompliant, '差规标准');
+      expect(l10n.buttonPrimary, '主按钮');
+    });
+
+    testWidgets('loads English strings for en_US', (tester) async {
+      late ZLocalizations l10n;
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: ZLocaleController.enUS,
+          supportedLocales: ZLocaleController.supported,
+          localizationsDelegates: ZLocalizations.localizationsDelegates,
+          home: Builder(
+            builder: (context) {
+              l10n = context.zL10n;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+
+      expect(l10n.themeSection, 'Theme');
+      expect(l10n.localeSection, 'Language');
+      expect(l10n.chipCompliant, 'Policy');
+      expect(l10n.buttonPrimary, 'Primary');
+    });
+
+    testWidgets('context.zL10n falls back to Chinese when no delegate mounted',
+        (tester) async {
+      late ZLocalizations l10n;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              l10n = context.zL10n;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+
+      expect(l10n.themeSection, '主题切换');
+      expect(l10n.buttonPrimary, '主按钮');
+    });
+
+    test('ZLocaleController parses code, toggles, and invokes onPersist',
+        () async {
+      final persisted = <Locale>[];
+      final controller = ZLocaleController.fromLanguageCode(
+        'en',
+        onPersist: (locale) async => persisted.add(locale),
+      );
+      addTearDown(controller.dispose);
+
+      expect(controller.value, ZLocaleController.enUS);
+
+      await controller.toggle();
+      expect(controller.value, ZLocaleController.zhCN);
+
+      await controller.setLocale(ZLocaleController.enUS);
+      expect(controller.value, ZLocaleController.enUS);
+      expect(persisted, [ZLocaleController.zhCN, ZLocaleController.enUS]);
+
+      final fallback = ZLocaleController.fromLanguageCode(null);
+      addTearDown(fallback.dispose);
+      expect(fallback.value, ZLocaleController.zhCN);
+    });
+  });
+}

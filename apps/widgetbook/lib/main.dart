@@ -1,0 +1,1117 @@
+import 'package:flutter/material.dart';
+import 'package:widgetbook/widgetbook.dart';
+import 'package:zui/zui.dart';
+
+void main() {
+  runApp(const ZuiWidgetbookApp());
+}
+
+class ZuiWidgetbookApp extends StatelessWidget {
+  const ZuiWidgetbookApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Widgetbook.material(
+      addons: [
+        MaterialThemeAddon(
+          themes: [
+            WidgetbookTheme(
+              name: 'Emerald Green',
+              data: ZTokens.fromPrimary(const Color(0xFF1EAD6F))
+                  .toMaterialTheme(),
+            ),
+            WidgetbookTheme(
+              name: 'Cobalt Blue',
+              data: ZTokens.fromPrimary(const Color(0xFF5373DB))
+                  .toMaterialTheme(),
+            ),
+            WidgetbookTheme(
+              name: 'Cobalt Blue (Dark)',
+              data: ZTokens.fromPrimary(
+                const Color(0xFF5373DB),
+                brightness: Brightness.dark,
+              ).toMaterialTheme(),
+            ),
+            WidgetbookTheme(
+              name: 'Sunburst Yellow',
+              data: ZTokens.fromPrimary(const Color(0xFFFADB14))
+                  .toMaterialTheme(),
+            ),
+            WidgetbookTheme(
+              name: 'Sunburst Yellow (Dark)',
+              data: ZTokens.fromPrimary(
+                const Color(0xFFFADB14),
+                brightness: Brightness.dark,
+              ).toMaterialTheme(),
+            ),
+            WidgetbookTheme(
+              name: 'Royal Purple',
+              data: ZTokens.fromPrimary(const Color(0xFF722ED1))
+                  .toMaterialTheme(),
+            ),
+            WidgetbookTheme(
+              name: 'Dark Mode',
+              data: ZTokens.fromPrimary(
+                const Color(0xFF1EAD6F),
+                brightness: Brightness.dark,
+              ).toMaterialTheme(),
+            ),
+          ],
+        ),
+        LocalizationAddon(
+          locales: ZLocaleController.supported,
+          localizationsDelegates: ZLocalizations.localizationsDelegates,
+          initialLocale: ZLocaleController.zhCN,
+        ),
+      ],
+      directories: [
+        WidgetbookFolder(
+          name: 'Components',
+          children: [
+            WidgetbookComponent(
+              name: 'ZBaseButton',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Variants & Group',
+                  builder: (context) {
+                    final l10n = context.zL10n;
+                    return Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 12,
+                              alignment: WrapAlignment.center,
+                              children: [
+                                ZBaseButton(
+                                  label: l10n.buttonPrimary,
+                                  type: ZBaseButtonType.primary,
+                                  onPressed: () {},
+                                ),
+                                ZBaseButton(
+                                  label: l10n.buttonSecondary,
+                                  type: ZBaseButtonType.secondary,
+                                  onPressed: () {},
+                                ),
+                                ZBaseButton(
+                                  label: 'Dashed',
+                                  type: ZBaseButtonType.dashed,
+                                  onPressed: () {},
+                                ),
+                                ZBaseButton(
+                                  label: 'Gradient',
+                                  variant: ZBaseButtonVariant.gradient,
+                                  onPressed: () {},
+                                ),
+                                ZBaseButton(
+                                  label: 'Danger',
+                                  danger: true,
+                                  onPressed: () {},
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            ZBaseButtonGroup(
+                              children: [
+                                ZBaseButton(
+                                  label: l10n.buttonPrimary,
+                                  type: ZBaseButtonType.defaultType,
+                                  onPressed: () {},
+                                ),
+                                ZBaseButton(
+                                  label: l10n.buttonSecondary,
+                                  type: ZBaseButtonType.defaultType,
+                                  onPressed: () {},
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZFilterChip',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Interactive',
+                  builder: (context) => const _ZFilterChipPreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZTabs',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Line',
+                  builder: (context) => Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: ZTabs(
+                      alignment: ZTabsAlignment.spaceBetween,
+                      border: true,
+                      tabs: [
+                        ZTabPane(
+                          title: '单程',
+                          content: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Text(context.zL10n.componentSection),
+                          ),
+                        ),
+                        const ZTabPane(
+                          title: '往返',
+                          badge: '2',
+                          content: Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Text('往返行程内容'),
+                          ),
+                        ),
+                        const ZTabPane(
+                          title: '多程',
+                          dot: true,
+                          content: Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Text('多程行程内容'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                WidgetbookUseCase(
+                  name: 'Card',
+                  builder: (context) => const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: ZTabs(
+                      type: ZTabsType.card,
+                      tabs: [
+                        ZTabPane(
+                          title: '机票',
+                          content: Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Text('机票筛选视图'),
+                          ),
+                        ),
+                        ZTabPane(
+                          title: '火车票',
+                          content: Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Text('火车票筛选视图'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                WidgetbookUseCase(
+                  name: 'Vertical',
+                  builder: (context) => const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: ZTabs(
+                      direction: ZTabsDirection.vertical,
+                      border: true,
+                      contentHeight: 240,
+                      tabs: [
+                        ZTabPane(
+                          title: '热门推荐',
+                          content: Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Text('热门推荐内容'),
+                          ),
+                        ),
+                        ZTabPane(
+                          title: '差规酒店',
+                          content: Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Text('差规酒店内容'),
+                          ),
+                        ),
+                        ZTabPane(
+                          title: '机场附近',
+                          content: Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Text('机场附近内容'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZToast',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Trigger',
+                  builder: (context) => Scaffold(
+                    body: Center(
+                      child: ZBaseButton(
+                        label: context.zL10n.apiLoad,
+                        onPressed: () => showZToast(
+                          context,
+                          context.zL10n.apiData,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZTag',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Colors & Variants',
+                  builder: (context) => SingleChildScrollView(
+                    padding: const EdgeInsets.all(ZSpacing.s4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final variant in ZTagVariant.values) ...[
+                          Text(
+                            variant.name.toUpperCase(),
+                            style: ZTextStyles.caption.copyWith(
+                              color: context.zTokens.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: ZSpacing.s2),
+                          Wrap(
+                            spacing: ZSpacing.s2,
+                            runSpacing: ZSpacing.s2,
+                            children: [
+                              for (final color in ZTagColor.values)
+                                ZTag(
+                                  label: color.name,
+                                  color: color,
+                                  variant: variant,
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: ZSpacing.s4),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                WidgetbookUseCase(
+                  name: 'Sizes, Shapes & Interactive',
+                  builder: (context) => const _ZTagPreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZFormRow',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Travel Booking Form',
+                  builder: (context) => const _ZFormRowPreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZBottomSheet',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Custom & Action Sheet',
+                  builder: (context) => const _ZBottomSheetPreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZAppBar',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Variants & Actions',
+                  builder: (context) => const _ZAppBarPreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZSearchBar',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Input & Trigger Modes',
+                  builder: (context) => const _ZSearchBarPreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZBottomBar',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Price, Icons & Dual CTA',
+                  builder: (context) => const _ZBottomBarPreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZNoticeBanner',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Tones & Modes',
+                  builder: (context) => ListView(
+                    padding: const EdgeInsets.all(ZSpacing.s4),
+                    children: [
+                      for (final tone in ZNoticeBannerTone.values) ...[
+                        ZNoticeBanner(
+                          text: '通知横幅（${tone.name}）提示文案',
+                          tone: tone,
+                          rounded: true,
+                          closable: tone == ZNoticeBannerTone.warning,
+                          onClose: () {},
+                        ),
+                        const SizedBox(height: ZSpacing.s2),
+                      ],
+                      const ZNoticeBanner(
+                        text: '这是一条较长的跑马灯滚动提示消息公告内容',
+                        mode: ZNoticeBannerMode.marquee,
+                        rounded: true,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZEmptyState',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Presets',
+                  builder: (context) => ZEmptyState(
+                    preset: ZEmptyStatePreset.network,
+                    description: '请检查网络后重试',
+                    onActionPressed: () => showZToast(context, '重试中'),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZSkeleton',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Presets',
+                  builder: (context) => ListView(
+                    padding: const EdgeInsets.all(ZSpacing.s4),
+                    children: const [
+                      ZSkeletonGroup(
+                        preset: ZSkeletonPreset.listItem,
+                        count: 2,
+                      ),
+                      SizedBox(height: ZSpacing.s4),
+                      ZSkeletonGroup(
+                        preset: ZSkeletonPreset.card,
+                        count: 1,
+                      ),
+                      SizedBox(height: ZSpacing.s4),
+                      ZSkeletonGroup(
+                        preset: ZSkeletonPreset.form,
+                        count: 2,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZListTile',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Standard & States',
+                  builder: (context) => ListView(
+                    children: [
+                      ZListTile(
+                        title: '杭州东 → 北京南',
+                        subtitle: 'G20 · 二等座有票',
+                        value: '¥538',
+                        leading: const Icon(Icons.train_outlined),
+                        tag: const ZTag(
+                          label: '差规内',
+                          color: ZTagColor.success,
+                        ),
+                        isLink: true,
+                        onTap: () => showZToast(context, '打开详情'),
+                      ),
+                      ZListTile(
+                        title: '审批消息',
+                        badge: '3',
+                        selected: true,
+                        isLink: true,
+                        onTap: () {},
+                      ),
+                      const ZListTile(
+                        title: '同步中',
+                        loading: true,
+                      ),
+                      const ZListTile(
+                        title: '已禁用',
+                        disabled: true,
+                        showDivider: false,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZStepTimeline',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Vertical & Horizontal',
+                  builder: (context) => ListView(
+                    padding: const EdgeInsets.all(ZSpacing.s4),
+                    children: const [
+                      ZStepTimeline(
+                        currentStep: 1,
+                        steps: [
+                          ZStepItem(
+                            title: '提交申请',
+                            subtitle: '员工张三已提交',
+                            time: '09:30',
+                          ),
+                          ZStepItem(
+                            title: '主管审批',
+                            subtitle: '审批处理中',
+                            time: '10:05',
+                          ),
+                          ZStepItem(
+                            title: '出票失败',
+                            status: ZStepStatus.error,
+                          ),
+                          ZStepItem(title: '完成'),
+                        ],
+                      ),
+                      SizedBox(height: ZSpacing.s6),
+                      ZStepTimeline(
+                        direction: ZStepTimelineDirection.horizontal,
+                        currentStep: 2,
+                        steps: [
+                          ZStepItem(title: '提交'),
+                          ZStepItem(title: '审批'),
+                          ZStepItem(title: '出票'),
+                          ZStepItem(title: '完成'),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZCalendarSheet',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Single & Range Triggers',
+                  builder: (context) => Center(
+                    child: Wrap(
+                      spacing: ZSpacing.s3,
+                      children: [
+                        ZBaseButton(
+                          label: '单日选择',
+                          onPressed: () {
+                            final now = DateTime.now();
+                            final today =
+                                DateTime(now.year, now.month, now.day);
+                            ZCalendarSheet.showSingle(
+                              context: context,
+                              minDate: today,
+                              maxDate: DateTime(
+                                today.year,
+                                today.month + 2,
+                                today.day,
+                              ),
+                            );
+                          },
+                        ),
+                        ZBaseButton(
+                          label: '范围选择',
+                          type: ZBaseButtonType.secondary,
+                          onPressed: () {
+                            final now = DateTime.now();
+                            final today =
+                                DateTime(now.year, now.month, now.day);
+                            ZCalendarSheet.showRange(
+                              context: context,
+                              minDate: today,
+                              maxDate: DateTime(
+                                today.year,
+                                today.month + 2,
+                                today.day,
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'Page Skeleton (1A + 2B)',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Travel Booking Flow',
+                  builder: (context) => const _PageSkeletonPreview(),
+                ),
+              ],
+            ),
+          ],
+        ),
+        WidgetbookFolder(
+          name: 'Business',
+          children: [
+            WidgetbookComponent(
+              name: 'DriverStatusCard',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Driver En Route',
+                  builder: (context) => Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: context.zTokens.surface,
+                          borderRadius: const BorderRadius.all(
+                            Radius.circular(ZRadius.lg),
+                          ),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: DriverStatusCard(
+                            plateNumber: '浙A·D88296',
+                            vehicleDesc: '白色 比亚迪汉 EV',
+                            driverName: '陈师傅',
+                            statusHeadline: '司机距您 1.1km · 预计 3 分钟到达',
+                            tagLabel: '接驾中',
+                            onCallPressed: () {},
+                            onChatPressed: () {},
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'CenterPickupPin',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Interactive',
+                  builder: (context) => Center(
+                    child: CenterPickupPin(
+                      title: context.knobs.string(
+                        label: 'Title',
+                        initialValue: '西湖文化广场南门',
+                      ),
+                      subtitle: context.knobs.string(
+                        label: 'Subtitle',
+                        initialValue: '推荐上车点 · 步行 40m',
+                      ),
+                      isDragging: context.knobs.boolean(
+                        label: 'Dragging',
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _ZFilterChipPreview extends StatefulWidget {
+  const _ZFilterChipPreview();
+
+  @override
+  State<_ZFilterChipPreview> createState() => _ZFilterChipPreviewState();
+}
+
+class _ZFilterChipPreviewState extends State<_ZFilterChipPreview> {
+  bool _compliant = true;
+  bool _selected = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.zL10n;
+    return Center(
+      child: Wrap(
+        spacing: ZSpacing.s2,
+        children: [
+          ZFilterChip(
+            label: l10n.chipCompliant,
+            selected: _compliant,
+            icon: const Icon(Icons.verified_outlined),
+            onTap: () => setState(() => _compliant = !_compliant),
+          ),
+          ZFilterChip(
+            label: l10n.chipSelected,
+            selected: _selected,
+            onTap: () => setState(() => _selected = !_selected),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ZTagPreview extends StatefulWidget {
+  const _ZTagPreview();
+
+  @override
+  State<_ZTagPreview> createState() => _ZTagPreviewState();
+}
+
+class _ZTagPreviewState extends State<_ZTagPreview> {
+  bool _showClosable = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(ZSpacing.s4),
+        child: Wrap(
+          spacing: ZSpacing.s2,
+          runSpacing: ZSpacing.s2,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            const ZTag(
+              label: 'Small',
+              size: ZTagSize.sm,
+              color: ZTagColor.primary,
+              shape: ZTagShape.pill,
+            ),
+            const ZTag(
+              label: 'Mark',
+              size: ZTagSize.md,
+              color: ZTagColor.warning,
+              variant: ZTagVariant.solid,
+              shape: ZTagShape.mark,
+            ),
+            const ZTag(
+              label: 'Large',
+              size: ZTagSize.lg,
+              color: ZTagColor.success,
+              variant: ZTagVariant.outlined,
+              icon: Icon(Icons.verified_outlined),
+            ),
+            if (_showClosable)
+              ZTag(
+                label: '可关闭标签',
+                color: ZTagColor.primary,
+                closable: true,
+                onTap: () => showZToast(context, '点击了标签'),
+                onClose: () => setState(() => _showClosable = false),
+              )
+            else
+              ZBaseButton(
+                label: '重置标签',
+                size: ZBaseButtonSize.sm,
+                onPressed: () => setState(() => _showClosable = true),
+              ),
+            const ZTag(
+              label: '已禁用',
+              color: ZTagColor.danger,
+              disabled: true,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ZFormRowPreview extends StatefulWidget {
+  const _ZFormRowPreview();
+
+  @override
+  State<_ZFormRowPreview> createState() => _ZFormRowPreviewState();
+}
+
+class _ZFormRowPreviewState extends State<_ZFormRowPreview> {
+  final TextEditingController _reasonCtrl =
+      TextEditingController(text: '杭州客户季度复盘');
+
+  @override
+  void dispose() {
+    _reasonCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      child: Column(
+        children: [
+          ZFormRow(
+            label: '出行路线',
+            value: '杭州东 → 北京南',
+            required: true,
+            isLink: true,
+            leading: const Icon(Icons.train_outlined),
+            onTap: () => showZToast(context, '打开路线选择'),
+          ),
+          ZFormRow(
+            label: '出差事由',
+            controller: _reasonCtrl,
+            placeholder: '请输入出差事由',
+            required: true,
+            clearable: true,
+            onChanged: (_) {},
+          ),
+          const ZFormRow(
+            label: '成本中心',
+            value: '校验中',
+            loading: true,
+          ),
+          const ZFormRow(
+            label: '审批人',
+            value: '默认直属主管（不可修改）',
+            disabled: true,
+          ),
+          const ZFormRow(
+            label: '超标说明',
+            layout: ZFormRowLayout.vertical,
+            placeholder: '请说明超标原因',
+            maxLines: 3,
+            errorText: '超过差旅标准上限时必填',
+            showDivider: false,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ZBottomSheetPreview extends StatelessWidget {
+  const _ZBottomSheetPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Wrap(
+        spacing: ZSpacing.s3,
+        runSpacing: ZSpacing.s3,
+        children: [
+          ZBaseButton(
+            label: '自定义底部弹窗',
+            type: ZBaseButtonType.primary,
+            onPressed: () {
+              ZBottomSheet.show<void>(
+                context: context,
+                title: '选择席别与报销类型',
+                subtitle: '已自动过滤超出差标选项',
+                cancelText: context.zL10n.actionCancel,
+                confirmText: context.zL10n.actionConfirm,
+                builder: (_) => const SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ZFormRow(label: '二等座', value: '¥538', isLink: true),
+                      ZFormRow(label: '一等座', value: '¥904', isLink: true),
+                      ZFormRow(
+                        label: '商务座',
+                        value: '¥1748（超标）',
+                        showDivider: false,
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+          ZBaseButton(
+            label: '操作菜单 ActionSheet',
+            type: ZBaseButtonType.secondary,
+            onPressed: () async {
+              final selected = await ZBottomSheet.showActions<String>(
+                context: context,
+                title: '订单操作',
+                subtitle: '请选择要执行的操作',
+                actions: const [
+                  ZBottomSheetAction<String>(
+                    label: '改签行程',
+                    subtitle: '免手续费改签一次',
+                    value: 'reschedule',
+                    icon: Icon(Icons.edit_calendar_outlined),
+                  ),
+                  ZBottomSheetAction<String>(
+                    label: '同步报销状态',
+                    value: 'sync',
+                    loading: true,
+                  ),
+                  ZBottomSheetAction<String>(
+                    label: '申请报销（暂不可用）',
+                    value: 'claim',
+                    disabled: true,
+                  ),
+                  ZBottomSheetAction<String>(
+                    label: '取消订单',
+                    value: 'cancel',
+                    danger: true,
+                    icon: Icon(Icons.cancel_outlined),
+                  ),
+                ],
+              );
+              if (selected != null && context.mounted) {
+                showZToast(context, '选择了: $selected');
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ZAppBarPreview extends StatelessWidget {
+  const _ZAppBarPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: ZSpacing.s4),
+      children: [
+        ZAppBar(
+          title: 'Surface 导航栏',
+          subtitle: '副标题 · 杭州东站',
+          safeAreaTop: false,
+          onBack: () => showZToast(context, '点击返回'),
+          actions: [
+            ZAppBarAction(
+              icon: const Icon(Icons.notifications_outlined),
+              badge: '3',
+              onTap: () => showZToast(context, '打开通知'),
+            ),
+          ],
+        ),
+        const SizedBox(height: ZSpacing.s4),
+        ZAppBar(
+          title: 'Primary 主色导航栏',
+          variant: ZAppBarVariant.primary,
+          safeAreaTop: false,
+          onBack: () => showZToast(context, '点击返回'),
+          actions: [
+            ZAppBarAction(
+              icon: const Icon(Icons.share_outlined),
+              dot: true,
+              onTap: () => showZToast(context, '点击分享'),
+            ),
+          ],
+        ),
+        const SizedBox(height: ZSpacing.s4),
+        ZAppBar(
+          title: 'Gradient 渐变导航栏',
+          variant: ZAppBarVariant.gradient,
+          titleAlignment: ZAppBarTitleAlignment.start,
+          safeAreaTop: false,
+          onBack: () => showZToast(context, '点击返回'),
+          actions: [
+            ZAppBarAction(
+              label: '规则',
+              onTap: () => showZToast(context, '查看规则'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _ZSearchBarPreview extends StatefulWidget {
+  const _ZSearchBarPreview();
+
+  @override
+  State<_ZSearchBarPreview> createState() => _ZSearchBarPreviewState();
+}
+
+class _ZSearchBarPreviewState extends State<_ZSearchBarPreview> {
+  final TextEditingController _ctrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: ZSpacing.s4),
+      children: [
+        ZSearchBar(
+          controller: _ctrl,
+          placeholder: '搜索机场 / 车站 / 酒店',
+          showCancelOnFocus: true,
+          clearable: true,
+          onSubmitted: (v) => showZToast(context, '搜索: $v'),
+        ),
+        const SizedBox(height: ZSpacing.s3),
+        ZSearchBar(
+          readOnly: true,
+          placeholder: '只读触发入口（点击跳搜索页）',
+          shape: ZSearchBarShape.rounded,
+          onTap: () => showZToast(context, '跳转独立搜索页'),
+        ),
+        const SizedBox(height: ZSpacing.s3),
+        ZSearchBar(
+          placeholder: '悬浮白底样式',
+          surface: ZSearchBarSurface.elevated,
+          actionText: '搜索',
+          onActionTap: () => showZToast(context, '触发右侧搜索'),
+        ),
+        const SizedBox(height: ZSpacing.s3),
+        const ZSearchBar(
+          placeholder: '禁用 + 加载中',
+          disabled: true,
+          loading: true,
+        ),
+      ],
+    );
+  }
+}
+
+class _ZBottomBarPreview extends StatelessWidget {
+  const _ZBottomBarPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        ZBottomBar(
+          tipText: '当前行程符合企业差旅标准',
+          useSafeArea: false,
+          iconActions: [
+            ZBottomBarIconAction(
+              icon: const Icon(Icons.headset_mic_outlined),
+              label: '客服',
+              badge: '1',
+              onTap: () => showZToast(context, '联系客服'),
+            ),
+          ],
+          price: '538',
+          priceLabel: '预估',
+          priceSuffix: '含税费明细',
+          onPriceTap: () => showZToast(context, '展开费用明细'),
+          primaryLabel: '立即预订',
+          onPrimaryPressed: () => showZToast(context, '提交订单'),
+        ),
+        const SizedBox(height: ZSpacing.s6),
+        ZBottomBar(
+          useSafeArea: false,
+          elevated: true,
+          secondaryLabel: '重置筛选',
+          onSecondaryPressed: () => showZToast(context, '已重置'),
+          primaryLabel: '确认选择',
+          onPrimaryPressed: () => showZToast(context, '已确认'),
+        ),
+      ],
+    );
+  }
+}
+
+class _PageSkeletonPreview extends StatelessWidget {
+  const _PageSkeletonPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: ZAppBar(
+        title: '商旅车次预订',
+        subtitle: '1A 轻盈密度 · 2B 统一按压反馈',
+        onBack: () => showZToast(context, '返回上一页'),
+        actions: [
+          ZAppBarAction(
+            icon: const Icon(Icons.help_outline),
+            onTap: () => showZToast(context, '差旅规则'),
+          ),
+        ],
+      ),
+      body: ListView(
+        children: [
+          ZSearchBar(
+            readOnly: true,
+            placeholder: '搜索车次、出发/到达站点',
+            onTap: () => showZToast(context, '打开搜索'),
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: ZSpacing.s4,
+              vertical: ZSpacing.s2,
+            ),
+            child: Wrap(
+              spacing: ZSpacing.s2,
+              runSpacing: ZSpacing.s2,
+              children: [
+                ZTag(
+                  label: '差规内',
+                  color: ZTagColor.success,
+                  icon: Icon(Icons.verified_outlined),
+                ),
+                ZTag(
+                  label: '可退改',
+                  color: ZTagColor.primary,
+                ),
+                ZTag(
+                  label: '临近发车',
+                  color: ZTagColor.warning,
+                  shape: ZTagShape.mark,
+                ),
+              ],
+            ),
+          ),
+          ZFormRow(
+            label: '出行路线',
+            value: '杭州东 → 北京南',
+            required: true,
+            isLink: true,
+            onTap: () => ZBottomSheet.showActions<String>(
+              context: context,
+              title: '切换出发站',
+              actions: const [
+                ZBottomSheetAction<String>(
+                  label: '杭州东站',
+                  subtitle: '推荐 · 班次最多',
+                  value: 'hzd',
+                ),
+                ZBottomSheetAction<String>(
+                  label: '杭州西站',
+                  value: 'hzx',
+                ),
+              ],
+            ),
+          ),
+          const ZFormRow(
+            label: '乘车人',
+            value: '张三（因公）',
+          ),
+          const ZFormRow(
+            label: '出差事由',
+            placeholder: '请输入事由',
+            clearable: true,
+            initialValue: '季度客户拜访',
+            showDivider: false,
+          ),
+        ],
+      ),
+      bottomNavigationBar: ZBottomBar(
+        tipText: '已自动匹配企业协议价',
+        price: '538',
+        priceLabel: '总价',
+        onPriceTap: () => showZToast(context, '查看价格明细'),
+        primaryLabel: '提交申请',
+        onPrimaryPressed: () => showZToast(context, '提交成功'),
+      ),
+    );
+  }
+}

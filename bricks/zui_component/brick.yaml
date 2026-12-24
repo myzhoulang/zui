@@ -1,0 +1,9 @@
+name: zui_component
+description: Generate a standard ZUI Flutter component and unit test.
+version: 0.1.0+1
+
+vars:
+  name:
+    type: string
+    description: Component name without zui prefix (e.g. badge, dialog)
+    prompt: What is the component name (without zui prefix)?

@@ -1,0 +1,22 @@
+name: zui_widgetbook
+description: ZUI Component Catalog & Design QA Playground powered by Widgetbook.
+publish_to: none
+version: 0.1.0+1
+resolution: workspace
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  widgetbook: ^3.10.0
+  zui: ^0.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

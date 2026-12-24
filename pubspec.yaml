@@ -1,0 +1,72 @@
+name: zui_workspace
+description: ZUI Enterprise Flutter Component Library Monorepo (iOS / Android / HarmonyOS)
+publish_to: none
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+workspace:
+  - packages/zui
+  - apps/example_app
+  - apps/widgetbook
+
+dev_dependencies:
+  melos: ^7.3.0
+
+# 修补 accessibility_tools 2.8.0 在 flutter_ohos 下未处理 TargetPlatform.ohos 的穷举 switch 报错
+dependency_overrides:
+  accessibility_tools:
+    path: third_party/accessibility_tools
+
+melos:
+  sdkPath: /Users/zhoulangzhoulang/development/flutter_ohos
+
+  scripts:
+    analyze:
+      description: 全仓静态检查
+      run: dart analyze --fatal-infos .
+      exec:
+        failFast: true
+
+    format:
+      description: 格式化全仓 Dart 代码
+      run: dart format .
+      exec: {}
+
+    format:check:
+      description: CI 检查代码格式
+      run: dart format --output=none --set-exit-if-changed .
+      exec:
+        failFast: true
+
+    test:
+      description: 运行所有含 test 目录的包单测
+      run: flutter test
+      exec:
+        concurrency: 1
+      packageFilters:
+        dirExists: test
+
+    gen:
+      description: 仅对依赖 build_runner 的包执行代码生成
+      run: dart run build_runner build --delete-conflicting-outputs
+      exec:
+        orderDependents: true
+      packageFilters:
+        dependsOn: build_runner
+
+    example:
+      description: 运行示例 App（默认设备）
+      run: cd apps/example_app && flutter run
+
+    example:ohos:
+      description: 在已连接的鸿蒙真机运行示例 App
+      run: cd apps/example_app && flutter run -d ohos
+
+    build:hap:
+      description: 构建示例 App 鸿蒙 Release HAP
+      run: cd apps/example_app && flutter build hap --target-platform ohos-arm64 --release
+
+    widgetbook:
+      description: 在 Chrome 启动 Widgetbook 组件预览台
+      run: cd apps/widgetbook && flutter run -d chrome

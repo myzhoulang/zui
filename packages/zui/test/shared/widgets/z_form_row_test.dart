@@ -1,0 +1,240 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zui/zui.dart';
+
+final _themes = <(String, ZTokens)>[
+  ('green-light', ZTokens.fromPrimary(const Color(0xFF1EAD6F))),
+  (
+    'green-dark',
+    ZTokens.fromPrimary(const Color(0xFF1EAD6F), brightness: Brightness.dark),
+  ),
+  ('blue-light', ZTokens.fromPrimary(const Color(0xFF5373DB))),
+  (
+    'blue-dark',
+    ZTokens.fromPrimary(const Color(0xFF5373DB), brightness: Brightness.dark),
+  ),
+  ('yellow-light', ZTokens.fromPrimary(const Color(0xFFFADB14))),
+  (
+    'yellow-dark',
+    ZTokens.fromPrimary(const Color(0xFFFADB14), brightness: Brightness.dark),
+  ),
+];
+
+Widget _wrap(
+  Widget child, {
+  ZTokens? tokens,
+  double textScale = 1.0,
+  double width = 375,
+}) {
+  final effectiveTokens = tokens ?? _themes.first.$2;
+  return MaterialApp(
+    theme: effectiveTokens.toMaterialTheme(),
+    locale: ZLocaleController.zhCN,
+    supportedLocales: ZLocaleController.supported,
+    localizationsDelegates: ZLocalizations.localizationsDelegates,
+    home: MediaQuery(
+      data: MediaQueryData(
+        size: Size(width, 812),
+        textScaler: TextScaler.linear(textScale),
+      ),
+      child: Scaffold(
+        body: SingleChildScrollView(
+          child: SizedBox(
+            width: width,
+            child: child,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+void main() {
+  group('ZFormRow', () {
+    testWidgets('supports picker/link row, loading, and disabled states',
+        (tester) async {
+      var taps = 0;
+
+      await tester.pumpWidget(
+        _wrap(
+          Column(
+            children: [
+              ZFormRow(
+                label: '出发城市',
+                placeholder: '请选择城市',
+                isLink: true,
+                required: true,
+                onTap: () => taps++,
+              ),
+              ZFormRow(
+                label: '同步中',
+                value: '杭州',
+                loading: true,
+                onTap: () => taps++,
+              ),
+              ZFormRow(
+                label: '禁用项',
+                value: '不可修改',
+                disabled: true,
+                onTap: () => taps++,
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(find.text('*'), findsOneWidget);
+      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      final firstRowSize = tester.getSize(find.byType(ZFormRow).first);
+      expect(firstRowSize.height, greaterThanOrEqualTo(48));
+
+      await tester.tap(find.text('出发城市'));
+      expect(taps, 1);
+
+      await tester.tap(find.text('同步中'));
+      await tester.tap(find.text('禁用项'));
+      expect(taps, 1);
+    });
+
+    testWidgets('supports editable input, clearable button, and callbacks',
+        (tester) async {
+      final controller = TextEditingController(text: '差旅拜访');
+      addTearDown(controller.dispose);
+      String? lastValue;
+      var cleared = false;
+
+      await tester.pumpWidget(
+        _wrap(
+          ZFormRow(
+            label: '出差事由',
+            controller: controller,
+            placeholder: '请输入事由',
+            clearable: true,
+            onChanged: (v) => lastValue = v,
+            onClear: () => cleared = true,
+          ),
+        ),
+      );
+
+      final clearBtn = find.byKey(ZFormRow.clearButtonKey);
+      expect(clearBtn, findsOneWidget);
+      final clearSize = tester.getSize(clearBtn);
+      expect(clearSize.width, greaterThanOrEqualTo(44));
+      expect(clearSize.height, greaterThanOrEqualTo(44));
+
+      await tester.tap(clearBtn);
+      await tester.pump();
+      expect(controller.text, isEmpty);
+      expect(lastValue, '');
+      expect(cleared, isTrue);
+      expect(find.byKey(ZFormRow.clearButtonKey), findsNothing);
+
+      await tester.enterText(find.byType(TextField), '客户汇报');
+      await tester.pump();
+      expect(lastValue, '客户汇报');
+      expect(find.byKey(ZFormRow.clearButtonKey), findsOneWidget);
+    });
+
+    testWidgets('supports vertical layout, custom child, error and helper text',
+        (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          const Column(
+            children: [
+              ZFormRow(
+                label: '超标说明',
+                layout: ZFormRowLayout.vertical,
+                initialValue: '无直达航班',
+                maxLines: 3,
+                errorText: '说明不少于 10 个字',
+              ),
+              ZFormRow(
+                label: '标签槽位',
+                helperText: '支持任意自定义组件',
+                showDivider: false,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: ZTag(label: '合规', color: ZTagColor.success),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(find.text('说明不少于 10 个字'), findsOneWidget);
+      expect(find.text('支持任意自定义组件'), findsOneWidget);
+      expect(find.text('合规'), findsOneWidget);
+    });
+
+    testWidgets('renders cleanly across 3 primaries x light/dark',
+        (tester) async {
+      for (final (name, tokens) in _themes) {
+        await tester.pumpWidget(
+          _wrap(
+            const ZFormRow(
+              label: '成本中心',
+              value: '研发中心',
+              loading: true,
+              errorText: '校验失败',
+            ),
+            tokens: tokens,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 350));
+
+        final spinner = tester.widget<CircularProgressIndicator>(
+          find.byType(CircularProgressIndicator),
+        );
+        expect(
+          spinner.color,
+          tokens.primary,
+          reason: 'Theme $name spinner should track primary',
+        );
+        final errorText = tester.widget<Text>(find.text('校验失败'));
+        expect(errorText.style?.color, tokens.danger);
+      }
+    });
+
+    testWidgets(
+        'zero overflow at 360/375/430 widths and 1.3x textScaler with long copy',
+        (tester) async {
+      for (final width in [360.0, 375.0, 430.0]) {
+        await tester.pumpWidget(
+          _wrap(
+            Column(
+              children: [
+                ZFormRow(
+                  label: '超长表单项标题名称测试自动换行与省略表现',
+                  value: '杭州东站至北京南站高铁二等座商务出行申请记录',
+                  required: true,
+                  isLink: true,
+                  leading: const Icon(Icons.train_outlined),
+                  errorText: '当前选择的班次超出差旅标准上限，请补充审批说明后再提交申请',
+                  onTap: () {},
+                ),
+                const ZFormRow(
+                  label: '超长备注说明标题',
+                  layout: ZFormRowLayout.vertical,
+                  initialValue: '这是一段用于测试竖向布局在窄屏和 1.3 倍字体缩放下的长中文内容',
+                  maxLines: 3,
+                  clearable: true,
+                ),
+              ],
+            ),
+            width: width,
+            textScale: 1.3,
+          ),
+        );
+
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Overflow detected at width=$width, textScale=1.3',
+        );
+      }
+    });
+  });
+}

@@ -1,0 +1,151 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'z_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class ZLocalizationsEn extends ZLocalizations {
+  ZLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get actionBack => 'Back';
+
+  @override
+  String get actionCancel => 'Cancel';
+
+  @override
+  String get actionClear => 'Clear';
+
+  @override
+  String get actionClose => 'Close';
+
+  @override
+  String get actionConfirm => 'Confirm';
+
+  @override
+  String get actionSearch => 'Search';
+
+  @override
+  String get apiData => 'Mock data loaded';
+
+  @override
+  String get apiError => 'Mock API error';
+
+  @override
+  String get apiLoad => 'Load success';
+
+  @override
+  String get apiLoadError => 'Load error';
+
+  @override
+  String get apiLoading => 'Loading…';
+
+  @override
+  String get apiSection => 'API states (mock)';
+
+  @override
+  String get appTitle => 'Travel Scaffold';
+
+  @override
+  String get bannerWarning => 'Typhoon impact: some trains suspended';
+
+  @override
+  String get buttonPrimary => 'Primary';
+
+  @override
+  String get buttonSecondary => 'Secondary';
+
+  @override
+  String get calendarEnd => 'End';
+
+  @override
+  String get calendarRangeSelectPrompt => 'Select date range';
+
+  @override
+  String get calendarSelectDate => 'Select date';
+
+  @override
+  String get calendarStart => 'Start';
+
+  @override
+  String get calendarToday => 'Today';
+
+  @override
+  String get calendarWeekdays => 'Sun,Mon,Tue,Wed,Thu,Fri,Sat';
+
+  @override
+  String get capabilityIm => 'IM';
+
+  @override
+  String get capabilityMap => 'Map';
+
+  @override
+  String get capabilityPayment => 'Payment';
+
+  @override
+  String get capabilitySection => 'Reserved capabilities';
+
+  @override
+  String get capabilityUnavailable => 'Not integrated';
+
+  @override
+  String get chipCompliant => 'Policy';
+
+  @override
+  String get chipSelected => 'Selected';
+
+  @override
+  String get componentSection => 'Components';
+
+  @override
+  String get deepLinkNone => 'None (open from an SMS link to see the target)';
+
+  @override
+  String get deepLinkSection => 'Deep link target';
+
+  @override
+  String get demoTitle => 'Architecture Demo';
+
+  @override
+  String get emptyDefaultTitle => 'No data';
+
+  @override
+  String get emptyNetworkTitle => 'Network error';
+
+  @override
+  String get emptyRetry => 'Retry';
+
+  @override
+  String get emptySearchTitle => 'No results found';
+
+  @override
+  String get fieldRequired => 'Required';
+
+  @override
+  String get localeSection => 'Language';
+
+  @override
+  String get loginButton => 'Mock login';
+
+  @override
+  String get loginTitle => 'Login (placeholder)';
+
+  @override
+  String get searchPlaceholder => 'Search...';
+
+  @override
+  String get tagCorp => 'Business';
+
+  @override
+  String get tagDanger => 'Non-compliant';
+
+  @override
+  String get tagSuccess => 'Approved';
+
+  @override
+  String get tagWarning => 'Pending';
+
+  @override
+  String get themeSection => 'Theme';
+}

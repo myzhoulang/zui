@@ -1,0 +1,151 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'z_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Chinese (`zh`).
+class ZLocalizationsZh extends ZLocalizations {
+  ZLocalizationsZh([String locale = 'zh']) : super(locale);
+
+  @override
+  String get actionBack => '返回';
+
+  @override
+  String get actionCancel => '取消';
+
+  @override
+  String get actionClear => '清除';
+
+  @override
+  String get actionClose => '关闭';
+
+  @override
+  String get actionConfirm => '确定';
+
+  @override
+  String get actionSearch => '搜索';
+
+  @override
+  String get apiData => 'mock 数据返回成功';
+
+  @override
+  String get apiError => 'mock 接口错误';
+
+  @override
+  String get apiLoad => '加载成功';
+
+  @override
+  String get apiLoadError => '加载失败';
+
+  @override
+  String get apiLoading => '加载中…';
+
+  @override
+  String get apiSection => '接口三态（mock）';
+
+  @override
+  String get appTitle => '商旅脚手架';
+
+  @override
+  String get bannerWarning => '受台风影响，部分列车停运';
+
+  @override
+  String get buttonPrimary => '主按钮';
+
+  @override
+  String get buttonSecondary => '次按钮';
+
+  @override
+  String get calendarEnd => '结束';
+
+  @override
+  String get calendarRangeSelectPrompt => '请选择日期范围';
+
+  @override
+  String get calendarSelectDate => '选择日期';
+
+  @override
+  String get calendarStart => '开始';
+
+  @override
+  String get calendarToday => '今天';
+
+  @override
+  String get calendarWeekdays => '日,一,二,三,四,五,六';
+
+  @override
+  String get capabilityIm => 'IM';
+
+  @override
+  String get capabilityMap => '地图';
+
+  @override
+  String get capabilityPayment => '支付';
+
+  @override
+  String get capabilitySection => '平台能力预留';
+
+  @override
+  String get capabilityUnavailable => '未接入';
+
+  @override
+  String get chipCompliant => '差规标准';
+
+  @override
+  String get chipSelected => '商旅精选';
+
+  @override
+  String get componentSection => '组件层演示';
+
+  @override
+  String get deepLinkNone => '无（从短信链接打开后在此显示目标）';
+
+  @override
+  String get deepLinkSection => '深链落点';
+
+  @override
+  String get demoTitle => '基础架构演示';
+
+  @override
+  String get emptyDefaultTitle => '暂无数据';
+
+  @override
+  String get emptyNetworkTitle => '网络连接异常';
+
+  @override
+  String get emptyRetry => '重新加载';
+
+  @override
+  String get emptySearchTitle => '未找到相关内容';
+
+  @override
+  String get fieldRequired => '必填';
+
+  @override
+  String get localeSection => '语言切换';
+
+  @override
+  String get loginButton => '模拟登录';
+
+  @override
+  String get loginTitle => '登录（占位）';
+
+  @override
+  String get searchPlaceholder => '请输入搜索关键词';
+
+  @override
+  String get tagCorp => '因公';
+
+  @override
+  String get tagDanger => '不合规';
+
+  @override
+  String get tagSuccess => '已通过';
+
+  @override
+  String get tagWarning => '待审批';
+
+  @override
+  String get themeSection => '主题切换';
+}
