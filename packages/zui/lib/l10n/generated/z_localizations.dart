@@ -458,6 +458,24 @@ abstract class ZLocalizations {
   /// **'请输入搜索关键词'**
   String get searchPlaceholder;
 
+  /// No description provided for @stepperDecrease.
+  ///
+  /// In zh, this message translates to:
+  /// **'减少'**
+  String get stepperDecrease;
+
+  /// No description provided for @stepperIncrease.
+  ///
+  /// In zh, this message translates to:
+  /// **'增加'**
+  String get stepperIncrease;
+
+  /// No description provided for @stepperSemanticLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'步进器'**
+  String get stepperSemanticLabel;
+
   /// No description provided for @tagCorp.
   ///
   /// In zh, this message translates to:
@@ -487,6 +505,42 @@ abstract class ZLocalizations {
   /// In zh, this message translates to:
   /// **'主题切换'**
   String get themeSection;
+
+  /// No description provided for @uploaderAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传'**
+  String get uploaderAdd;
+
+  /// No description provided for @uploaderDelete.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除附件'**
+  String get uploaderDelete;
+
+  /// No description provided for @uploaderFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传失败'**
+  String get uploaderFailed;
+
+  /// No description provided for @uploaderRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'点击重试'**
+  String get uploaderRetry;
+
+  /// No description provided for @uploaderSemanticLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'文件上传'**
+  String get uploaderSemanticLabel;
+
+  /// No description provided for @uploaderUploading.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传中'**
+  String get uploaderUploading;
 }
 
 class _ZLocalizationsDelegate extends LocalizationsDelegate<ZLocalizations> {

@@ -123,5 +123,58 @@ void main() {
         expect(tester.takeException(), isNull);
       }
     });
+
+    testWidgets('enforces max limit with lock and onExceedMax callback',
+        (tester) async {
+      var selected = <String>{'a', 'b'};
+      var exceeded = 0;
+
+      await tester.pumpWidget(
+        _wrap(
+          StatefulBuilder(
+            builder: (context, setState) => ZCheckboxGroup<String>(
+              values: selected,
+              max: 2,
+              onExceedMax: () => exceeded++,
+              options: const [
+                ZCheckboxOption(value: 'a', label: '甲'),
+                ZCheckboxOption(value: 'b', label: '乙'),
+                ZCheckboxOption(value: 'c', label: '丙'),
+              ],
+              onChanged: (next) => setState(() => selected = next),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('丙'));
+      await tester.pump();
+      expect(selected, {'a', 'b'});
+      expect(exceeded, 1);
+
+      await tester.tap(find.text('甲'));
+      await tester.pump();
+      expect(selected, {'b'});
+
+      // Without onExceedMax, unselected items are disabled at max.
+      await tester.pumpWidget(
+        _wrap(
+          StatefulBuilder(
+            builder: (context, setState) => ZCheckboxGroup<String>(
+              values: const {'a', 'b'},
+              max: 2,
+              options: const [
+                ZCheckboxOption(value: 'a', label: '甲'),
+                ZCheckboxOption(value: 'b', label: '乙'),
+                ZCheckboxOption(value: 'c', label: '丙'),
+              ],
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+      final third = tester.widget<ZCheckbox>(find.byType(ZCheckbox).at(2));
+      expect(third.disabled, isTrue);
+    });
   });
 }

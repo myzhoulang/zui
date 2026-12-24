@@ -60,9 +60,18 @@
   "pickerSemanticLabel": "Wheel picker",
   "pickerYearUnit": "",
   "searchPlaceholder": "Search...",
+  "stepperDecrease": "Decrease",
+  "stepperIncrease": "Increase",
+  "stepperSemanticLabel": "Stepper",
   "tagCorp": "Business",
   "tagDanger": "Non-compliant",
   "tagSuccess": "Approved",
   "tagWarning": "Pending",
-  "themeSection": "Theme"
+  "themeSection": "Theme",
+  "uploaderAdd": "Upload",
+  "uploaderDelete": "Remove",
+  "uploaderFailed": "Upload failed",
+  "uploaderRetry": "Tap to retry",
+  "uploaderSemanticLabel": "File uploader",
+  "uploaderUploading": "Uploading"
 }

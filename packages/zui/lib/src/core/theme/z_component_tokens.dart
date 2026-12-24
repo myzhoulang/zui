@@ -6,6 +6,8 @@ import 'z_tokens.dart';
 extension ZComponentTokensX on ZTokens {
   ZButtonTokens get button => ZButtonTokens(this);
   ZFilterChipTokens get filterChip => ZFilterChipTokens(this);
+  ZStepperTokens get stepper => ZStepperTokens(this);
+  ZUploaderTokens get uploader => ZUploaderTokens(this);
   ZTabsTokens get tabs => ZTabsTokens(this);
   ZToastTokens get toast => ZToastTokens(this);
   ZTagTokens get tag => ZTagTokens(this);
@@ -188,6 +190,8 @@ class ZFilterChipTokens {
   Color get badgeCheck => _t.primary;
   Color get unselectedBg => Color.lerp(_t.bgPage, _t.textPrimary, 0.05)!;
   Color get unselectedText => _t.textSecondary;
+  Color get disabledBg => _t.disabledBg;
+  Color get disabledText => _t.disabledText;
   Color get iconColor => _t.onPrimary;
   double get iconSize => 12;
   double get iconGap => ZSpacing.s1;
@@ -902,4 +906,50 @@ class ZPasscodeInputTokens {
   double get dotSize => 10;
   double get cursorWidth => 1.5;
   double get cursorHeight => 20;
+}
+
+class ZStepperTokens {
+  const ZStepperTokens(this._t);
+  final ZTokens _t;
+
+  Color get buttonBg => _t.bgPage;
+  Color get buttonPressedBg => _t.border;
+  Color get buttonDisabledBg => _t.disabledBg;
+  Color get iconColor => _t.textPrimary;
+  Color get disabledIconColor => _t.disabledText;
+  Color get valueBg => _t.bgPage;
+  Color get valueTextColor => _t.textPrimary;
+  Color get disabledTextColor => _t.disabledText;
+  Color get borderColor => _t.border;
+  Color get roundPlusBg => _t.primary;
+  Color get roundPlusIconColor => _t.onPrimary;
+  Color get roundMinusBorderColor => _t.primary;
+  Color get roundMinusIconColor => _t.primary;
+
+  double get radius => ZRadius.sm;
+  double get visualButtonSize => 28;
+  double get minTouchTarget => 44;
+  double get minValueWidth => 40;
+  double get gap => 2;
+}
+
+class ZUploaderTokens {
+  const ZUploaderTokens(this._t);
+  final ZTokens _t;
+
+  Color get tileBg => _t.bgPage;
+  Color get tileBorderColor => _t.border;
+  Color get uploadIconColor => _t.textTertiary;
+  Color get uploadTextColor => _t.textSecondary;
+  Color get deleteBg => ZTokens.pureDark.withValues(alpha: 0.65);
+  Color get deleteIconColor => ZTokens.pureLight;
+  Color get statusScrim => ZTokens.scrim;
+  Color get statusTextColor => ZTokens.pureLight;
+  Color get errorBg => _t.dangerSoft;
+  Color get errorColor => _t.danger;
+  Color get progressColor => _t.primary;
+
+  double get tileRadius => ZRadius.md;
+  double get gridGap => ZSpacing.s2;
+  double get minTouchTarget => 44;
 }

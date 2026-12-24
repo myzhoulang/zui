@@ -112,17 +112,19 @@ class _FilterChipDemoPageState extends State<FilterChipDemoPage> {
             description: isZh
                 ? '互斥切换车型筛选条件，始终保留一个激活选项'
                 : 'Mutually exclusive selection for vehicle categories',
-            child: Wrap(
-              spacing: ZSpacing.s2,
-              runSpacing: ZSpacing.s2,
-              children: [
+            child: ZFilterChipGroup<String>(
+              multiSelect: false,
+              allowDeselect: false,
+              values: {_selectedSingle},
+              options: [
                 for (final option in _singleOptions)
-                  ZFilterChip(
-                    label: option,
-                    selected: _selectedSingle == option,
-                    onTap: () => setState(() => _selectedSingle = option),
-                  ),
+                  ZFilterChipOption(value: option, label: option),
               ],
+              onChanged: (next) {
+                if (next.isNotEmpty) {
+                  setState(() => _selectedSingle = next.first);
+                }
+              },
             ),
           ),
           DemoSection(
@@ -135,21 +137,17 @@ class _FilterChipDemoPageState extends State<FilterChipDemoPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Wrap(
-                  spacing: ZSpacing.s2,
-                  runSpacing: ZSpacing.s2,
-                  children: [
+                ZFilterChipGroup<String>(
+                  values: _selectedMulti,
+                  options: [
                     for (final option in _multiOptions)
-                      ZFilterChip(
-                        label: option,
-                        selected: _selectedMulti.contains(option),
-                        onTap: () => setState(() {
-                          if (!_selectedMulti.remove(option)) {
-                            _selectedMulti.add(option);
-                          }
-                        }),
-                      ),
+                      ZFilterChipOption(value: option, label: option),
                   ],
+                  onChanged: (next) => setState(() {
+                    _selectedMulti
+                      ..clear()
+                      ..addAll(next);
+                  }),
                 ),
                 const SizedBox(height: ZSpacing.s3),
                 Text(

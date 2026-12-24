@@ -23,6 +23,8 @@ void main() {
       ('SearchBar 搜索栏', '实时输入与聚焦取消'),
       ('CalendarSheet 日历选择器', '单日选择（带低价角标）'),
       ('Picker 选择器', '单列与多列滚轮选择'),
+      ('Stepper 步进器', '基础与小数步进'),
+      ('Uploader 上传', '纯 UI 状态机与回调槽位'),
       ('Passcode & Keyboard 密码与安全键盘', '支付密码（自绘安全键盘）'),
       ('Switch 开关', '搭配表单行使用'),
       ('Checkbox 复选框', '基础与半选/禁用态'),

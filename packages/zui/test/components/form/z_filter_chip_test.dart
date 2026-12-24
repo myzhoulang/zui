@@ -209,5 +209,63 @@ void main() {
         handle.dispose();
       },
     );
+
+    testWidgets(
+      'ZFilterChipGroup supports single/multi select, max, onExceedMax, disabled and ZForm',
+      (tester) async {
+        var selected = <String>{'a'};
+        var exceedCount = 0;
+        final formController = ZFormController();
+
+        await tester.pumpWidget(
+          _wrap(
+            StatefulBuilder(
+              builder: (context, setState) => ZForm(
+                controller: formController,
+                child: ZFilterChipGroup<String>(
+                  name: 'filters',
+                  values: selected,
+                  max: 2,
+                  onExceedMax: () => exceedCount++,
+                  validator: (v) =>
+                      (v == null || v.isEmpty) ? '至少选一项' : null,
+                  options: const [
+                    ZFilterChipOption(value: 'a', label: '选项A'),
+                    ZFilterChipOption(value: 'b', label: '选项B'),
+                    ZFilterChipOption(value: 'c', label: '选项C'),
+                    ZFilterChipOption(
+                      value: 'd',
+                      label: '禁用项',
+                      disabled: true,
+                    ),
+                  ],
+                  onChanged: (next) => setState(() => selected = next),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('选项B'));
+        await tester.pump();
+        expect(selected, {'a', 'b'});
+
+        await tester.tap(find.text('选项C'));
+        await tester.pump();
+        expect(selected, {'a', 'b'});
+        expect(exceedCount, 1);
+
+        await tester.tap(find.text('禁用项'));
+        await tester.pump();
+        expect(selected, {'a', 'b'});
+
+        await tester.tap(find.text('选项A'));
+        await tester.pump();
+        await tester.tap(find.text('选项B'));
+        await tester.pump();
+        expect(selected, isEmpty);
+        expect(formController.validate(scrollToFirstError: false), isFalse);
+      },
+    );
   });
 }

@@ -191,6 +191,9 @@ void main() {
           expect(t.switchControl.minTouchTarget, greaterThanOrEqualTo(44));
           expect(t.checkbox.checkedIconColor, t.onPrimary);
           expect(t.checkbox.minTouchTarget, greaterThanOrEqualTo(44));
+          expect(t.stepper.minTouchTarget, greaterThanOrEqualTo(44));
+          expect(t.uploader.minTouchTarget, greaterThanOrEqualTo(44));
+          expect(t.filterChip.disabledBg, t.disabledBg);
           expect(t.radio.selectedDot, t.primary);
           expect(t.radio.minTouchTarget, greaterThanOrEqualTo(44));
           expect(t.loadMore.minHeight, greaterThanOrEqualTo(44));

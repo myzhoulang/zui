@@ -22,11 +22,13 @@ import '../pages/radio_demo_page.dart';
 import '../pages/search_bar_demo_page.dart';
 import '../pages/skeleton_demo_page.dart';
 import '../pages/step_timeline_demo_page.dart';
+import '../pages/stepper_demo_page.dart';
 import '../pages/switch_demo_page.dart';
 import '../pages/tabs_demo_page.dart';
 import '../pages/tag_demo_page.dart';
 import '../pages/toast_demo_page.dart';
 import '../pages/travel_booking_flow_page.dart';
+import '../pages/uploader_demo_page.dart';
 
 /// 外部宿主 App 自定义的主题色预设（组件库内部不绑定具体品牌）。
 const kExampleThemes = <(String, Color)>[
@@ -49,6 +51,8 @@ abstract final class AppRoutes {
   static const String calendarSheet = '/components/calendar-sheet';
   static const String passcodeKeyboard = '/components/passcode-keyboard';
   static const String picker = '/components/picker';
+  static const String stepper = '/components/stepper';
+  static const String uploader = '/components/uploader';
   static const String switchControl = '/components/switch';
   static const String checkbox = '/components/checkbox';
   static const String radio = '/components/radio';
@@ -117,6 +121,16 @@ abstract final class AppRoutes {
           route: picker,
           labelZh: 'Picker 选择器',
           labelEn: 'Picker',
+        ),
+        DemoEntry(
+          route: stepper,
+          labelZh: 'Stepper 步进器',
+          labelEn: 'Stepper',
+        ),
+        DemoEntry(
+          route: uploader,
+          labelZh: 'Uploader 上传',
+          labelEn: 'Uploader',
         ),
         DemoEntry(
           route: passcodeKeyboard,
@@ -252,6 +266,8 @@ abstract final class AppRoutes {
       calendarSheet => (_) =>
           CalendarSheetDemoPage(themeController: themeController),
       picker => (_) => PickerDemoPage(themeController: themeController),
+      stepper => (_) => StepperDemoPage(themeController: themeController),
+      uploader => (_) => UploaderDemoPage(themeController: themeController),
       passcodeKeyboard => (_) =>
           PasscodeKeyboardDemoPage(themeController: themeController),
       switchControl => (_) => SwitchDemoPage(themeController: themeController),

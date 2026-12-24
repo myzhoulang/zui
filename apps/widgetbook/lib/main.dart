@@ -400,6 +400,24 @@ class ZuiWidgetbookApp extends StatelessWidget {
               ],
             ),
             WidgetbookComponent(
+              name: 'ZStepper',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Square & Round',
+                  builder: (context) => const _ZStepperPreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZUploader',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'States & Callbacks',
+                  builder: (context) => const _ZUploaderPreview(),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
               name: 'ZBottomSheet',
               useCases: [
                 WidgetbookUseCase(
@@ -1534,6 +1552,91 @@ class _PageSkeletonPreview extends StatelessWidget {
         onPriceTap: () => showZToast(context, '查看价格明细'),
         primaryLabel: '提交申请',
         onPrimaryPressed: () => showZToast(context, '提交成功'),
+      ),
+    );
+  }
+}
+
+class _ZStepperPreview extends StatefulWidget {
+  const _ZStepperPreview();
+
+  @override
+  State<_ZStepperPreview> createState() => _ZStepperPreviewState();
+}
+
+class _ZStepperPreviewState extends State<_ZStepperPreview> {
+  double _a = 2;
+  double _b = 1;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ZStepper(
+            value: _a,
+            min: 0,
+            max: 10,
+            onChanged: (v) => setState(() => _a = v),
+          ),
+          const SizedBox(height: ZSpacing.s4),
+          ZStepper(
+            value: _b,
+            min: 0,
+            max: 5,
+            theme: ZStepperTheme.round,
+            disableInput: true,
+            onChanged: (v) => setState(() => _b = v),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ZUploaderPreview extends StatefulWidget {
+  const _ZUploaderPreview();
+
+  @override
+  State<_ZUploaderPreview> createState() => _ZUploaderPreviewState();
+}
+
+class _ZUploaderPreviewState extends State<_ZUploaderPreview> {
+  final List<ZUploadFile> _files = [
+    const ZUploadFile(id: '1', name: 'receipt.pdf', status: ZUploadStatus.done),
+    const ZUploadFile(
+      id: '2',
+      name: 'bill.jpg',
+      status: ZUploadStatus.uploading,
+      progress: 0.6,
+    ),
+    const ZUploadFile(
+      id: '3',
+      name: 'error.png',
+      status: ZUploadStatus.failed,
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(ZSpacing.s4),
+      child: ZUploader(
+        files: _files,
+        maxCount: 6,
+        onPick: () => setState(() {
+          _files.add(
+            ZUploadFile(
+              id: '${_files.length + 1}',
+              name: 'new_${_files.length + 1}.jpg',
+            ),
+          );
+        }),
+        onDelete: (_, i) => setState(() => _files.removeAt(i)),
+        onRetry: (f, i) => setState(
+          () => _files[i] = f.copyWith(status: ZUploadStatus.done),
+        ),
       ),
     );
   }

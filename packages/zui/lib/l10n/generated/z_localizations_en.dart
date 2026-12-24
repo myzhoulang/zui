@@ -189,6 +189,15 @@ class ZLocalizationsEn extends ZLocalizations {
   String get searchPlaceholder => 'Search...';
 
   @override
+  String get stepperDecrease => 'Decrease';
+
+  @override
+  String get stepperIncrease => 'Increase';
+
+  @override
+  String get stepperSemanticLabel => 'Stepper';
+
+  @override
   String get tagCorp => 'Business';
 
   @override
@@ -202,4 +211,22 @@ class ZLocalizationsEn extends ZLocalizations {
 
   @override
   String get themeSection => 'Theme';
+
+  @override
+  String get uploaderAdd => 'Upload';
+
+  @override
+  String get uploaderDelete => 'Remove';
+
+  @override
+  String get uploaderFailed => 'Upload failed';
+
+  @override
+  String get uploaderRetry => 'Tap to retry';
+
+  @override
+  String get uploaderSemanticLabel => 'File uploader';
+
+  @override
+  String get uploaderUploading => 'Uploading';
 }

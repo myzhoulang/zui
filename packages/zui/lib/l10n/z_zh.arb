@@ -60,9 +60,18 @@
   "pickerSemanticLabel": "滚轮选择器",
   "pickerYearUnit": "年",
   "searchPlaceholder": "请输入搜索关键词",
+  "stepperDecrease": "减少",
+  "stepperIncrease": "增加",
+  "stepperSemanticLabel": "步进器",
   "tagCorp": "因公",
   "tagDanger": "不合规",
   "tagSuccess": "已通过",
   "tagWarning": "待审批",
-  "themeSection": "主题切换"
+  "themeSection": "主题切换",
+  "uploaderAdd": "上传",
+  "uploaderDelete": "删除附件",
+  "uploaderFailed": "上传失败",
+  "uploaderRetry": "点击重试",
+  "uploaderSemanticLabel": "文件上传",
+  "uploaderUploading": "上传中"
 }

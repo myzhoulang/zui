@@ -204,6 +204,8 @@ class _CheckboxDemoPageState extends State<CheckboxDemoPage> {
                 children: [
                   ZCheckboxGroup<String>(
                     values: _dirTags,
+                    max: 2,
+                    onExceedMax: () => showZToast(context, '最多只能选择 2 项'),
                     direction: Axis.horizontal,
                     spacing: ZSpacing.s4,
                     options: const [

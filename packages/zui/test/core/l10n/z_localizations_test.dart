@@ -29,6 +29,8 @@ void main() {
       expect(l10n.pickerMinuteUnit, '分');
       expect(l10n.keyboardSecurityTitle, '安全数字键盘');
       expect(l10n.passcodeSemanticLabel, '密码或验证码输入框');
+      expect(l10n.stepperSemanticLabel, '步进器');
+      expect(l10n.uploaderAdd, '上传');
     });
 
     testWidgets('loads English strings for en_US', (tester) async {
@@ -56,6 +58,8 @@ void main() {
       expect(l10n.pickerMinuteUnit, '');
       expect(l10n.keyboardSecurityTitle, 'Secure Numeric Keyboard');
       expect(l10n.passcodeSemanticLabel, 'Passcode input');
+      expect(l10n.stepperSemanticLabel, 'Stepper');
+      expect(l10n.uploaderAdd, 'Upload');
     });
 
     testWidgets('context.zL10n falls back to Chinese when no delegate mounted',

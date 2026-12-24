@@ -189,6 +189,15 @@ class ZLocalizationsZh extends ZLocalizations {
   String get searchPlaceholder => '请输入搜索关键词';
 
   @override
+  String get stepperDecrease => '减少';
+
+  @override
+  String get stepperIncrease => '增加';
+
+  @override
+  String get stepperSemanticLabel => '步进器';
+
+  @override
   String get tagCorp => '因公';
 
   @override
@@ -202,4 +211,22 @@ class ZLocalizationsZh extends ZLocalizations {
 
   @override
   String get themeSection => '主题切换';
+
+  @override
+  String get uploaderAdd => '上传';
+
+  @override
+  String get uploaderDelete => '删除附件';
+
+  @override
+  String get uploaderFailed => '上传失败';
+
+  @override
+  String get uploaderRetry => '点击重试';
+
+  @override
+  String get uploaderSemanticLabel => '文件上传';
+
+  @override
+  String get uploaderUploading => '上传中';
 }

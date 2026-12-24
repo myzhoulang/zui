@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/theme.dart';
 import '../../internal/z_focus_traversal.dart';
 import '../../internal/z_pressable.dart';
+import 'z_form.dart';
 
 /// 复选框形状。
 enum ZCheckboxShape { rounded, circle }
@@ -148,7 +149,7 @@ class ZCheckboxOption<T> {
   final bool disabled;
 }
 
-/// 复选框组：支持竖向列表或横向换行排列。
+/// 复选框组：支持竖向列表或横向换行排列、最大可选数量 [max] 限制及 [ZForm] 集成。
 class ZCheckboxGroup<T> extends StatelessWidget {
   const ZCheckboxGroup({
     super.key,
@@ -159,6 +160,12 @@ class ZCheckboxGroup<T> extends StatelessWidget {
     this.disabled = false,
     this.shape = ZCheckboxShape.rounded,
     this.spacing = ZSpacing.s2,
+    this.max,
+    this.onExceedMax,
+    this.name,
+    this.validator,
+    this.onSaved,
+    this.autovalidateMode,
   });
 
   final List<ZCheckboxOption<T>> options;
@@ -168,29 +175,56 @@ class ZCheckboxGroup<T> extends StatelessWidget {
   final bool disabled;
   final ZCheckboxShape shape;
   final double spacing;
+  final int? max;
+  final VoidCallback? onExceedMax;
 
-  void _toggle(T value, bool next) {
+  /// [ZForm] 集成字段。
+  final String? name;
+  final FormFieldValidator<Set<T>>? validator;
+  final FormFieldSetter<Set<T>>? onSaved;
+  final AutovalidateMode? autovalidateMode;
+
+  void _toggle(T value, bool next, ZFormFieldState<Set<T>>? field) {
     if (onChanged == null) return;
     final updated = Set<T>.from(values);
     if (next) {
+      if (max != null && updated.length >= max! && !updated.contains(value)) {
+        onExceedMax?.call();
+        return;
+      }
       updated.add(value);
     } else {
       updated.remove(value);
     }
     onChanged!(updated);
+    field?.didChange(updated);
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildContent(
+    BuildContext context,
+    ZFormFieldState<Set<T>>? field,
+  ) {
+    final effectiveDisabled =
+        disabled || (field?.isDisabled ?? false) || (field?.isReadOnly ?? false);
+    final atMax = max != null && values.length >= max!;
+
     final items = [
       for (final opt in options)
-        ZCheckbox(
-          value: values.contains(opt.value),
-          label: opt.label,
-          description: opt.description,
-          disabled: disabled || opt.disabled,
-          shape: shape,
-          onChanged: onChanged == null ? null : (v) => _toggle(opt.value, v),
+        Builder(
+          builder: (_) {
+            final isSelected = values.contains(opt.value);
+            final blockedByMax = atMax && !isSelected && onExceedMax == null;
+            return ZCheckbox(
+              value: isSelected,
+              label: opt.label,
+              description: opt.description,
+              disabled: effectiveDisabled || opt.disabled || blockedByMax,
+              shape: shape,
+              onChanged: onChanged == null
+                  ? null
+                  : (v) => _toggle(opt.value, v, field),
+            );
+          },
         ),
     ];
 
@@ -211,10 +245,48 @@ class ZCheckboxGroup<T> extends StatelessWidget {
             ],
           );
 
-    return ZCompositeFocusGroup(
+    final group = ZCompositeFocusGroup(
       axis: direction,
       allowCrossAxisArrows: true,
       child: body,
+    );
+
+    if (field == null || !field.hasError || field.errorText == null) {
+      return group;
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        group,
+        const SizedBox(height: ZSpacing.s1),
+        Text(
+          field.errorText!,
+          textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
+          style: ZTextStyles.caption.copyWith(color: context.zTokens.danger),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final attachForm = name != null || validator != null || onSaved != null;
+    if (!attachForm) {
+      return _buildContent(context, null);
+    }
+
+    return ZFormField<Set<T>>(
+      name: name,
+      initialValue: Set<T>.from(values),
+      controlledValue: values,
+      syncControlledValue: true,
+      validator: validator,
+      onSaved: onSaved,
+      autovalidateMode: autovalidateMode,
+      enabled: !disabled,
+      builder: (field) => _buildContent(context, field),
     );
   }
 }
