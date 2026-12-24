@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/l10n/z_locale_controller.dart';
 import '../../core/theme/theme.dart';
-import 'z_pressable.dart';
+import '../../internal/z_pressable.dart';
 
 /// 搜索框圆角形态。
 enum ZSearchBarShape { pill, rounded }

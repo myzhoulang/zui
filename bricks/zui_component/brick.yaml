@@ -5,5 +5,16 @@ version: 0.1.0+1
 vars:
   name:
     type: string
-    description: Component name without zui prefix (e.g. badge, dialog)
-    prompt: What is the component name (without zui prefix)?
+    description: Component name without z prefix (e.g. badge, dialog)
+    prompt: What is the component name (without z prefix)?
+  category:
+    type: enum
+    description: Functional component category folder
+    prompt: Which component category?
+    default: basic
+    values:
+      - basic
+      - form
+      - navigation
+      - display
+      - feedback

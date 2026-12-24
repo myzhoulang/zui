@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/theme.dart';
-import 'z_pressable.dart';
+import '../../internal/z_pressable.dart';
 
 /// 列表项密度尺寸（1A 轻盈密度）。
 enum ZListTileSize { md, lg }

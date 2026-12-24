@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/theme.dart';
+import '../core/theme/theme.dart';
 
 /// 2B 三端统一自定义按压反馈组件（内部复用，不直接对外导出）。
 /// 规避 Android 水波纹 / iOS 高亮 / HarmonyOS 系统按压态差异，

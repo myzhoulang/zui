@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../l10n/generated/z_localizations.dart';
 import '../../core/l10n/z_locale_controller.dart';
 import '../../core/theme/theme.dart';
-import 'z_pressable.dart';
+import '../../internal/z_pressable.dart';
 
 /// 底部弹窗操作项定义（用于 [ZBottomSheet.showActions]）。
 class ZBottomSheetAction<T> {

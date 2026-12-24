@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/theme.dart';
 
-/// Zui{{name.pascalCase()}} component
-class Zui{{name.pascalCase()}} extends StatelessWidget {
-  const Zui{{name.pascalCase()}}({
+/// Z{{name.pascalCase()}} component
+class Z{{name.pascalCase()}} extends StatelessWidget {
+  const Z{{name.pascalCase()}}({
     this.child,
     super.key,
   });

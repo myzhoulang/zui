@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/l10n/z_locale_controller.dart';
 import '../../core/theme/theme.dart';
-import 'z_pressable.dart';
+import '../../internal/z_pressable.dart';
 
 /// 顶部导航栏背景变体。
 enum ZAppBarVariant { surface, primary, gradient, transparent }

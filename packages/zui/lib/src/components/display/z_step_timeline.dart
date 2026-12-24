@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/theme.dart';
-import 'z_pressable.dart';
+import '../../internal/z_pressable.dart';
 
 /// 步骤时间轴排列方向。
 enum ZStepTimelineDirection { vertical, horizontal }

@@ -22,15 +22,17 @@ check_absent() {
 }
 
 check_absent \
-  "No hardcoded Color(0x...) in shared widgets or component tokens" \
+  "No hardcoded Color(0x...) in components, internal helpers, or component tokens" \
   'Color\(0x' \
-  packages/zui/lib/src/shared/widgets \
+  packages/zui/lib/src/components \
+  packages/zui/lib/src/internal \
   packages/zui/lib/src/core/theme/z_component_tokens.dart
 
 check_absent \
-  "No raw TextStyle(...) in shared widgets" \
+  "No raw TextStyle(...) in components or internal helpers" \
   'TextStyle\(' \
-  packages/zui/lib/src/shared/widgets
+  packages/zui/lib/src/components \
+  packages/zui/lib/src/internal
 
 check_absent \
   "No brand names in packages/zui" \

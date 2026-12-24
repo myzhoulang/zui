@@ -21,8 +21,13 @@ zui/
 │       │       ├── core/
 │       │       │   ├── l10n/     # ZLocaleController 与 BuildContext.zL10n
 │       │       │   └── theme/    # 动态主色派生主题与 ZThemeController
-│       │       ├── shared/
-│       │       │   └── widgets/  # 基础 UI 组件（ZBaseButton、ZFilterChip、ZTabs、ZToast 等）
+│       │       ├── internal/       # 仅库内复用的底层零件（ZPressable）
+│       │       ├── components/     # 按功能分类的 16 个通用组件
+│       │       │   ├── basic/      # ZBaseButton、ZTag
+│       │       │   ├── form/       # ZCalendarSheet、ZFilterChip、ZFormRow、ZSearchBar
+│       │       │   ├── navigation/ # ZAppBar、ZBottomBar、ZTabs
+│       │       │   ├── display/    # ZListTile、ZStepTimeline
+│       │       │   └── feedback/   # ZBottomSheet、ZEmptyState、ZNoticeBanner、ZSkeleton、ZToast
 │       │       └── features/
 │       │           └── ride/     # 业务特性组件（DriverStatusCard、CenterPickupPin、RideOrderStage）
 │       └── test/                 # 与 lib/src/ 镜像对应的单元测试与 Widget 测试
