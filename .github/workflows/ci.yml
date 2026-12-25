@@ -27,13 +27,17 @@ jobs:
           ./scripts/check_zui_guards.sh
 
       - name: Check formatting
-        run: dart format --output=none --set-exit-if-changed packages/zui apps/example_app apps/widgetbook
+        run: dart format --output=none --set-exit-if-changed packages/zui packages/zui_showcase apps/example_app apps/widgetbook
 
       - name: Run static analysis
-        run: dart analyze --fatal-infos packages/zui apps/example_app apps/widgetbook
+        run: dart analyze --fatal-infos packages/zui packages/zui_showcase apps/example_app apps/widgetbook
 
       - name: Test zui package
         working-directory: packages/zui
+        run: flutter test
+
+      - name: Test zui_showcase package
+        working-directory: packages/zui_showcase
         run: flutter test
 
       - name: Test example_app

@@ -1,0 +1,360 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zui/zui.dart';
+import 'package:zui_showcase/zui_showcase.dart';
+
+Widget _wrapApp({
+  required Widget child,
+  Locale locale = ZLocaleController.zhCN,
+  bool scrollable = true,
+}) {
+  return MaterialApp(
+    locale: locale,
+    supportedLocales: ZLocaleController.supported,
+    localizationsDelegates: ZLocalizations.localizationsDelegates,
+    theme: ZTokens.fromPrimary(const Color(0xFF1EAD6F)).toMaterialTheme(),
+    home: Scaffold(
+      body: scrollable
+          ? SingleChildScrollView(
+              padding: const EdgeInsets.all(ZSpacing.s4),
+              child: child,
+            )
+          : child,
+    ),
+  );
+}
+
+void main() {
+  group('ZShowcaseCatalog', () {
+    test('replaces internal jargon and assigns travelBookingFlow once', () {
+      final allEntries = ZShowcaseCatalog.componentGroups
+          .expand((group) => group.entries)
+          .toList();
+
+      expect(
+        allEntries.any((e) => e.labelEn.contains('1A + 2B')),
+        isFalse,
+      );
+      expect(
+        allEntries.any((e) => e.labelEn == 'Travel Page Skeleton'),
+        isTrue,
+      );
+      expect(
+        allEntries
+            .where((e) => e.route == ZShowcaseCatalog.travelBookingFlow)
+            .length,
+        1,
+      );
+    });
+  });
+
+  group('ZButtonShowcase', () {
+    testWidgets('provides visible tap feedback and timed async loading',
+        (tester) async {
+      await tester.pumpWidget(
+        _wrapApp(
+          child: const ZButtonShowcase(
+            asyncDuration: Duration(milliseconds: 200),
+            showToastOnTap: false,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(
+        find.text('点击任意按钮以查看交互反馈'),
+        findsOneWidget,
+      );
+
+      for (final label in <String>[
+        '朴素主色',
+        '浅底主色',
+        '主题渐变',
+        '方形按钮',
+        '下一步',
+        '大号按钮（通栏）',
+        '默认幽灵',
+        '上一页',
+      ]) {
+        await tester.scrollUntilVisible(
+          find.text(label),
+          120,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(find.text(label));
+        await tester.pump();
+        expect(find.textContaining(label), findsWidgets);
+      }
+
+      // Trigger delayed loading button and verify it completes cleanly.
+      await tester.scrollUntilVisible(
+        find.text('点击延迟加载'),
+        -120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('点击延迟加载'));
+      await tester.pump();
+      expect(find.text('提交中...'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.text('点击延迟加载'), findsOneWidget);
+    });
+
+    testWidgets('renders localized English labels', (tester) async {
+      await tester.pumpWidget(
+        _wrapApp(
+          locale: ZLocaleController.enUS,
+          child: const ZButtonShowcase(showToastOnTap: false),
+        ),
+      );
+      await tester.pump();
+
+      expect(
+        find.text('Tap any button to see interactive feedback'),
+        findsOneWidget,
+      );
+      expect(find.text('Types'), findsOneWidget);
+      expect(find.text('Outlined Primary'), findsOneWidget);
+
+      await tester.tap(find.text('Outlined Primary'));
+      await tester.pump();
+      expect(find.text('Last tapped: Outlined Primary (1)'), findsOneWidget);
+    });
+  });
+
+  group('ZLoadMoreShowcase', () {
+    testWidgets('hides raw enum names and completes timed loading transitions',
+        (tester) async {
+      await tester.pumpWidget(
+        _wrapApp(
+          child: const ZLoadMoreShowcase(
+            loadDuration: Duration(milliseconds: 200),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Raw Dart enum names must never appear in the UI.
+      for (final rawName in <String>['idle', 'loading', 'noMore', 'error']) {
+        expect(find.text(rawName), findsNothing);
+      }
+      expect(find.text('待加载'), findsOneWidget);
+      expect(find.text('加载中'), findsOneWidget);
+      expect(find.text('没有更多'), findsOneWidget);
+      expect(find.text('加载失败'), findsOneWidget);
+
+      // Tap interactive ZLoadMore in idle state -> loading -> noMore.
+      await tester.tap(find.byKey(ZLoadMoreShowcase.interactiveLoadMoreKey));
+      await tester.pump();
+      expect(
+        tester
+            .widget<ZLoadMore>(
+              find.byKey(ZLoadMoreShowcase.interactiveLoadMoreKey),
+            )
+            .status,
+        ZLoadMoreStatus.loading,
+      );
+
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(
+        tester
+            .widget<ZLoadMore>(
+              find.byKey(ZLoadMoreShowcase.interactiveLoadMoreKey),
+            )
+            .status,
+        ZLoadMoreStatus.noMore,
+      );
+
+      // Switch to error via localized chip and retry -> loading -> idle.
+      await tester.tap(find.text('加载失败'));
+      await tester.pump();
+      await tester.tap(find.byKey(ZLoadMoreShowcase.interactiveLoadMoreKey));
+      await tester.pump();
+      expect(
+        tester
+            .widget<ZLoadMore>(
+              find.byKey(ZLoadMoreShowcase.interactiveLoadMoreKey),
+            )
+            .status,
+        ZLoadMoreStatus.loading,
+      );
+
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(
+        tester
+            .widget<ZLoadMore>(
+              find.byKey(ZLoadMoreShowcase.interactiveLoadMoreKey),
+            )
+            .status,
+        ZLoadMoreStatus.idle,
+      );
+    });
+
+    testWidgets('renders localized English labels without raw enum names',
+        (tester) async {
+      await tester.pumpWidget(
+        _wrapApp(
+          locale: ZLocaleController.enUS,
+          child: const ZLoadMoreShowcase(
+            loadDuration: Duration(milliseconds: 100),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      for (final rawName in <String>['idle', 'loading', 'noMore', 'error']) {
+        expect(find.text(rawName), findsNothing);
+      }
+      expect(find.text('Ready to Load'), findsOneWidget);
+      expect(find.text('Loading'), findsOneWidget);
+      expect(find.text('All Loaded'), findsOneWidget);
+      expect(find.text('Load Failed'), findsOneWidget);
+      expect(find.text('Interactive Preview'), findsOneWidget);
+    });
+  });
+
+  group('Form control showcases', () {
+    testWidgets('ZSwitchShowcase toggles state in Chinese and English',
+        (tester) async {
+      await tester.pumpWidget(
+        _wrapApp(
+          child: const ZSwitchShowcase(
+            asyncDuration: Duration(milliseconds: 100),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('当前状态：A=开 / B=关'), findsOneWidget);
+      await tester.tap(find.text('全部取反'));
+      await tester.pumpAndSettle();
+      expect(find.text('当前状态：A=关 / B=开'), findsOneWidget);
+
+      await tester.pumpWidget(
+        _wrapApp(
+          locale: ZLocaleController.enUS,
+          child: const ZSwitchShowcase(
+            asyncDuration: Duration(milliseconds: 100),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('State: A=Off / B=On'), findsOneWidget);
+      expect(find.text('Toggle All'), findsOneWidget);
+    });
+
+    testWidgets('ZCheckboxShowcase toggles check-all and localizes labels',
+        (tester) async {
+      await tester.pumpWidget(
+        _wrapApp(child: const ZCheckboxShowcase()),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('2/4'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('全选常用出差城市'),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('全选常用出差城市'));
+      await tester.pumpAndSettle();
+      expect(find.text('4/4'), findsOneWidget);
+
+      await tester.tap(find.text('全选常用出差城市'));
+      await tester.pumpAndSettle();
+      expect(find.text('0/4'), findsOneWidget);
+
+      await tester.pumpWidget(
+        _wrapApp(
+          locale: ZLocaleController.enUS,
+          child: const ZCheckboxShowcase(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Select All Travel Cities'), findsOneWidget);
+      expect(find.text('Hangzhou'), findsOneWidget);
+    });
+
+    testWidgets('ZRadioShowcase updates selection and localizes labels',
+        (tester) async {
+      await tester.pumpWidget(
+        _wrapApp(child: const ZRadioShowcase()),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('当前已选席别：二等座'), findsOneWidget);
+      await tester.tap(find.text('一等座'));
+      await tester.pumpAndSettle();
+      expect(find.text('当前已选席别：一等座'), findsOneWidget);
+
+      await tester.pumpWidget(
+        _wrapApp(
+          locale: ZLocaleController.enUS,
+          child: const ZRadioShowcase(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Selected seat: First Class'), findsOneWidget);
+      expect(find.text('Second Class'), findsOneWidget);
+    });
+  });
+
+  group('ZRideFlowShowcase', () {
+    testWidgets(
+        'hides DriverStatusCard during pre-assignment stages and shows it once assigned',
+        (tester) async {
+      await tester.pumpWidget(
+        _wrapApp(
+          scrollable: false,
+          child: const ZRideFlowShowcase(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Default stage is pickingOrigin: DriverStatusCard must be hidden.
+      expect(find.byType(DriverStatusCard), findsNothing);
+      expect(find.byKey(ZRideFlowShowcase.stageSummaryKey), findsOneWidget);
+
+      // Still hidden for searchingAddress, selectingVehicle, dispatching.
+      for (final preAssignedLabel in <String>['搜索地址', '选车型估价', '派单中']) {
+        await tester.tap(find.text(preAssignedLabel));
+        await tester.pumpAndSettle();
+        expect(find.byType(DriverStatusCard), findsNothing);
+      }
+
+      // Shown for driver-assigned stages.
+      for (final assignedLabel in <String>[
+        '司机接驾',
+        '已到达上车点',
+        '行程中',
+        '待支付评价',
+      ]) {
+        await tester.tap(find.text(assignedLabel));
+        await tester.pumpAndSettle();
+        expect(find.byType(DriverStatusCard), findsOneWidget);
+      }
+    });
+
+    testWidgets('renders localized English labels and advances stages',
+        (tester) async {
+      await tester.pumpWidget(
+        _wrapApp(
+          locale: ZLocaleController.enUS,
+          scrollable: false,
+          child: const ZRideFlowShowcase(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('West Lake Square South Gate'), findsOneWidget);
+      expect(find.text('Pick Origin'), findsWidgets);
+      expect(find.byType(DriverStatusCard), findsNothing);
+
+      await tester.tap(find.text('Driver En Route'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DriverStatusCard), findsOneWidget);
+      expect(find.textContaining('Driver Chen'), findsOneWidget);
+      expect(find.text('Driver is 1.1 km away · ETA 3 min'), findsOneWidget);
+    });
+  });
+}

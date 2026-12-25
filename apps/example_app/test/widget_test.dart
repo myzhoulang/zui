@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zui/zui.dart';
 import 'package:zui_example_app/main.dart';
+import 'package:zui_showcase/zui_showcase.dart';
 
 void main() {
   testWidgets('Catalog navigates to each component demo route and back',
@@ -90,6 +91,23 @@ void main() {
     await tester.tap(find.text('业务组件'));
     await tester.pumpAndSettle();
     expect(find.text('CenterPickupPin'), findsOneWidget);
+    // DriverStatusCard is hidden during pickingOrigin and appears once assigned.
+    expect(find.byType(DriverStatusCard), findsNothing);
+    expect(find.text('浙A·D88296'), findsNothing);
+    expect(find.text('商旅预订与审批全链路'), findsNothing);
+
+    await tester.scrollUntilVisible(
+      find.text('司机接驾'),
+      120,
+      scrollable: find.descendant(
+        of: find.byType(ZRideFlowShowcase),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('司机接驾'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DriverStatusCard), findsOneWidget);
     expect(find.text('浙A·D88296'), findsOneWidget);
 
     await tester.tap(find.text('基础组件'));
@@ -121,10 +139,15 @@ void main() {
     await tester.pumpWidget(const ZuiExampleApp());
     await tester.pumpAndSettle();
 
-    // Open via the top entry card on Business tab (always above the fold).
-    await tester.tap(find.text('业务组件'));
+    // Open via the single composite showcase entry on the catalog.
+    await tester.scrollUntilVisible(
+      find.text('商旅预订审批全链路'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('商旅预订审批全链路'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('商旅预订与审批全链路'));
+    await tester.tap(find.text('商旅预订审批全链路'));
     await tester.pumpAndSettle();
     expect(find.text('商旅车次预订'), findsOneWidget);
 

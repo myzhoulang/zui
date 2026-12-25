@@ -1,0 +1,5 @@
+language: "zh-CN" # 顺便把回复语言设成简体中文
+reviews:
+  auto_review:
+    enabled: true
+    ignore_usernames: [] # 清空忽略列表，或确保没有屏蔽你的自动化账号
