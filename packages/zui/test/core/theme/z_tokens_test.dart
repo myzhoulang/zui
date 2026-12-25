@@ -462,5 +462,403 @@ void main() {
       );
       expect(fromBareTheme, ZTokens.fallback);
     });
+
+    test('caches derived getters and all component token wrappers per instance',
+        () {
+      final tokens = ZTokens.fromPrimary(const Color(0xFF1677FF));
+      final other = ZTokens.fromPrimary(const Color(0xFF1677FF));
+
+      // Derived getters on ZTokens return identical cached objects.
+      expect(identical(tokens.primaryBadgeSoft, tokens.primaryBadgeSoft), true);
+      expect(identical(tokens.warningSoft, tokens.warningSoft), true);
+      expect(identical(tokens.successSoft, tokens.successSoft), true);
+      expect(identical(tokens.disabledBg, tokens.disabledBg), true);
+      expect(identical(tokens.headerGradient, tokens.headerGradient), true);
+
+      // All 42 component token wrappers return identical cached instances.
+      expect(identical(tokens.button, tokens.button), true);
+      expect(identical(tokens.filterChip, tokens.filterChip), true);
+      expect(identical(tokens.stepper, tokens.stepper), true);
+      expect(identical(tokens.uploader, tokens.uploader), true);
+      expect(identical(tokens.cascader, tokens.cascader), true);
+      expect(identical(tokens.slider, tokens.slider), true);
+      expect(identical(tokens.rate, tokens.rate), true);
+      expect(identical(tokens.badge, tokens.badge), true);
+      expect(identical(tokens.tabBar, tokens.tabBar), true);
+      expect(identical(tokens.dropdownMenu, tokens.dropdownMenu), true);
+      expect(identical(tokens.collapse, tokens.collapse), true);
+      expect(identical(tokens.swipeCell, tokens.swipeCell), true);
+      expect(identical(tokens.pullRefresh, tokens.pullRefresh), true);
+      expect(identical(tokens.cityPicker, tokens.cityPicker), true);
+      expect(identical(tokens.travelSearchCard, tokens.travelSearchCard), true);
+      expect(identical(tokens.journeyCard, tokens.journeyCard), true);
+      expect(identical(tokens.approvalCard, tokens.approvalCard), true);
+      expect(identical(tokens.priceBreakdown, tokens.priceBreakdown), true);
+      expect(identical(tokens.privacyConsent, tokens.privacyConsent), true);
+      expect(identical(tokens.tabs, tokens.tabs), true);
+      expect(identical(tokens.toast, tokens.toast), true);
+      expect(identical(tokens.tag, tokens.tag), true);
+      expect(identical(tokens.form, tokens.form), true);
+      expect(identical(tokens.formRow, tokens.formRow), true);
+      expect(identical(tokens.numberKeyboard, tokens.numberKeyboard), true);
+      expect(identical(tokens.passcodeInput, tokens.passcodeInput), true);
+      expect(identical(tokens.picker, tokens.picker), true);
+      expect(identical(tokens.bottomSheet, tokens.bottomSheet), true);
+      expect(identical(tokens.appBar, tokens.appBar), true);
+      expect(identical(tokens.bottomBar, tokens.bottomBar), true);
+      expect(identical(tokens.searchBar, tokens.searchBar), true);
+      expect(identical(tokens.noticeBanner, tokens.noticeBanner), true);
+      expect(identical(tokens.emptyState, tokens.emptyState), true);
+      expect(identical(tokens.skeletonTokens, tokens.skeletonTokens), true);
+      expect(identical(tokens.listTile, tokens.listTile), true);
+      expect(identical(tokens.stepTimeline, tokens.stepTimeline), true);
+      expect(identical(tokens.calendarSheet, tokens.calendarSheet), true);
+      expect(identical(tokens.dialog, tokens.dialog), true);
+      expect(identical(tokens.switchControl, tokens.switchControl), true);
+      expect(identical(tokens.checkbox, tokens.checkbox), true);
+      expect(identical(tokens.radio, tokens.radio), true);
+      expect(identical(tokens.loadMore, tokens.loadMore), true);
+
+      // Separate ZTokens instances maintain independent caches.
+      expect(identical(tokens.button, other.button), false);
+      expect(identical(tokens.tag, other.tag), false);
+      expect(identical(tokens.noticeBanner, other.noticeBanner), false);
+      expect(identical(tokens.copyWith().button, tokens.button), false);
+      expect(identical(tokens.lerp(other, 0.5).tag, tokens.tag), false);
+    });
+
+    test('const ZTokens instance works with Expando cache', () {
+      const constTokens = ZTokens(
+        primary: Color(0xFF1677FF),
+        primaryHover: Color(0xFF0958D9),
+        primarySoft: Color(0xFFE6F4FF),
+        danger: Color(0xFFEB3B3B),
+        dangerSoft: Color(0xFFFFEDED),
+        warning: Color(0xFFFF8F1F),
+        success: Color(0xFF22C655),
+        price: Color(0xFFFF5533),
+        textPrimary: Color(0xFF1F2329),
+        textSecondary: Color(0xFF646A73),
+        textTertiary: Color(0xFF8F959E),
+        textPlaceholder: Color(0xFFBBBFC4),
+        bgPage: Color(0xFFF5F6F8),
+        surface: Color(0xFFFFFFFF),
+        border: Color(0xFFEAECF0),
+        headerGradientStart: Color(0xFF0958D9),
+        headerGradientMid: Color(0xFF1677FF),
+        headerGradientEnd: Color(0xFF80B3FF),
+      );
+
+      expect(identical(constTokens.button, constTokens.button), true);
+      expect(identical(constTokens.tag, constTokens.tag), true);
+      expect(
+        identical(constTokens.primaryBadgeSoft, constTokens.primaryBadgeSoft),
+        true,
+      );
+      expect(
+        identical(constTokens.headerGradient, constTokens.headerGradient),
+        true,
+      );
+    });
+
+    test(
+        'cached derived colors match exact baseline ARGB values in light and dark themes',
+        () {
+      const primaries = [
+        Color(0xFF1677FF),
+        Color(0xFFFADB14), // high-luminance primary for light-mode darkening
+        Color(0xFF0B1F5E), // low-luminance primary for dark-mode lightening
+      ];
+
+      Color expectedReadableOnSurface(ZTokens t, Color accent) {
+        final isDark = t.brightness == Brightness.dark;
+        final luminance = accent.computeLuminance();
+        if (!isDark && luminance > 0.45) {
+          return Color.lerp(accent, t.textPrimary, 0.55)!;
+        }
+        if (isDark && luminance < 0.12) {
+          return Color.lerp(accent, t.textPrimary, 0.55)!;
+        }
+        return accent;
+      }
+
+      for (final primary in primaries) {
+        for (final brightness in Brightness.values) {
+          final isDark = brightness == Brightness.dark;
+          final t = ZTokens.fromPrimary(primary, brightness: brightness);
+
+          // ZTokens derived getters
+          expect(
+            t.primaryBadgeSoft.toARGB32(),
+            Color.lerp(t.surface, t.primary, 0.28)!.toARGB32(),
+          );
+          expect(
+            t.warningSoft.toARGB32(),
+            Color.lerp(t.surface, t.warning, 0.10)!.toARGB32(),
+          );
+          expect(
+            t.successSoft.toARGB32(),
+            Color.lerp(t.surface, t.success, 0.10)!.toARGB32(),
+          );
+          expect(
+            t.disabledBg.toARGB32(),
+            Color.lerp(t.bgPage, t.textPrimary, 0.04)!.toARGB32(),
+          );
+          expect(
+            t.headerGradient.colors.map((c) => c.toARGB32()).toList(),
+            [
+              t.headerGradientStart.toARGB32(),
+              t.headerGradientMid.toARGB32(),
+              t.headerGradientEnd.toARGB32(),
+            ],
+          );
+
+          // ZButtonTokens cached colors
+          final btn = t.button;
+          Color hoverShade(Color c) =>
+              Color.lerp(c, ZTokens.pureLight, isDark ? 0.12 : 0.14)!;
+          Color pressedShade(Color c) =>
+              Color.lerp(c, ZTokens.pureDark, isDark ? 0.16 : 0.14)!;
+
+          expect(
+            btn.primaryBgHover.toARGB32(),
+            hoverShade(t.primary).toARGB32(),
+          );
+          expect(
+            btn.primaryBgPressed.toARGB32(),
+            (isDark ? pressedShade(t.primary) : t.primaryHover).toARGB32(),
+          );
+          expect(
+            btn.primarySoftHoverBg.toARGB32(),
+            Color.lerp(t.surface, t.primary, 0.16)!.toARGB32(),
+          );
+          expect(
+            btn.primarySoftPressedBg.toARGB32(),
+            Color.lerp(t.surface, t.primary, 0.24)!.toARGB32(),
+          );
+          expect(
+            btn.defaultSolidPressedBg.toARGB32(),
+            Color.lerp(t.textPrimary, t.textSecondary, 0.15)!.toARGB32(),
+          );
+          expect(
+            btn.defaultSolidText.toARGB32(),
+            ZTokens.contrastOn(t.textPrimary).toARGB32(),
+          );
+          expect(
+            btn.defaultFilledPressedBg.toARGB32(),
+            Color.lerp(t.border, t.textPlaceholder, 0.45)!.toARGB32(),
+          );
+          expect(btn.dangerBgHover.toARGB32(), hoverShade(t.danger).toARGB32());
+          expect(
+            btn.dangerBgPressed.toARGB32(),
+            pressedShade(t.danger).toARGB32(),
+          );
+          expect(
+            btn.dangerText.toARGB32(),
+            ZTokens.contrastOn(t.danger).toARGB32(),
+          );
+          expect(
+            btn.dangerSoftHoverBg.toARGB32(),
+            Color.lerp(t.surface, t.danger, 0.16)!.toARGB32(),
+          );
+          expect(
+            btn.dangerSoftPressedBg.toARGB32(),
+            Color.lerp(t.surface, t.danger, 0.24)!.toARGB32(),
+          );
+          expect(
+            btn.warningBgHover.toARGB32(),
+            hoverShade(t.warning).toARGB32(),
+          );
+          expect(
+            btn.warningBgPressed.toARGB32(),
+            pressedShade(t.warning).toARGB32(),
+          );
+          expect(
+            btn.warningText.toARGB32(),
+            ZTokens.contrastOn(t.warning).toARGB32(),
+          );
+          expect(
+            btn.warningSoftBg.toARGB32(),
+            Color.lerp(t.surface, t.warning, 0.10)!.toARGB32(),
+          );
+          expect(
+            btn.warningSoftHoverBg.toARGB32(),
+            Color.lerp(t.surface, t.warning, 0.16)!.toARGB32(),
+          );
+          expect(
+            btn.warningSoftPressedBg.toARGB32(),
+            Color.lerp(t.surface, t.warning, 0.24)!.toARGB32(),
+          );
+          expect(
+            btn.successBgHover.toARGB32(),
+            hoverShade(t.success).toARGB32(),
+          );
+          expect(
+            btn.successBgPressed.toARGB32(),
+            pressedShade(t.success).toARGB32(),
+          );
+          expect(
+            btn.successText.toARGB32(),
+            ZTokens.contrastOn(t.success).toARGB32(),
+          );
+          expect(
+            btn.successSoftBg.toARGB32(),
+            Color.lerp(t.surface, t.success, 0.10)!.toARGB32(),
+          );
+          expect(
+            btn.successSoftHoverBg.toARGB32(),
+            Color.lerp(t.surface, t.success, 0.16)!.toARGB32(),
+          );
+          expect(
+            btn.successSoftPressedBg.toARGB32(),
+            Color.lerp(t.surface, t.success, 0.24)!.toARGB32(),
+          );
+          expect(btn.disabledBg.toARGB32(), t.disabledBg.toARGB32());
+          expect(
+            btn.disabledBorder.toARGB32(),
+            Color.lerp(t.border, t.textPlaceholder, 0.45)!.toARGB32(),
+          );
+          expect(
+            btn.ghostDisabledColor.toARGB32(),
+            ZTokens.pureLight.withValues(alpha: 0.40).toARGB32(),
+          );
+          expect(
+            btn.focusRingColor.toARGB32(),
+            Color.lerp(t.surface, t.primary, 0.35)!.toARGB32(),
+          );
+          expect(
+            btn.primaryGradient.colors.map((c) => c.toARGB32()).toList(),
+            [
+              t.primaryHover.toARGB32(),
+              t.primary.toARGB32(),
+              Color.lerp(t.primary, t.headerGradientEnd, 0.45)!.toARGB32(),
+            ],
+          );
+
+          // ZTagTokens cached colors
+          final tag = t.tag;
+          Color tagSoftBg(Color accent) =>
+              Color.lerp(t.surface, accent, isDark ? 0.22 : 0.10)!;
+
+          expect(
+            tag.defaultSolidText.toARGB32(),
+            ZTokens.contrastOn(t.textPrimary).toARGB32(),
+          );
+          expect(
+            tag.defaultSoftBg.toARGB32(),
+            tagSoftBg(t.textSecondary).toARGB32(),
+          );
+          expect(
+            tag.primarySoftText.toARGB32(),
+            expectedReadableOnSurface(t, t.primary).toARGB32(),
+          );
+          expect(
+            tag.primaryOutlinedBorder.toARGB32(),
+            expectedReadableOnSurface(t, t.primary).toARGB32(),
+          );
+          expect(
+            tag.primaryOutlinedText.toARGB32(),
+            expectedReadableOnSurface(t, t.primary).toARGB32(),
+          );
+          expect(
+            tag.successSolidText.toARGB32(),
+            ZTokens.contrastOn(t.success).toARGB32(),
+          );
+          expect(tag.successSoftBg.toARGB32(), t.successSoft.toARGB32());
+          expect(
+            tag.successSoftText.toARGB32(),
+            expectedReadableOnSurface(t, t.success).toARGB32(),
+          );
+          expect(
+            tag.successOutlinedBorder.toARGB32(),
+            expectedReadableOnSurface(t, t.success).toARGB32(),
+          );
+          expect(
+            tag.successOutlinedText.toARGB32(),
+            expectedReadableOnSurface(t, t.success).toARGB32(),
+          );
+          expect(
+            tag.warningSolidText.toARGB32(),
+            ZTokens.contrastOn(t.warning).toARGB32(),
+          );
+          expect(tag.warningSoftBg.toARGB32(), t.warningSoft.toARGB32());
+          expect(
+            tag.warningSoftText.toARGB32(),
+            expectedReadableOnSurface(t, t.warning).toARGB32(),
+          );
+          expect(
+            tag.warningOutlinedBorder.toARGB32(),
+            expectedReadableOnSurface(t, t.warning).toARGB32(),
+          );
+          expect(
+            tag.warningOutlinedText.toARGB32(),
+            expectedReadableOnSurface(t, t.warning).toARGB32(),
+          );
+          expect(
+            tag.dangerSolidText.toARGB32(),
+            ZTokens.contrastOn(t.danger).toARGB32(),
+          );
+          expect(
+            tag.dangerSoftText.toARGB32(),
+            expectedReadableOnSurface(t, t.danger).toARGB32(),
+          );
+          expect(
+            tag.dangerOutlinedBorder.toARGB32(),
+            expectedReadableOnSurface(t, t.danger).toARGB32(),
+          );
+          expect(
+            tag.dangerOutlinedText.toARGB32(),
+            expectedReadableOnSurface(t, t.danger).toARGB32(),
+          );
+          expect(
+            tag.priceSolidText.toARGB32(),
+            ZTokens.contrastOn(t.price).toARGB32(),
+          );
+          expect(tag.priceSoftBg.toARGB32(), tagSoftBg(t.price).toARGB32());
+          expect(
+            tag.priceSoftText.toARGB32(),
+            expectedReadableOnSurface(t, t.price).toARGB32(),
+          );
+          expect(
+            tag.priceOutlinedBorder.toARGB32(),
+            expectedReadableOnSurface(t, t.price).toARGB32(),
+          );
+          expect(
+            tag.priceOutlinedText.toARGB32(),
+            expectedReadableOnSurface(t, t.price).toARGB32(),
+          );
+          expect(tag.disabledBg.toARGB32(), t.disabledBg.toARGB32());
+
+          // ZNoticeBannerTokens cached colors
+          final banner = t.noticeBanner;
+          expect(
+            banner.infoFg.toARGB32(),
+            expectedReadableOnSurface(t, t.primary).toARGB32(),
+          );
+          expect(banner.warningBg.toARGB32(), t.warningSoft.toARGB32());
+          expect(
+            banner.warningFg.toARGB32(),
+            expectedReadableOnSurface(t, t.warning).toARGB32(),
+          );
+          expect(
+            banner.dangerFg.toARGB32(),
+            expectedReadableOnSurface(t, t.danger).toARGB32(),
+          );
+          expect(banner.successBg.toARGB32(), t.successSoft.toARGB32());
+          expect(
+            banner.successFg.toARGB32(),
+            expectedReadableOnSurface(t, t.success).toARGB32(),
+          );
+          expect(
+            banner.neutralBg.toARGB32(),
+            Color.lerp(t.bgPage, t.textPrimary, 0.04)!.toARGB32(),
+          );
+          expect(
+            banner.pressedOverlay.toARGB32(),
+            t.textPrimary.withValues(alpha: 0.05).toARGB32(),
+          );
+        }
+      }
+    });
   });
 }

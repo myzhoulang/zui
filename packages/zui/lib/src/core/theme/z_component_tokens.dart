@@ -2,54 +2,110 @@ import 'package:flutter/material.dart';
 
 import 'z_tokens.dart';
 
+final Expando<_ZComponentTokensCache> _componentTokensCache =
+    Expando<_ZComponentTokensCache>('ZComponentTokens');
+
+class _ZComponentTokensCache {
+  _ZComponentTokensCache(this._t);
+
+  final ZTokens _t;
+
+  late final ZButtonTokens button = ZButtonTokens(_t);
+  late final ZFilterChipTokens filterChip = ZFilterChipTokens(_t);
+  late final ZStepperTokens stepper = ZStepperTokens(_t);
+  late final ZUploaderTokens uploader = ZUploaderTokens(_t);
+  late final ZCascaderTokens cascader = ZCascaderTokens(_t);
+  late final ZSliderTokens slider = ZSliderTokens(_t);
+  late final ZRateTokens rate = ZRateTokens(_t);
+  late final ZBadgeTokens badge = ZBadgeTokens(_t);
+  late final ZTabBarTokens tabBar = ZTabBarTokens(_t);
+  late final ZDropdownMenuTokens dropdownMenu = ZDropdownMenuTokens(_t);
+  late final ZCollapseTokens collapse = ZCollapseTokens(_t);
+  late final ZSwipeCellTokens swipeCell = ZSwipeCellTokens(_t);
+  late final ZPullRefreshTokens pullRefresh = ZPullRefreshTokens(_t);
+  late final ZCityPickerTokens cityPicker = ZCityPickerTokens(_t);
+  late final ZTravelSearchCardTokens travelSearchCard =
+      ZTravelSearchCardTokens(_t);
+  late final ZJourneyCardTokens journeyCard = ZJourneyCardTokens(_t);
+  late final ZApprovalCardTokens approvalCard = ZApprovalCardTokens(_t);
+  late final ZPriceBreakdownTokens priceBreakdown = ZPriceBreakdownTokens(_t);
+  late final ZPrivacyConsentTokens privacyConsent = ZPrivacyConsentTokens(_t);
+  late final ZTabsTokens tabs = ZTabsTokens(_t);
+  late final ZToastTokens toast = ZToastTokens(_t);
+  late final ZTagTokens tag = ZTagTokens(_t);
+  late final ZFormTokens form = ZFormTokens(_t);
+  late final ZFormRowTokens formRow = ZFormRowTokens(_t);
+  late final ZNumberKeyboardTokens numberKeyboard = ZNumberKeyboardTokens(_t);
+  late final ZPasscodeInputTokens passcodeInput = ZPasscodeInputTokens(_t);
+  late final ZPickerTokens picker = ZPickerTokens(_t);
+  late final ZBottomSheetTokens bottomSheet = ZBottomSheetTokens(_t);
+  late final ZAppBarTokens appBar = ZAppBarTokens(_t);
+  late final ZBottomBarTokens bottomBar = ZBottomBarTokens(_t);
+  late final ZSearchBarTokens searchBar = ZSearchBarTokens(_t);
+  late final ZNoticeBannerTokens noticeBanner = ZNoticeBannerTokens(_t);
+  late final ZEmptyStateTokens emptyState = ZEmptyStateTokens(_t);
+  late final ZSkeletonTokens skeletonTokens = ZSkeletonTokens(_t);
+  late final ZListTileTokens listTile = ZListTileTokens(_t);
+  late final ZStepTimelineTokens stepTimeline = ZStepTimelineTokens(_t);
+  late final ZCalendarSheetTokens calendarSheet = ZCalendarSheetTokens(_t);
+  late final ZDialogTokens dialog = ZDialogTokens(_t);
+  late final ZSwitchTokens switchControl = ZSwitchTokens(_t);
+  late final ZCheckboxTokens checkbox = ZCheckboxTokens(_t);
+  late final ZRadioTokens radio = ZRadioTokens(_t);
+  late final ZLoadMoreTokens loadMore = ZLoadMoreTokens(_t);
+}
+
 /// 组件层 Token 扩展：只引用语义层 [ZTokens]。用法：`context.zTokens.button.primaryBg`。
 extension ZComponentTokensX on ZTokens {
-  ZButtonTokens get button => ZButtonTokens(this);
-  ZFilterChipTokens get filterChip => ZFilterChipTokens(this);
-  ZStepperTokens get stepper => ZStepperTokens(this);
-  ZUploaderTokens get uploader => ZUploaderTokens(this);
-  ZCascaderTokens get cascader => ZCascaderTokens(this);
-  ZSliderTokens get slider => ZSliderTokens(this);
-  ZRateTokens get rate => ZRateTokens(this);
-  ZBadgeTokens get badge => ZBadgeTokens(this);
-  ZTabBarTokens get tabBar => ZTabBarTokens(this);
-  ZDropdownMenuTokens get dropdownMenu => ZDropdownMenuTokens(this);
-  ZCollapseTokens get collapse => ZCollapseTokens(this);
-  ZSwipeCellTokens get swipeCell => ZSwipeCellTokens(this);
-  ZPullRefreshTokens get pullRefresh => ZPullRefreshTokens(this);
-  ZCityPickerTokens get cityPicker => ZCityPickerTokens(this);
-  ZTravelSearchCardTokens get travelSearchCard => ZTravelSearchCardTokens(this);
-  ZJourneyCardTokens get journeyCard => ZJourneyCardTokens(this);
-  ZApprovalCardTokens get approvalCard => ZApprovalCardTokens(this);
-  ZPriceBreakdownTokens get priceBreakdown => ZPriceBreakdownTokens(this);
-  ZPrivacyConsentTokens get privacyConsent => ZPrivacyConsentTokens(this);
-  ZTabsTokens get tabs => ZTabsTokens(this);
-  ZToastTokens get toast => ZToastTokens(this);
-  ZTagTokens get tag => ZTagTokens(this);
-  ZFormTokens get form => ZFormTokens(this);
-  ZFormRowTokens get formRow => ZFormRowTokens(this);
-  ZNumberKeyboardTokens get numberKeyboard => ZNumberKeyboardTokens(this);
-  ZPasscodeInputTokens get passcodeInput => ZPasscodeInputTokens(this);
-  ZPickerTokens get picker => ZPickerTokens(this);
-  ZBottomSheetTokens get bottomSheet => ZBottomSheetTokens(this);
-  ZAppBarTokens get appBar => ZAppBarTokens(this);
-  ZBottomBarTokens get bottomBar => ZBottomBarTokens(this);
-  ZSearchBarTokens get searchBar => ZSearchBarTokens(this);
-  ZNoticeBannerTokens get noticeBanner => ZNoticeBannerTokens(this);
-  ZEmptyStateTokens get emptyState => ZEmptyStateTokens(this);
-  ZSkeletonTokens get skeletonTokens => ZSkeletonTokens(this);
-  ZListTileTokens get listTile => ZListTileTokens(this);
-  ZStepTimelineTokens get stepTimeline => ZStepTimelineTokens(this);
-  ZCalendarSheetTokens get calendarSheet => ZCalendarSheetTokens(this);
-  ZDialogTokens get dialog => ZDialogTokens(this);
-  ZSwitchTokens get switchControl => ZSwitchTokens(this);
-  ZCheckboxTokens get checkbox => ZCheckboxTokens(this);
-  ZRadioTokens get radio => ZRadioTokens(this);
-  ZLoadMoreTokens get loadMore => ZLoadMoreTokens(this);
+  _ZComponentTokensCache get _cache =>
+      _componentTokensCache[this] ??= _ZComponentTokensCache(this);
+
+  ZButtonTokens get button => _cache.button;
+  ZFilterChipTokens get filterChip => _cache.filterChip;
+  ZStepperTokens get stepper => _cache.stepper;
+  ZUploaderTokens get uploader => _cache.uploader;
+  ZCascaderTokens get cascader => _cache.cascader;
+  ZSliderTokens get slider => _cache.slider;
+  ZRateTokens get rate => _cache.rate;
+  ZBadgeTokens get badge => _cache.badge;
+  ZTabBarTokens get tabBar => _cache.tabBar;
+  ZDropdownMenuTokens get dropdownMenu => _cache.dropdownMenu;
+  ZCollapseTokens get collapse => _cache.collapse;
+  ZSwipeCellTokens get swipeCell => _cache.swipeCell;
+  ZPullRefreshTokens get pullRefresh => _cache.pullRefresh;
+  ZCityPickerTokens get cityPicker => _cache.cityPicker;
+  ZTravelSearchCardTokens get travelSearchCard => _cache.travelSearchCard;
+  ZJourneyCardTokens get journeyCard => _cache.journeyCard;
+  ZApprovalCardTokens get approvalCard => _cache.approvalCard;
+  ZPriceBreakdownTokens get priceBreakdown => _cache.priceBreakdown;
+  ZPrivacyConsentTokens get privacyConsent => _cache.privacyConsent;
+  ZTabsTokens get tabs => _cache.tabs;
+  ZToastTokens get toast => _cache.toast;
+  ZTagTokens get tag => _cache.tag;
+  ZFormTokens get form => _cache.form;
+  ZFormRowTokens get formRow => _cache.formRow;
+  ZNumberKeyboardTokens get numberKeyboard => _cache.numberKeyboard;
+  ZPasscodeInputTokens get passcodeInput => _cache.passcodeInput;
+  ZPickerTokens get picker => _cache.picker;
+  ZBottomSheetTokens get bottomSheet => _cache.bottomSheet;
+  ZAppBarTokens get appBar => _cache.appBar;
+  ZBottomBarTokens get bottomBar => _cache.bottomBar;
+  ZSearchBarTokens get searchBar => _cache.searchBar;
+  ZNoticeBannerTokens get noticeBanner => _cache.noticeBanner;
+  ZEmptyStateTokens get emptyState => _cache.emptyState;
+  ZSkeletonTokens get skeletonTokens => _cache.skeletonTokens;
+  ZListTileTokens get listTile => _cache.listTile;
+  ZStepTimelineTokens get stepTimeline => _cache.stepTimeline;
+  ZCalendarSheetTokens get calendarSheet => _cache.calendarSheet;
+  ZDialogTokens get dialog => _cache.dialog;
+  ZSwitchTokens get switchControl => _cache.switchControl;
+  ZCheckboxTokens get checkbox => _cache.checkbox;
+  ZRadioTokens get radio => _cache.radio;
+  ZLoadMoreTokens get loadMore => _cache.loadMore;
 }
 
 class ZButtonTokens {
-  const ZButtonTokens(this._t);
+  ZButtonTokens(this._t);
   final ZTokens _t;
 
   bool get _isDark => _t.brightness == Brightness.dark;
@@ -59,13 +115,15 @@ class ZButtonTokens {
       Color.lerp(c, ZTokens.pureDark, _isDark ? 0.16 : 0.14)!;
 
   Color get primaryBg => _t.primary;
-  Color get primaryBgHover => _hoverShade(_t.primary);
-  Color get primaryBgPressed =>
+  late final Color primaryBgHover = _hoverShade(_t.primary);
+  late final Color primaryBgPressed =
       _isDark ? _pressedShade(_t.primary) : _t.primaryHover;
   Color get primaryText => _t.onPrimary;
   Color get primarySoftBg => _t.primarySoft;
-  Color get primarySoftHoverBg => Color.lerp(_t.surface, _t.primary, 0.16)!;
-  Color get primarySoftPressedBg => Color.lerp(_t.surface, _t.primary, 0.24)!;
+  late final Color primarySoftHoverBg =
+      Color.lerp(_t.surface, _t.primary, 0.16)!;
+  late final Color primarySoftPressedBg =
+      Color.lerp(_t.surface, _t.primary, 0.24)!;
 
   Color get secondaryBg => _t.surface;
   Color get secondaryText => _t.primary;
@@ -78,79 +136,86 @@ class ZButtonTokens {
   Color get defaultBorder => _t.textPlaceholder;
   Color get defaultSolidBg => _t.textPrimary;
   Color get defaultSolidHoverBg => _t.textSecondary;
-  Color get defaultSolidPressedBg =>
+  late final Color defaultSolidPressedBg =
       Color.lerp(_t.textPrimary, _t.textSecondary, 0.15)!;
-  Color get defaultSolidText => ZTokens.contrastOn(_t.textPrimary);
+  late final Color defaultSolidText = ZTokens.contrastOn(_t.textPrimary);
   Color get defaultFilledBg => _t.bgPage;
   Color get defaultFilledHoverBg => _t.border;
-  Color get defaultFilledPressedBg =>
+  late final Color defaultFilledPressedBg =
       Color.lerp(_t.border, _t.textPlaceholder, 0.45)!;
 
   // Danger palette
   Color get dangerBg => _t.danger;
-  Color get dangerBgHover => _hoverShade(_t.danger);
-  Color get dangerBgPressed => _pressedShade(_t.danger);
-  Color get dangerText => ZTokens.contrastOn(_t.danger);
+  late final Color dangerBgHover = _hoverShade(_t.danger);
+  late final Color dangerBgPressed = _pressedShade(_t.danger);
+  late final Color dangerText = ZTokens.contrastOn(_t.danger);
   Color get dangerSoftBg => _t.dangerSoft;
-  Color get dangerSoftHoverBg => Color.lerp(_t.surface, _t.danger, 0.16)!;
-  Color get dangerSoftPressedBg => Color.lerp(_t.surface, _t.danger, 0.24)!;
+  late final Color dangerSoftHoverBg = Color.lerp(_t.surface, _t.danger, 0.16)!;
+  late final Color dangerSoftPressedBg =
+      Color.lerp(_t.surface, _t.danger, 0.24)!;
 
   // Warning palette
   Color get warningBg => _t.warning;
-  Color get warningBgHover => _hoverShade(_t.warning);
-  Color get warningBgPressed => _pressedShade(_t.warning);
-  Color get warningText => ZTokens.contrastOn(_t.warning);
-  Color get warningSoftBg => _t.warningSoft;
-  Color get warningSoftHoverBg => Color.lerp(_t.surface, _t.warning, 0.16)!;
-  Color get warningSoftPressedBg => Color.lerp(_t.surface, _t.warning, 0.24)!;
+  late final Color warningBgHover = _hoverShade(_t.warning);
+  late final Color warningBgPressed = _pressedShade(_t.warning);
+  late final Color warningText = ZTokens.contrastOn(_t.warning);
+  late final Color warningSoftBg = _t.warningSoft;
+  late final Color warningSoftHoverBg =
+      Color.lerp(_t.surface, _t.warning, 0.16)!;
+  late final Color warningSoftPressedBg =
+      Color.lerp(_t.surface, _t.warning, 0.24)!;
 
   // Success palette
   Color get successBg => _t.success;
-  Color get successBgHover => _hoverShade(_t.success);
-  Color get successBgPressed => _pressedShade(_t.success);
-  Color get successText => ZTokens.contrastOn(_t.success);
-  Color get successSoftBg => _t.successSoft;
-  Color get successSoftHoverBg => Color.lerp(_t.surface, _t.success, 0.16)!;
-  Color get successSoftPressedBg => Color.lerp(_t.surface, _t.success, 0.24)!;
+  late final Color successBgHover = _hoverShade(_t.success);
+  late final Color successBgPressed = _pressedShade(_t.success);
+  late final Color successText = ZTokens.contrastOn(_t.success);
+  late final Color successSoftBg = _t.successSoft;
+  late final Color successSoftHoverBg =
+      Color.lerp(_t.surface, _t.success, 0.16)!;
+  late final Color successSoftPressedBg =
+      Color.lerp(_t.surface, _t.success, 0.24)!;
 
   // Disabled / Ghost / Focus
-  Color get disabledBg => _t.disabledBg;
+  late final Color disabledBg = _t.disabledBg;
   Color get disabledText => _t.disabledText;
-  Color get disabledBorder => Color.lerp(_t.border, _t.textPlaceholder, 0.45)!;
+  late final Color disabledBorder =
+      Color.lerp(_t.border, _t.textPlaceholder, 0.45)!;
   Color get ghostDefaultColor => ZTokens.pureLight;
-  Color get ghostDisabledColor => ZTokens.pureLight.withValues(alpha: 0.40);
-  Color get focusRingColor => Color.lerp(_t.surface, _t.primary, 0.35)!;
+  late final Color ghostDisabledColor =
+      ZTokens.pureLight.withValues(alpha: 0.40);
+  late final Color focusRingColor = Color.lerp(_t.surface, _t.primary, 0.35)!;
 
   // Gradients (derived strictly from semantic tokens)
-  LinearGradient get primaryGradient => LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          _t.primaryHover,
-          _t.primary,
-          Color.lerp(_t.primary, _t.headerGradientEnd, 0.45)!,
-        ],
-      );
-  LinearGradient get dangerGradient => LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [_t.danger, _t.price],
-      );
-  LinearGradient get warningGradient => LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [_t.price, _t.warning],
-      );
-  LinearGradient get successGradient => LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [_t.primaryHover, _t.success],
-      );
-  LinearGradient get defaultGradient => LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [_t.textPrimary, _t.textSecondary],
-      );
+  late final LinearGradient primaryGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      _t.primaryHover,
+      _t.primary,
+      Color.lerp(_t.primary, _t.headerGradientEnd, 0.45)!,
+    ],
+  );
+  late final LinearGradient dangerGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [_t.danger, _t.price],
+  );
+  late final LinearGradient warningGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [_t.price, _t.warning],
+  );
+  late final LinearGradient successGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [_t.primaryHover, _t.success],
+  );
+  late final LinearGradient defaultGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [_t.textPrimary, _t.textSecondary],
+  );
   LinearGradient gradientForHover(LinearGradient g) => LinearGradient(
         begin: g.begin,
         end: g.end,
@@ -196,14 +261,14 @@ class ZButtonTokens {
 }
 
 class ZFilterChipTokens {
-  const ZFilterChipTokens(this._t);
+  ZFilterChipTokens(this._t);
   final ZTokens _t;
 
   Color get selectedBg => _t.primary;
   Color get selectedText => _t.onPrimary;
   Color get badgeBg => _t.primaryBadgeSoft;
   Color get badgeCheck => _t.primary;
-  Color get unselectedBg => Color.lerp(_t.bgPage, _t.textPrimary, 0.05)!;
+  late final Color unselectedBg = Color.lerp(_t.bgPage, _t.textPrimary, 0.05)!;
   Color get unselectedText => _t.textSecondary;
   Color get disabledBg => _t.disabledBg;
   Color get disabledText => _t.disabledText;
@@ -215,7 +280,7 @@ class ZFilterChipTokens {
 }
 
 class ZTabsTokens {
-  const ZTabsTokens(this._t);
+  ZTabsTokens(this._t);
   final ZTokens _t;
 
   Color get bg => _t.surface;
@@ -232,7 +297,7 @@ class ZTabsTokens {
   Color get cardInactiveText => _t.primary;
   Color get cardBorder => _t.primary;
   Color get badgeBg => _t.danger;
-  Color get badgeText => ZTokens.contrastOn(_t.danger);
+  late final Color badgeText = ZTokens.contrastOn(_t.danger);
   double get height => 44;
   double get cardHeight => 32;
   double get lineWidth => 32;
@@ -245,12 +310,12 @@ class ZTabsTokens {
 }
 
 class ZToastTokens {
-  const ZToastTokens(this._t);
+  ZToastTokens(this._t);
   final ZTokens _t;
 
   bool get _isDark => _t.brightness == Brightness.dark;
 
-  Color get bg => _isDark
+  late final Color bg = _isDark
       ? Color.lerp(_t.surface, ZTokens.pureLight, 0.14)!.withValues(alpha: 0.92)
       : ZTokens.pureDark.withValues(alpha: 0.78);
   Color get text => ZTokens.pureLight;
@@ -273,7 +338,7 @@ class ZToastTokens {
 }
 
 class ZTagTokens {
-  const ZTagTokens(this._t);
+  ZTagTokens(this._t);
   final ZTokens _t;
 
   bool get _isDark => _t.brightness == Brightness.dark;
@@ -292,10 +357,16 @@ class ZTagTokens {
     return accent;
   }
 
+  late final Color _primaryReadable = _readableOnSurface(_t.primary);
+  late final Color _successReadable = _readableOnSurface(_t.success);
+  late final Color _warningReadable = _readableOnSurface(_t.warning);
+  late final Color _dangerReadable = _readableOnSurface(_t.danger);
+  late final Color _priceReadable = _readableOnSurface(_t.price);
+
   // Default (neutral)
   Color get defaultSolidBg => _t.textPrimary;
-  Color get defaultSolidText => ZTokens.contrastOn(_t.textPrimary);
-  Color get defaultSoftBg => _softBg(_t.textSecondary);
+  late final Color defaultSolidText = ZTokens.contrastOn(_t.textPrimary);
+  late final Color defaultSoftBg = _softBg(_t.textSecondary);
   Color get defaultSoftText => _t.textSecondary;
   Color get defaultOutlinedBorder => _t.border;
   Color get defaultOutlinedText => _t.textSecondary;
@@ -304,44 +375,44 @@ class ZTagTokens {
   Color get primarySolidBg => _t.primary;
   Color get primarySolidText => _t.onPrimary;
   Color get primarySoftBg => _t.primarySoft;
-  Color get primarySoftText => _readableOnSurface(_t.primary);
-  Color get primaryOutlinedBorder => _readableOnSurface(_t.primary);
-  Color get primaryOutlinedText => _readableOnSurface(_t.primary);
+  Color get primarySoftText => _primaryReadable;
+  Color get primaryOutlinedBorder => _primaryReadable;
+  Color get primaryOutlinedText => _primaryReadable;
 
   // Success
   Color get successSolidBg => _t.success;
-  Color get successSolidText => ZTokens.contrastOn(_t.success);
-  Color get successSoftBg => _t.successSoft;
-  Color get successSoftText => _readableOnSurface(_t.success);
-  Color get successOutlinedBorder => _readableOnSurface(_t.success);
-  Color get successOutlinedText => _readableOnSurface(_t.success);
+  late final Color successSolidText = ZTokens.contrastOn(_t.success);
+  late final Color successSoftBg = _t.successSoft;
+  Color get successSoftText => _successReadable;
+  Color get successOutlinedBorder => _successReadable;
+  Color get successOutlinedText => _successReadable;
 
   // Warning
   Color get warningSolidBg => _t.warning;
-  Color get warningSolidText => ZTokens.contrastOn(_t.warning);
-  Color get warningSoftBg => _t.warningSoft;
-  Color get warningSoftText => _readableOnSurface(_t.warning);
-  Color get warningOutlinedBorder => _readableOnSurface(_t.warning);
-  Color get warningOutlinedText => _readableOnSurface(_t.warning);
+  late final Color warningSolidText = ZTokens.contrastOn(_t.warning);
+  late final Color warningSoftBg = _t.warningSoft;
+  Color get warningSoftText => _warningReadable;
+  Color get warningOutlinedBorder => _warningReadable;
+  Color get warningOutlinedText => _warningReadable;
 
   // Danger
   Color get dangerSolidBg => _t.danger;
-  Color get dangerSolidText => ZTokens.contrastOn(_t.danger);
+  late final Color dangerSolidText = ZTokens.contrastOn(_t.danger);
   Color get dangerSoftBg => _t.dangerSoft;
-  Color get dangerSoftText => _readableOnSurface(_t.danger);
-  Color get dangerOutlinedBorder => _readableOnSurface(_t.danger);
-  Color get dangerOutlinedText => _readableOnSurface(_t.danger);
+  Color get dangerSoftText => _dangerReadable;
+  Color get dangerOutlinedBorder => _dangerReadable;
+  Color get dangerOutlinedText => _dangerReadable;
 
   // Price
   Color get priceSolidBg => _t.price;
-  Color get priceSolidText => ZTokens.contrastOn(_t.price);
-  Color get priceSoftBg => _softBg(_t.price);
-  Color get priceSoftText => _readableOnSurface(_t.price);
-  Color get priceOutlinedBorder => _readableOnSurface(_t.price);
-  Color get priceOutlinedText => _readableOnSurface(_t.price);
+  late final Color priceSolidText = ZTokens.contrastOn(_t.price);
+  late final Color priceSoftBg = _softBg(_t.price);
+  Color get priceSoftText => _priceReadable;
+  Color get priceOutlinedBorder => _priceReadable;
+  Color get priceOutlinedText => _priceReadable;
 
   // Disabled
-  Color get disabledBg => _t.disabledBg;
+  late final Color disabledBg = _t.disabledBg;
   Color get disabledText => _t.disabledText;
   Color get disabledBorder => _t.border;
 
@@ -366,11 +437,11 @@ class ZTagTokens {
 }
 
 class ZFormRowTokens {
-  const ZFormRowTokens(this._t);
+  ZFormRowTokens(this._t);
   final ZTokens _t;
 
   Color get bg => _t.surface;
-  Color get pressedBg => Color.lerp(_t.surface, _t.textPrimary, 0.04)!;
+  late final Color pressedBg = Color.lerp(_t.surface, _t.textPrimary, 0.04)!;
   Color get disabledBg => _t.disabledBg;
   Color get labelColor => _t.textPrimary;
   Color get valueColor => _t.textPrimary;
@@ -404,7 +475,7 @@ class ZFormRowTokens {
 }
 
 class ZBottomSheetTokens {
-  const ZBottomSheetTokens(this._t);
+  ZBottomSheetTokens(this._t);
   final ZTokens _t;
 
   Color get bg => _t.surface;
@@ -419,7 +490,8 @@ class ZBottomSheetTokens {
   Color get actionDangerColor => _t.danger;
   Color get actionSubtitleColor => _t.textTertiary;
   Color get actionDisabledColor => _t.disabledText;
-  Color get actionPressedBg => Color.lerp(_t.surface, _t.textPrimary, 0.04)!;
+  late final Color actionPressedBg =
+      Color.lerp(_t.surface, _t.textPrimary, 0.04)!;
   Color get dividerColor => _t.border;
   Color get cancelGapBg => _t.bgPage;
 
@@ -440,24 +512,25 @@ class ZBottomSheetTokens {
 }
 
 class ZAppBarTokens {
-  const ZAppBarTokens(this._t);
+  ZAppBarTokens(this._t);
   final ZTokens _t;
 
   Color get bg => _t.surface;
   Color get foreground => _t.textPrimary;
   Color get subtitleColor => _t.textSecondary;
   Color get borderColor => _t.border;
-  Color get pressedBg => Color.lerp(_t.surface, _t.textPrimary, 0.06)!;
+  late final Color pressedBg = Color.lerp(_t.surface, _t.textPrimary, 0.06)!;
 
   Color get primaryBg => _t.primary;
   LinearGradient get primaryGradient => _t.headerGradient;
   Color get primaryForeground => _t.onPrimary;
-  Color get primarySubtitleColor => _t.onPrimary.withValues(alpha: 0.80);
-  Color get primaryPressedBg => Color.lerp(_t.primary, _t.onPrimary, 0.14)!;
+  late final Color primarySubtitleColor = _t.onPrimary.withValues(alpha: 0.80);
+  late final Color primaryPressedBg =
+      Color.lerp(_t.primary, _t.onPrimary, 0.14)!;
 
   Color get transparentForeground => _t.textPrimary;
   Color get badgeBg => _t.danger;
-  Color get badgeText => ZTokens.contrastOn(_t.danger);
+  late final Color badgeText = ZTokens.contrastOn(_t.danger);
 
   // Geometry (1A airy density)
   double get minHeight => 48;
@@ -469,7 +542,7 @@ class ZAppBarTokens {
 }
 
 class ZBottomBarTokens {
-  const ZBottomBarTokens(this._t);
+  ZBottomBarTokens(this._t);
   final ZTokens _t;
 
   bool get _isDark => _t.brightness == Brightness.dark;
@@ -480,16 +553,16 @@ class ZBottomBarTokens {
   Color get priceLabelColor => _t.textSecondary;
   Color get subTextColor => _t.textTertiary;
   Color get badgeBg => _t.danger;
-  Color get badgeText => ZTokens.contrastOn(_t.danger);
+  late final Color badgeText = ZTokens.contrastOn(_t.danger);
   Color get iconColor => _t.textSecondary;
   Color get iconActiveColor => _t.primary;
-  Color get pressedBg => Color.lerp(_t.surface, _t.textPrimary, 0.05)!;
+  late final Color pressedBg = Color.lerp(_t.surface, _t.textPrimary, 0.05)!;
   Color get disabledText => _t.disabledText;
   Color get tipBg => _t.warningSoft;
   Color get tipText => _t.warning;
-  Color get shadowColor => _t.textPrimary.withValues(
-        alpha: _isDark ? 0.24 : 0.06,
-      );
+  late final Color shadowColor = _t.textPrimary.withValues(
+    alpha: _isDark ? 0.24 : 0.06,
+  );
 
   // Geometry (1A airy density)
   double get minHeight => 56;
@@ -504,7 +577,7 @@ class ZBottomBarTokens {
 }
 
 class ZSearchBarTokens {
-  const ZSearchBarTokens(this._t);
+  ZSearchBarTokens(this._t);
   final ZTokens _t;
 
   Color get bg => _t.surface;
@@ -520,7 +593,7 @@ class ZSearchBarTokens {
   Color get disabledText => _t.disabledText;
   Color get focusedBorderColor => _t.primary;
   Color get borderColor => _t.border;
-  Color get pressedBg => Color.lerp(_t.surface, _t.textPrimary, 0.05)!;
+  late final Color pressedBg = Color.lerp(_t.surface, _t.textPrimary, 0.05)!;
   Color get loadingIndicatorColor => _t.primary;
 
   // Geometry (1A airy density)
@@ -538,7 +611,7 @@ class ZSearchBarTokens {
 }
 
 class ZNoticeBannerTokens {
-  const ZNoticeBannerTokens(this._t);
+  ZNoticeBannerTokens(this._t);
   final ZTokens _t;
 
   bool get _isDark => _t.brightness == Brightness.dark;
@@ -555,16 +628,16 @@ class ZNoticeBannerTokens {
   }
 
   Color get infoBg => _t.primarySoft;
-  Color get infoFg => _readableOnSurface(_t.primary);
-  Color get warningBg => _t.warningSoft;
-  Color get warningFg => _readableOnSurface(_t.warning);
+  late final Color infoFg = _readableOnSurface(_t.primary);
+  late final Color warningBg = _t.warningSoft;
+  late final Color warningFg = _readableOnSurface(_t.warning);
   Color get dangerBg => _t.dangerSoft;
-  Color get dangerFg => _readableOnSurface(_t.danger);
-  Color get successBg => _t.successSoft;
-  Color get successFg => _readableOnSurface(_t.success);
-  Color get neutralBg => Color.lerp(_t.bgPage, _t.textPrimary, 0.04)!;
+  late final Color dangerFg = _readableOnSurface(_t.danger);
+  late final Color successBg = _t.successSoft;
+  late final Color successFg = _readableOnSurface(_t.success);
+  late final Color neutralBg = Color.lerp(_t.bgPage, _t.textPrimary, 0.04)!;
   Color get neutralFg => _t.textSecondary;
-  Color get pressedOverlay => _t.textPrimary.withValues(alpha: 0.05);
+  late final Color pressedOverlay = _t.textPrimary.withValues(alpha: 0.05);
 
   double get minHeight => 44;
   double get minTouchTarget => 44;
@@ -599,13 +672,13 @@ class ZEmptyStateTokens {
 }
 
 class ZSkeletonTokens {
-  const ZSkeletonTokens(this._t);
+  ZSkeletonTokens(this._t);
   final ZTokens _t;
 
   bool get _isDark => _t.brightness == Brightness.dark;
 
   Color get baseColor => _t.skeleton;
-  Color get highlightColor =>
+  late final Color highlightColor =
       Color.lerp(_t.skeleton, _t.surface, _isDark ? 0.25 : 0.65)!;
   Color get bg => _t.surface;
 
@@ -621,11 +694,11 @@ class ZSkeletonTokens {
 }
 
 class ZListTileTokens {
-  const ZListTileTokens(this._t);
+  ZListTileTokens(this._t);
   final ZTokens _t;
 
   Color get bg => _t.surface;
-  Color get pressedBg => Color.lerp(_t.surface, _t.textPrimary, 0.04)!;
+  late final Color pressedBg = Color.lerp(_t.surface, _t.textPrimary, 0.04)!;
   Color get selectedBg => _t.primarySoft;
   Color get disabledBg => _t.disabledBg;
   Color get titleColor => _t.textPrimary;
@@ -636,7 +709,7 @@ class ZListTileTokens {
   Color get arrowColor => _t.textTertiary;
   Color get dividerColor => _t.border;
   Color get badgeBg => _t.danger;
-  Color get badgeText => ZTokens.contrastOn(_t.danger);
+  late final Color badgeText = ZTokens.contrastOn(_t.danger);
   Color get loadingIndicatorColor => _t.primary;
 
   double get minHeight => 52;
@@ -653,7 +726,7 @@ class ZListTileTokens {
 }
 
 class ZStepTimelineTokens {
-  const ZStepTimelineTokens(this._t);
+  ZStepTimelineTokens(this._t);
   final ZTokens _t;
 
   Color get completedNodeColor => _t.primary;
@@ -666,7 +739,7 @@ class ZStepTimelineTokens {
   Color get pendingLineColor => _t.border;
   Color get pendingTitleColor => _t.textTertiary;
   Color get errorNodeColor => _t.danger;
-  Color get errorIconColor => ZTokens.contrastOn(_t.danger);
+  late final Color errorIconColor = ZTokens.contrastOn(_t.danger);
   Color get errorTitleColor => _t.danger;
   Color get titleColor => _t.textPrimary;
   Color get subtitleColor => _t.textSecondary;
@@ -681,7 +754,7 @@ class ZStepTimelineTokens {
 }
 
 class ZCalendarSheetTokens {
-  const ZCalendarSheetTokens(this._t);
+  ZCalendarSheetTokens(this._t);
   final ZTokens _t;
 
   Color get bg => _t.surface;
@@ -696,7 +769,7 @@ class ZCalendarSheetTokens {
   Color get rangeText => _t.textPrimary;
   Color get subLabelColor => _t.textTertiary;
   Color get selectedSubLabelColor => _t.onPrimary;
-  Color get pressedBg => Color.lerp(_t.surface, _t.textPrimary, 0.05)!;
+  late final Color pressedBg = Color.lerp(_t.surface, _t.textPrimary, 0.05)!;
   Color get dividerColor => _t.border;
 
   double get dayCellMinHeight => 48;
@@ -707,7 +780,7 @@ class ZCalendarSheetTokens {
 }
 
 class ZDialogTokens {
-  const ZDialogTokens(this._t);
+  ZDialogTokens(this._t);
   final ZTokens _t;
 
   Color get bg => _t.surface;
@@ -718,7 +791,7 @@ class ZDialogTokens {
   Color get cancelTextColor => _t.textSecondary;
   Color get confirmTextColor => _t.primary;
   Color get dangerTextColor => _t.danger;
-  Color get pressedBg => Color.lerp(_t.surface, _t.textPrimary, 0.05)!;
+  late final Color pressedBg = Color.lerp(_t.surface, _t.textPrimary, 0.05)!;
   Color get iconBg => _t.primarySoft;
   Color get iconColor => _t.primary;
   Color get dangerIconBg => _t.dangerSoft;
@@ -735,19 +808,20 @@ class ZDialogTokens {
 }
 
 class ZSwitchTokens {
-  const ZSwitchTokens(this._t);
+  ZSwitchTokens(this._t);
   final ZTokens _t;
 
   Color get activeTrackColor => _t.primary;
-  Color get inactiveTrackColor =>
+  late final Color inactiveTrackColor =
       Color.lerp(_t.border, _t.textPlaceholder, 0.40)!;
-  Color get disabledActiveTrackColor =>
+  late final Color disabledActiveTrackColor =
       Color.lerp(_t.surface, _t.primary, 0.35)!;
   Color get disabledInactiveTrackColor => _t.disabledBg;
   Color get thumbColor => ZTokens.pureLight;
-  Color get disabledThumbColor => ZTokens.pureLight.withValues(alpha: 0.78);
+  late final Color disabledThumbColor =
+      ZTokens.pureLight.withValues(alpha: 0.78);
   Color get loadingIndicatorColor => _t.primary;
-  Color get shadowColor => ZTokens.pureDark.withValues(alpha: 0.14);
+  late final Color shadowColor = ZTokens.pureDark.withValues(alpha: 0.14);
 
   double get trackWidth => 48;
   double get trackHeight => 28;
@@ -803,7 +877,7 @@ class ZRadioTokens {
 }
 
 class ZLoadMoreTokens {
-  const ZLoadMoreTokens(this._t);
+  ZLoadMoreTokens(this._t);
   final ZTokens _t;
 
   Color get textColor => _t.textTertiary;
@@ -811,7 +885,7 @@ class ZLoadMoreTokens {
   Color get errorTextColor => _t.danger;
   Color get dividerColor => _t.border;
   Color get indicatorColor => _t.primary;
-  Color get pressedBg => Color.lerp(_t.bgPage, _t.textPrimary, 0.04)!;
+  late final Color pressedBg = Color.lerp(_t.bgPage, _t.textPrimary, 0.04)!;
 
   double get minHeight => 48;
   double get paddingH => ZSpacing.s4;
@@ -843,17 +917,17 @@ class ZFormTokens {
 }
 
 class ZPickerTokens {
-  const ZPickerTokens(this._t);
+  ZPickerTokens(this._t);
   final ZTokens _t;
 
   Color get bg => _t.surface;
   Color get selectedTextColor => _t.textPrimary;
   Color get unselectedTextColor => _t.textSecondary;
   Color get disabledTextColor => _t.disabledText;
-  Color get indicatorBg => Color.lerp(_t.surface, _t.textPrimary, 0.04)!;
+  late final Color indicatorBg = Color.lerp(_t.surface, _t.textPrimary, 0.04)!;
   Color get indicatorBorderColor => _t.border;
   Color get fadeColor => _t.surface;
-  Color get focusRingColor => _t.primary.withValues(alpha: 0.25);
+  late final Color focusRingColor = _t.primary.withValues(alpha: 0.25);
 
   double get itemExtent => 44;
   int get visibleItemCount => 5;
@@ -864,7 +938,7 @@ class ZPickerTokens {
 }
 
 class ZNumberKeyboardTokens {
-  const ZNumberKeyboardTokens(this._t);
+  ZNumberKeyboardTokens(this._t);
   final ZTokens _t;
 
   bool get _isDark => _t.brightness == Brightness.dark;
@@ -875,15 +949,15 @@ class ZNumberKeyboardTokens {
   Color get titleColor => _t.textSecondary;
   Color get closeIconColor => _t.textSecondary;
   Color get keyBg => _t.surface;
-  Color get keyPressedBg => Color.lerp(_t.surface, _t.textPrimary, 0.08)!;
+  late final Color keyPressedBg = Color.lerp(_t.surface, _t.textPrimary, 0.08)!;
   Color get keyTextColor => _t.textPrimary;
-  Color get actionKeyBg => Color.lerp(_t.bgPage, _t.textPrimary, 0.04)!;
+  late final Color actionKeyBg = Color.lerp(_t.bgPage, _t.textPrimary, 0.04)!;
   Color get confirmBg => _t.primary;
-  Color get confirmPressedBg => Color.lerp(
-        _t.primary,
-        _isDark ? ZTokens.pureLight : ZTokens.pureDark,
-        0.12,
-      )!;
+  late final Color confirmPressedBg = Color.lerp(
+    _t.primary,
+    _isDark ? ZTokens.pureLight : ZTokens.pureDark,
+    0.12,
+  )!;
   Color get confirmTextColor => _t.onPrimary;
   Color get disabledConfirmBg => _t.disabledBg;
   Color get disabledConfirmTextColor => _t.disabledText;
@@ -897,7 +971,7 @@ class ZNumberKeyboardTokens {
 }
 
 class ZPasscodeInputTokens {
-  const ZPasscodeInputTokens(this._t);
+  ZPasscodeInputTokens(this._t);
   final ZTokens _t;
 
   Color get cellBg => _t.surface;
@@ -911,7 +985,7 @@ class ZPasscodeInputTokens {
   Color get cursorColor => _t.primary;
   Color get helperColor => _t.textTertiary;
   Color get errorColor => _t.danger;
-  Color get focusRingColor => _t.primary.withValues(alpha: 0.2);
+  late final Color focusRingColor = _t.primary.withValues(alpha: 0.2);
 
   double get cellMinHeight => 48;
   double get cellGap => ZSpacing.s2;
@@ -949,14 +1023,14 @@ class ZStepperTokens {
 }
 
 class ZUploaderTokens {
-  const ZUploaderTokens(this._t);
+  ZUploaderTokens(this._t);
   final ZTokens _t;
 
   Color get tileBg => _t.bgPage;
   Color get tileBorderColor => _t.border;
   Color get uploadIconColor => _t.textTertiary;
   Color get uploadTextColor => _t.textSecondary;
-  Color get deleteBg => ZTokens.pureDark.withValues(alpha: 0.65);
+  late final Color deleteBg = ZTokens.pureDark.withValues(alpha: 0.65);
   Color get deleteIconColor => ZTokens.pureLight;
   Color get statusScrim => ZTokens.scrim;
   Color get statusTextColor => ZTokens.pureLight;
@@ -1019,17 +1093,17 @@ class ZRateTokens {
 }
 
 class ZBadgeTokens {
-  const ZBadgeTokens(this._t);
+  ZBadgeTokens(this._t);
   final ZTokens _t;
 
   Color get dangerBg => _t.danger;
-  Color get dangerText => ZTokens.contrastOn(_t.danger);
+  late final Color dangerText = ZTokens.contrastOn(_t.danger);
   Color get primaryBg => _t.primary;
   Color get primaryText => _t.onPrimary;
   Color get warningBg => _t.warning;
-  Color get warningText => ZTokens.contrastOn(_t.warning);
+  late final Color warningText = ZTokens.contrastOn(_t.warning);
   Color get successBg => _t.success;
-  Color get successText => ZTokens.contrastOn(_t.success);
+  late final Color successText = ZTokens.contrastOn(_t.success);
   Color get neutralBg => _t.textSecondary;
   Color get neutralText => _t.surface;
   Color get borderColor => _t.surface;
@@ -1088,7 +1162,7 @@ class ZCollapseTokens {
 }
 
 class ZSwipeCellTokens {
-  const ZSwipeCellTokens(this._t);
+  ZSwipeCellTokens(this._t);
   final ZTokens _t;
 
   Color get neutralBg => _t.textSecondary;
@@ -1096,9 +1170,9 @@ class ZSwipeCellTokens {
   Color get primaryBg => _t.primary;
   Color get primaryText => _t.onPrimary;
   Color get warningBg => _t.warning;
-  Color get warningText => ZTokens.contrastOn(_t.warning);
+  late final Color warningText = ZTokens.contrastOn(_t.warning);
   Color get dangerBg => _t.danger;
-  Color get dangerText => ZTokens.contrastOn(_t.danger);
+  late final Color dangerText = ZTokens.contrastOn(_t.danger);
 
   double get actionMinWidth => 68;
   double get minHeight => 48;
