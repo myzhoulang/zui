@@ -236,6 +236,10 @@ void main() {
     testWidgets(
       '5-column ZDateTimePickerSheet renders cleanly across 6 themes at 360px and 1.5x textScaler',
       (tester) async {
+        tester.view.physicalSize = const Size(360, 812);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
         for (final (name, tokens) in _themes) {
           await tester.pumpWidget(
             _wrap(

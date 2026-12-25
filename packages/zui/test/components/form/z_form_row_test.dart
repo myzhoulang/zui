@@ -419,12 +419,14 @@ void main() {
             expect(
               (controlDy - labelDy).abs(),
               lessThan(1.0),
-              reason: 'control misaligned: scale=$textScale subtext=$hasSubtext mode=$mode',
+              reason:
+                  'control misaligned: scale=$textScale subtext=$hasSubtext mode=$mode',
             );
             expect(
               (arrowDy - labelDy).abs(),
               lessThan(1.0),
-              reason: 'arrow misaligned: scale=$textScale subtext=$hasSubtext mode=$mode',
+              reason:
+                  'arrow misaligned: scale=$textScale subtext=$hasSubtext mode=$mode',
             );
             expect(tester.widget<Icon>(arrowFinder).size, 20.0);
             if (clearFinder.evaluate().isNotEmpty) {
@@ -432,7 +434,8 @@ void main() {
               expect(
                 (clearDy - labelDy).abs(),
                 lessThan(1.0),
-                reason: 'clear misaligned: scale=$textScale subtext=$hasSubtext mode=$mode',
+                reason:
+                    'clear misaligned: scale=$textScale subtext=$hasSubtext mode=$mode',
               );
             }
 
@@ -440,6 +443,49 @@ void main() {
           }
         }
       }
+    });
+
+    testWidgets(
+        'horizontal editable ZFormRow keeps focus when errorText toggles without external FocusNode',
+        (tester) async {
+      final errorNotifier = ValueNotifier<String?>(null);
+      addTearDown(errorNotifier.dispose);
+      final ctrl = TextEditingController(text: '杭州东站');
+      addTearDown(ctrl.dispose);
+
+      await tester.pumpWidget(
+        _wrap(
+          ValueListenableBuilder<String?>(
+            valueListenable: errorNotifier,
+            builder: (context, error, _) => ZFormRow(
+              label: '出发城市',
+              controller: ctrl,
+              errorText: error,
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      final focusBefore =
+          tester.widget<EditableText>(find.byType(EditableText)).focusNode;
+      expect(focusBefore.hasFocus, isTrue);
+
+      errorNotifier.value = '请输入有效城市';
+      await tester.pump();
+      final focusWithError =
+          tester.widget<EditableText>(find.byType(EditableText)).focusNode;
+      expect(identical(focusWithError, focusBefore), isTrue);
+      expect(focusWithError.hasFocus, isTrue);
+
+      errorNotifier.value = null;
+      await tester.pump();
+      final focusCleared =
+          tester.widget<EditableText>(find.byType(EditableText)).focusNode;
+      expect(identical(focusCleared, focusBefore), isTrue);
+      expect(focusCleared.hasFocus, isTrue);
     });
   });
 }

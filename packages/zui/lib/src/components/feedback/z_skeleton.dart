@@ -79,8 +79,8 @@ class _ZSkeletonState extends State<ZSkeleton>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final scopeElement =
-        context.getElementForInheritedWidgetOfExactType<_ZSkeletonShimmerScope>();
+    final scopeElement = context
+        .getElementForInheritedWidgetOfExactType<_ZSkeletonShimmerScope>();
     final scope = scopeElement != null
         ? context.dependOnInheritedElement(scopeElement)
             as _ZSkeletonShimmerScope
@@ -424,6 +424,26 @@ class _RenderZSkeletonShimmerBox extends RenderBox {
   }
 
   @override
+  double computeMinIntrinsicWidth(double height) =>
+      (_preferredWidth != null && _preferredWidth!.isFinite)
+          ? _preferredWidth!
+          : 0.0;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      (_preferredWidth != null && _preferredWidth!.isFinite)
+          ? _preferredWidth!
+          : 0.0;
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _preferredHeight.isFinite ? _preferredHeight : 0.0;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _preferredHeight.isFinite ? _preferredHeight : 0.0;
+
+  @override
   void performLayout() {
     size = BoxConstraints.tightFor(
       width: _preferredWidth,
@@ -493,7 +513,7 @@ class _RenderZSkeletonShimmerBox extends RenderBox {
           _paint,
         );
       case ZSkeletonShape.circle:
-        canvas.drawOval(rect, _paint);
+        canvas.drawCircle(rect.center, rect.shortestSide / 2, _paint);
     }
   }
 }
@@ -578,9 +598,7 @@ class _ZSkeletonGroupState extends State<ZSkeletonGroup>
   Widget build(BuildContext context) {
     final t = context.zTokens.skeletonTokens;
     final Animation<double>? scopeAnimation =
-        (widget.animate && !ZMotion.isReduced(context) && widget.count > 0)
-            ? _controller
-            : null;
+        _shouldAnimate ? _controller : null;
 
     Widget buildSkeletonContent() {
       return _ZSkeletonShimmerScope(

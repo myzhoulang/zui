@@ -256,4 +256,41 @@ void main() {
         .toList();
     expect(panelDecorations, isNot(contains(tokens.primarySoft)));
   });
+
+  testWidgets('full-width open dropdown panel follows viewport width changes',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      wrap(
+        ZDropdownMenu(
+          items: const [
+            ZDropdownMenuItem<Object?>(
+              title: '综合排序',
+              value: 'default',
+              options: [
+                ZDropdownOption(value: 'default', label: '综合排序'),
+                ZDropdownOption(value: 'price', label: '价格最低'),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(ZDropdownMenu.triggerKey(0)));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byKey(ZDropdownMenu.panelKey)).width, 360.0);
+
+    tester.view.physicalSize = const Size(600, 800);
+    await tester.pumpAndSettle();
+
+    final panelRect = tester.getRect(find.byKey(ZDropdownMenu.panelKey));
+    final anchorRect = tester.getRect(find.byType(ZDropdownMenu));
+    expect((panelRect.width - anchorRect.width).abs(), lessThanOrEqualTo(1.0));
+    expect(panelRect.width, 600.0);
+  });
 }

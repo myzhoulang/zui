@@ -445,13 +445,10 @@ class _ZFormRowState extends State<ZFormRow> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (isHorizontal && mainRowTopPad > 0)
-                  Padding(
-                    padding: EdgeInsets.only(top: mainRowTopPad),
-                    child: mainRow,
-                  )
-                else
-                  mainRow,
+                Padding(
+                  padding: EdgeInsets.only(top: mainRowTopPad),
+                  child: mainRow,
+                ),
                 if (hasSubtext) ...[
                   if (!isHorizontal) const SizedBox(height: ZSpacing.s1),
                   Padding(

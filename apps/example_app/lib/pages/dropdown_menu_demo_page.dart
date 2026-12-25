@@ -122,9 +122,7 @@ class _DropdownMenuDemoPageState extends State<DropdownMenuDemoPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 DemoSection(
-                  title: isZh
-                      ? '卡片内嵌（边界严丝合缝）'
-                      : 'Card-Inset (Flush Alignment)',
+                  title: isZh ? '卡片内嵌（边界严丝合缝）' : 'Card-Inset (Flush Alignment)',
                   description: isZh
                       ? '面板与遮罩自动贴合触发栏左右边界，选中态采用纯净底色与主色勾选'
                       : 'Panel and scrim align flush with the anchor card edges using clean checkmark selection',

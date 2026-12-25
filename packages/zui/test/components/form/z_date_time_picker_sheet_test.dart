@@ -183,6 +183,10 @@ void main() {
     testWidgets(
       'showDate uses equal 1:1:1 columns without drag handle, and dateTime 5 columns fit 360px at 1.5x',
       (tester) async {
+        tester.view.physicalSize = const Size(360, 812);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
         await tester.pumpWidget(
           _wrap(
             Builder(
@@ -216,7 +220,8 @@ void main() {
         expect((w1 - w2).abs(), lessThanOrEqualTo(1.0));
 
         // Ensure drag handle is hidden in TDesign-aligned date picker sheet.
-        final sheetTokens = ZTokens.fromPrimary(const Color(0xFF1EAD6F)).bottomSheet;
+        final sheetTokens =
+            ZTokens.fromPrimary(const Color(0xFF1EAD6F)).bottomSheet;
         final handleFinder = find.byWidgetPredicate(
           (w) =>
               w is Container &&

@@ -797,11 +797,13 @@ void main() {
         await tester.pump(const Duration(milliseconds: 630));
         final before = await _captureBoundary(tester, key);
         final probe = isGroup ? (200, 33) : (150, 9);
-        final beforePx = _pixelAt(before.bytes, before.width, probe.$1, probe.$2);
+        final beforePx =
+            _pixelAt(before.bytes, before.width, probe.$1, probe.$2);
         expect(
           beforePx.$1,
           greaterThan(baseR + 5),
-          reason: '${isGroup ? "group" : "standalone"} must be lit before switch',
+          reason:
+              '${isGroup ? "group" : "standalone"} must be lit before switch',
         );
 
         // Flip loading -> false and inspect first fade-out frame.
@@ -830,6 +832,111 @@ void main() {
         expect(SchedulerBinding.instance.transientCallbackCount, 0);
         expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
       }
+    });
+
+    testWidgets(
+        'preserves intrinsic size, centered circle contour, and stops childless group shimmer when loading becomes false',
+        (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final tokens = _themes.first.$2;
+
+      // 1. IntrinsicWidth preserves explicit width on animated skeleton.
+      await tester.pumpWidget(
+        _wrap(
+          const Center(
+            child: IntrinsicWidth(
+              child: ZSkeleton(
+                width: 120,
+                height: 16,
+                animate: true,
+              ),
+            ),
+          ),
+          tokens: tokens,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.getSize(find.byType(ZSkeleton)).width, 120.0);
+      expect(tester.getSize(find.byType(ZSkeleton)).height, 16.0);
+
+      // 2. Non-square circle bone renders a centered shortestSide circle, not an oval.
+      final circleKey = GlobalKey();
+      await tester.pumpWidget(
+        MaterialApp(
+          key: const ValueKey<String>('circle_contour'),
+          themeAnimationDuration: Duration.zero,
+          theme: tokens.toMaterialTheme(),
+          home: Scaffold(
+            backgroundColor: tokens.surface,
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: RepaintBoundary(
+                key: circleKey,
+                child: const ZSkeleton(
+                  width: 80,
+                  height: 40,
+                  shape: ZSkeletonShape.circle,
+                  animate: true,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(Duration.zero);
+      final circleImg = await _captureBoundary(tester, circleKey);
+      final outsidePx = _pixelAt(circleImg.bytes, circleImg.width, 5, 20);
+      final centerPx = _pixelAt(circleImg.bytes, circleImg.width, 40, 20);
+      final base = tokens.skeletonTokens.baseColor;
+      expect(outsidePx.$4, 0);
+      expect(
+        (centerPx.$1, centerPx.$2, centerPx.$3, centerPx.$4),
+        (
+          (base.r * 255).round(),
+          (base.g * 255).round(),
+          (base.b * 255).round(),
+          255,
+        ),
+      );
+
+      // 3. Childless ZSkeletonGroup drops shared animation when loading flips false.
+      final loading = ValueNotifier<bool>(true);
+      addTearDown(loading.dispose);
+      await tester.pumpWidget(
+        _wrap(
+          ValueListenableBuilder<bool>(
+            valueListenable: loading,
+            builder: (context, isLoading, _) => ZSkeletonGroup(
+              loading: isLoading,
+              preset: ZSkeletonPreset.listItem,
+              count: 1,
+              animate: true,
+            ),
+          ),
+          tokens: tokens,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 630));
+      loading.value = false;
+      await tester.pump();
+      await tester.pump();
+
+      final boxes = tester.widgetList<DecoratedBox>(
+        find.descendant(
+          of: find.byType(ZSkeleton),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      expect(boxes, isNotEmpty);
+      for (final box in boxes) {
+        final dec = box.decoration as BoxDecoration;
+        expect(dec.color, tokens.skeletonTokens.baseColor);
+        expect(dec.gradient, isNull);
+      }
+      expect(SchedulerBinding.instance.transientCallbackCount, 0);
     });
   });
 }

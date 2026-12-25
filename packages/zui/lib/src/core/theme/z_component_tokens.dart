@@ -770,7 +770,12 @@ class ZListTileTokens {
   Color get selectedBg => _t.surface;
   Color get disabledBg => _t.surface;
   Color get titleColor => _t.textPrimary;
-  Color get selectedTitleColor => _t.primary;
+  late final Color selectedTitleColor = _ensureNonTextContrast(
+    _t.primary,
+    [selectedBg],
+    _t,
+    minRatio: 4.5,
+  );
   Color get subtitleColor => _t.textSecondary;
   Color get valueColor => _t.textSecondary;
   Color get disabledText => _t.disabledText;

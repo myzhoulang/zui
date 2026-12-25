@@ -298,6 +298,7 @@ class _ZBottomSheetScaffold extends StatelessWidget {
     this.onConfirm,
     this.onClose,
     this.headerGestureBuilder,
+    this.removeContentTopPadding = false,
   });
 
   final Widget child;
@@ -315,6 +316,7 @@ class _ZBottomSheetScaffold extends StatelessWidget {
   final VoidCallback? onConfirm;
   final VoidCallback? onClose;
   final Widget Function(Widget header)? headerGestureBuilder;
+  final bool removeContentTopPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -437,11 +439,13 @@ class _ZBottomSheetScaffold extends StatelessWidget {
                 child: ColoredBox(color: t.dividerColor),
               ),
             Flexible(
-              child: MediaQuery.removePadding(
-                context: context,
-                removeTop: true,
-                child: child,
-              ),
+              child: (removeContentTopPadding || showDragHandle || hasHeader)
+                  ? MediaQuery.removePadding(
+                      context: context,
+                      removeTop: true,
+                      child: child,
+                    )
+                  : child,
             ),
             if (footer != null) footer!,
           ],
@@ -752,6 +756,7 @@ class _ZBottomSheetRoute<T> extends PopupRoute<T> {
             onCancel: onCancel,
             onConfirm: onConfirm,
             headerGestureBuilder: enableDrag ? wrapHeader : null,
+            removeContentTopPadding: true,
             child: Builder(builder: builder),
           ),
         ),
