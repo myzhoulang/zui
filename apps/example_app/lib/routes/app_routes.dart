@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:zui/zui.dart';
+import 'package:zui_showcase/zui_showcase.dart';
 
 import '../pages/app_bar_demo_page.dart';
 import '../pages/badge_demo_page.dart';
@@ -49,276 +50,53 @@ const kExampleThemes = <(String, Color)>[
   ('明媚黄', Color(0xFFFADB14)),
 ];
 
-/// 示例 App 路由常量。
-abstract final class AppRoutes {
-  static const String home = '/';
-  static const String button = '/components/button';
-  static const String tag = '/components/tag';
-  static const String badge = '/components/badge';
-  static const String filterChip = '/components/filter-chip';
-  static const String form = '/components/form';
-  static const String formRow = '/components/form-row';
-  static const String searchBar = '/components/search-bar';
-  static const String calendarSheet = '/components/calendar-sheet';
-  static const String passcodeKeyboard = '/components/passcode-keyboard';
-  static const String picker = '/components/picker';
-  static const String stepper = '/components/stepper';
-  static const String uploader = '/components/uploader';
-  static const String cascader = '/components/cascader';
-  static const String slider = '/components/slider';
-  static const String rate = '/components/rate';
-  static const String switchControl = '/components/switch';
-  static const String checkbox = '/components/checkbox';
-  static const String radio = '/components/radio';
-  static const String tabs = '/components/tabs';
-  static const String tabBar = '/components/tab-bar';
-  static const String dropdownMenu = '/components/dropdown-menu';
-  static const String appBar = '/components/app-bar';
-  static const String bottomBar = '/components/bottom-bar';
-  static const String listTile = '/components/list-tile';
-  static const String collapse = '/components/collapse';
-  static const String stepTimeline = '/components/step-timeline';
-  static const String noticeBanner = '/components/notice-banner';
-  static const String emptyState = '/components/empty-state';
-  static const String skeleton = '/components/skeleton';
-  static const String loadMore = '/components/load-more';
-  static const String dialog = '/components/dialog';
-  static const String toast = '/components/toast';
-  static const String bottomSheet = '/components/bottom-sheet';
-  static const String swipeCell = '/components/swipe-cell';
-  static const String pullRefresh = '/components/pull-refresh';
-  static const String pageSkeleton = '/components/page-skeleton';
-  static const String travelBookingFlow = '/flows/travel-booking';
-  static const String travelComponents = '/features/travel-components';
+typedef DemoGroup = ZShowcaseGroup;
+typedef DemoEntry = ZShowcaseEntry;
 
-  static const List<DemoGroup> componentGroups = <DemoGroup>[
-    DemoGroup(
-      titleZh: '基础组件',
-      titleEn: 'Basic Components',
-      entries: <DemoEntry>[
-        DemoEntry(
-          route: button,
-          labelZh: 'Button 按钮',
-          labelEn: 'Button',
-        ),
-        DemoEntry(
-          route: tag,
-          labelZh: 'Tag 标签',
-          labelEn: 'Tag',
-        ),
-        DemoEntry(
-          route: badge,
-          labelZh: 'Badge 徽标',
-          labelEn: 'Badge',
-        ),
-      ],
-    ),
-    DemoGroup(
-      titleZh: '表单与筛选',
-      titleEn: 'Form & Filter',
-      entries: <DemoEntry>[
-        DemoEntry(
-          route: filterChip,
-          labelZh: 'FilterChip 筛选标签',
-          labelEn: 'FilterChip',
-        ),
-        DemoEntry(
-          route: form,
-          labelZh: 'Form 表单',
-          labelEn: 'Form',
-        ),
-        DemoEntry(
-          route: formRow,
-          labelZh: 'FormRow 表单行',
-          labelEn: 'FormRow',
-        ),
-        DemoEntry(
-          route: searchBar,
-          labelZh: 'SearchBar 搜索栏',
-          labelEn: 'SearchBar',
-        ),
-        DemoEntry(
-          route: calendarSheet,
-          labelZh: 'CalendarSheet 日历选择器',
-          labelEn: 'CalendarSheet',
-        ),
-        DemoEntry(
-          route: picker,
-          labelZh: 'Picker 选择器',
-          labelEn: 'Picker',
-        ),
-        DemoEntry(
-          route: stepper,
-          labelZh: 'Stepper 步进器',
-          labelEn: 'Stepper',
-        ),
-        DemoEntry(
-          route: uploader,
-          labelZh: 'Uploader 上传',
-          labelEn: 'Uploader',
-        ),
-        DemoEntry(
-          route: cascader,
-          labelZh: 'Cascader 级联选择',
-          labelEn: 'Cascader',
-        ),
-        DemoEntry(
-          route: slider,
-          labelZh: 'Slider 滑块',
-          labelEn: 'Slider',
-        ),
-        DemoEntry(
-          route: rate,
-          labelZh: 'Rate 评分',
-          labelEn: 'Rate',
-        ),
-        DemoEntry(
-          route: passcodeKeyboard,
-          labelZh: 'Passcode & Keyboard 密码与安全键盘',
-          labelEn: 'Passcode & Keyboard',
-        ),
-        DemoEntry(
-          route: switchControl,
-          labelZh: 'Switch 开关',
-          labelEn: 'Switch',
-        ),
-        DemoEntry(
-          route: checkbox,
-          labelZh: 'Checkbox 复选框',
-          labelEn: 'Checkbox',
-        ),
-        DemoEntry(
-          route: radio,
-          labelZh: 'Radio 单选框',
-          labelEn: 'Radio',
-        ),
-      ],
-    ),
-    DemoGroup(
-      titleZh: '导航组件',
-      titleEn: 'Navigation Components',
-      entries: <DemoEntry>[
-        DemoEntry(
-          route: tabs,
-          labelZh: 'Tabs 标签页',
-          labelEn: 'Tabs',
-        ),
-        DemoEntry(
-          route: tabBar,
-          labelZh: 'TabBar 底部导航',
-          labelEn: 'TabBar',
-        ),
-        DemoEntry(
-          route: dropdownMenu,
-          labelZh: 'DropdownMenu 下拉菜单',
-          labelEn: 'DropdownMenu',
-        ),
-        DemoEntry(
-          route: appBar,
-          labelZh: 'AppBar 顶部导航栏',
-          labelEn: 'AppBar',
-        ),
-        DemoEntry(
-          route: bottomBar,
-          labelZh: 'BottomBar 底部操作栏',
-          labelEn: 'BottomBar',
-        ),
-      ],
-    ),
-    DemoGroup(
-      titleZh: '展示组件',
-      titleEn: 'Display Components',
-      entries: <DemoEntry>[
-        DemoEntry(
-          route: listTile,
-          labelZh: 'ListTile 列表项',
-          labelEn: 'ListTile',
-        ),
-        DemoEntry(
-          route: collapse,
-          labelZh: 'Collapse 折叠面板',
-          labelEn: 'Collapse',
-        ),
-        DemoEntry(
-          route: stepTimeline,
-          labelZh: 'StepTimeline 步骤时间轴',
-          labelEn: 'StepTimeline',
-        ),
-      ],
-    ),
-    DemoGroup(
-      titleZh: '状态与反馈',
-      titleEn: 'Status & Feedback',
-      entries: <DemoEntry>[
-        DemoEntry(
-          route: noticeBanner,
-          labelZh: 'NoticeBanner 通知横幅',
-          labelEn: 'NoticeBanner',
-        ),
-        DemoEntry(
-          route: emptyState,
-          labelZh: 'EmptyState 空状态',
-          labelEn: 'EmptyState',
-        ),
-        DemoEntry(
-          route: skeleton,
-          labelZh: 'Skeleton 骨架屏',
-          labelEn: 'Skeleton',
-        ),
-        DemoEntry(
-          route: loadMore,
-          labelZh: 'LoadMore 加载更多',
-          labelEn: 'LoadMore',
-        ),
-        DemoEntry(
-          route: dialog,
-          labelZh: 'Dialog 对话框',
-          labelEn: 'Dialog',
-        ),
-        DemoEntry(
-          route: toast,
-          labelZh: 'Toast 轻提示',
-          labelEn: 'Toast',
-        ),
-        DemoEntry(
-          route: bottomSheet,
-          labelZh: 'BottomSheet 底部弹窗',
-          labelEn: 'BottomSheet',
-        ),
-        DemoEntry(
-          route: swipeCell,
-          labelZh: 'SwipeCell 滑动操作',
-          labelEn: 'SwipeCell',
-        ),
-        DemoEntry(
-          route: pullRefresh,
-          labelZh: 'PullRefresh 下拉刷新',
-          labelEn: 'PullRefresh',
-        ),
-      ],
-    ),
-    DemoGroup(
-      titleZh: '组合示例',
-      titleEn: 'Composite Showcase',
-      entries: <DemoEntry>[
-        DemoEntry(
-          route: pageSkeleton,
-          labelZh: 'PageSkeleton 商旅页面骨架',
-          labelEn: 'Page Skeleton (1A + 2B)',
-        ),
-        DemoEntry(
-          route: travelBookingFlow,
-          labelZh: '商旅预订审批全链路',
-          labelEn: 'Travel Booking Flow',
-        ),
-        DemoEntry(
-          route: travelComponents,
-          labelZh: '商旅业务组件集',
-          labelEn: 'Travel Feature Components',
-        ),
-      ],
-    ),
-  ];
+/// 示例 App 路由常量（元数据统一来自 `ZShowcaseCatalog`）。
+abstract final class AppRoutes {
+  static const String home = ZShowcaseCatalog.home;
+  static const String button = ZShowcaseCatalog.button;
+  static const String tag = ZShowcaseCatalog.tag;
+  static const String badge = ZShowcaseCatalog.badge;
+  static const String filterChip = ZShowcaseCatalog.filterChip;
+  static const String form = ZShowcaseCatalog.form;
+  static const String formRow = ZShowcaseCatalog.formRow;
+  static const String searchBar = ZShowcaseCatalog.searchBar;
+  static const String calendarSheet = ZShowcaseCatalog.calendarSheet;
+  static const String passcodeKeyboard = ZShowcaseCatalog.passcodeKeyboard;
+  static const String picker = ZShowcaseCatalog.picker;
+  static const String stepper = ZShowcaseCatalog.stepper;
+  static const String uploader = ZShowcaseCatalog.uploader;
+  static const String cascader = ZShowcaseCatalog.cascader;
+  static const String slider = ZShowcaseCatalog.slider;
+  static const String rate = ZShowcaseCatalog.rate;
+  static const String switchControl = ZShowcaseCatalog.switchControl;
+  static const String checkbox = ZShowcaseCatalog.checkbox;
+  static const String radio = ZShowcaseCatalog.radio;
+  static const String tabs = ZShowcaseCatalog.tabs;
+  static const String tabBar = ZShowcaseCatalog.tabBar;
+  static const String dropdownMenu = ZShowcaseCatalog.dropdownMenu;
+  static const String appBar = ZShowcaseCatalog.appBar;
+  static const String bottomBar = ZShowcaseCatalog.bottomBar;
+  static const String listTile = ZShowcaseCatalog.listTile;
+  static const String collapse = ZShowcaseCatalog.collapse;
+  static const String stepTimeline = ZShowcaseCatalog.stepTimeline;
+  static const String noticeBanner = ZShowcaseCatalog.noticeBanner;
+  static const String emptyState = ZShowcaseCatalog.emptyState;
+  static const String skeleton = ZShowcaseCatalog.skeleton;
+  static const String loadMore = ZShowcaseCatalog.loadMore;
+  static const String dialog = ZShowcaseCatalog.dialog;
+  static const String toast = ZShowcaseCatalog.toast;
+  static const String bottomSheet = ZShowcaseCatalog.bottomSheet;
+  static const String swipeCell = ZShowcaseCatalog.swipeCell;
+  static const String pullRefresh = ZShowcaseCatalog.pullRefresh;
+  static const String pageSkeleton = ZShowcaseCatalog.pageSkeleton;
+  static const String travelBookingFlow = ZShowcaseCatalog.travelBookingFlow;
+  static const String travelComponents = ZShowcaseCatalog.travelComponents;
+
+  static const List<DemoGroup> componentGroups =
+      ZShowcaseCatalog.componentGroups;
 
   static Route<dynamic>? onGenerateRoute(
     RouteSettings settings, {
@@ -383,32 +161,4 @@ abstract final class AppRoutes {
       builder: builder,
     );
   }
-}
-
-class DemoGroup {
-  const DemoGroup({
-    required this.titleZh,
-    required this.titleEn,
-    required this.entries,
-  });
-
-  final String titleZh;
-  final String titleEn;
-  final List<DemoEntry> entries;
-
-  String localizedTitle(bool isZh) => isZh ? titleZh : titleEn;
-}
-
-class DemoEntry {
-  const DemoEntry({
-    required this.route,
-    required this.labelZh,
-    required this.labelEn,
-  });
-
-  final String route;
-  final String labelZh;
-  final String labelEn;
-
-  String localizedLabel(bool isZh) => isZh ? labelZh : labelEn;
 }

@@ -26,7 +26,14 @@ class ZTokens extends ThemeExtension<ZTokens> {
     required this.headerGradientEnd,
     this.brightness = Brightness.light,
     this.onPrimaryOverride,
-  });
+    Color? primaryBadgeSoft,
+    Color? warningSoft,
+    Color? successSoft,
+    Color? disabledBg,
+  })  : _primaryBadgeSoft = primaryBadgeSoft,
+        _warningSoft = warningSoft,
+        _successSoft = successSoft,
+        _disabledBg = disabledBg;
 
   /// 根据单个主色动态派生整套语义 Token，并严格锁定 [primary] 原值不变
   /// （避免 `ColorScheme.fromSeed` 的 HCT 算法篡改品牌主色）。
@@ -51,6 +58,10 @@ class ZTokens extends ThemeExtension<ZTokens> {
     Color? headerGradientMid,
     Color? headerGradientEnd,
     Color? onPrimaryOverride,
+    Color? primaryBadgeSoft,
+    Color? warningSoft,
+    Color? successSoft,
+    Color? disabledBg,
   }) {
     final isDark = brightness == Brightness.dark;
     final resolvedSurface =
@@ -100,6 +111,15 @@ class ZTokens extends ThemeExtension<ZTokens> {
           0.45,
         )!;
 
+    final resolvedPrimaryBadgeSoft =
+        primaryBadgeSoft ?? Color.lerp(resolvedSurface, primary, 0.28)!;
+    final resolvedWarningSoft =
+        warningSoft ?? Color.lerp(resolvedSurface, resolvedWarning, 0.10)!;
+    final resolvedSuccessSoft =
+        successSoft ?? Color.lerp(resolvedSurface, resolvedSuccess, 0.10)!;
+    final resolvedDisabledBg =
+        disabledBg ?? Color.lerp(resolvedBgPage, resolvedTextPrimary, 0.04)!;
+
     return ZTokens(
       primary: primary,
       primaryHover: resolvedPrimaryHover,
@@ -121,6 +141,10 @@ class ZTokens extends ThemeExtension<ZTokens> {
       headerGradientEnd: resolvedHeaderGradientEnd,
       brightness: brightness,
       onPrimaryOverride: resolvedOnPrimary,
+      primaryBadgeSoft: resolvedPrimaryBadgeSoft,
+      warningSoft: resolvedWarningSoft,
+      successSoft: resolvedSuccessSoft,
+      disabledBg: resolvedDisabledBg,
     );
   }
 
@@ -164,27 +188,32 @@ class ZTokens extends ThemeExtension<ZTokens> {
   /// 可选主色前景色覆写，用于在浅色主色或暗黑模式下提供高对比度前景。
   final Color? onPrimaryOverride;
 
+  final Color? _primaryBadgeSoft;
+  final Color? _warningSoft;
+  final Color? _successSoft;
+  final Color? _disabledBg;
+
   static final Expando<_ZTokensDerivedCache> _derivedCache =
       Expando<_ZTokensDerivedCache>('ZTokens._derivedCache');
 
   _ZTokensDerivedCache get _cache =>
       _derivedCache[this] ??= _ZTokensDerivedCache(this);
 
-  // --- 派生色：公式生成，不占 token 表。必须 lerp 出不透明色，不能用透明色叠主色 ---
+  // --- 派生色：由 fromPrimary 预计算，直接 const 构造时按原公式回退并缓存 ---
   /// 选中态角标底：primary 28% 混表面色。
-  Color get primaryBadgeSoft => _cache.primaryBadgeSoft;
+  Color get primaryBadgeSoft => _primaryBadgeSoft ?? _cache.primaryBadgeSoft;
 
   /// 警示条浅底：warning 10% 混表面色。
-  Color get warningSoft => _cache.warningSoft;
+  Color get warningSoft => _warningSoft ?? _cache.warningSoft;
 
   /// 成功浅底：success 10% 混表面色。
-  Color get successSoft => _cache.successSoft;
+  Color get successSoft => _successSoft ?? _cache.successSoft;
 
   /// 主色上的文字/图标色。
   Color get onPrimary => onPrimaryOverride ?? surface;
 
   /// 禁用态背景：与页面底色和卡片底色均保持柔和区分。
-  Color get disabledBg => _cache.disabledBg;
+  Color get disabledBg => _disabledBg ?? _cache.disabledBg;
   Color get disabledText => textPlaceholder;
   Color get skeleton => border;
 
@@ -250,28 +279,64 @@ class ZTokens extends ThemeExtension<ZTokens> {
     Color? headerGradientEnd,
     Brightness? brightness,
     Color? onPrimaryOverride,
+    Color? primaryBadgeSoft,
+    Color? warningSoft,
+    Color? successSoft,
+    Color? disabledBg,
   }) {
+    final nextPrimary = primary ?? this.primary;
+    final nextWarning = warning ?? this.warning;
+    final nextSuccess = success ?? this.success;
+    final nextTextPrimary = textPrimary ?? this.textPrimary;
+    final nextBgPage = bgPage ?? this.bgPage;
+    final nextSurface = surface ?? this.surface;
+
+    final primaryBadgeChanged =
+        nextSurface != this.surface || nextPrimary != this.primary;
+    final warningSoftChanged =
+        nextSurface != this.surface || nextWarning != this.warning;
+    final successSoftChanged =
+        nextSurface != this.surface || nextSuccess != this.success;
+    final disabledBgChanged =
+        nextBgPage != this.bgPage || nextTextPrimary != this.textPrimary;
+
     return ZTokens(
-      primary: primary ?? this.primary,
+      primary: nextPrimary,
       primaryHover: primaryHover ?? this.primaryHover,
       primarySoft: primarySoft ?? this.primarySoft,
       danger: danger ?? this.danger,
       dangerSoft: dangerSoft ?? this.dangerSoft,
-      warning: warning ?? this.warning,
-      success: success ?? this.success,
+      warning: nextWarning,
+      success: nextSuccess,
       price: price ?? this.price,
-      textPrimary: textPrimary ?? this.textPrimary,
+      textPrimary: nextTextPrimary,
       textSecondary: textSecondary ?? this.textSecondary,
       textTertiary: textTertiary ?? this.textTertiary,
       textPlaceholder: textPlaceholder ?? this.textPlaceholder,
-      bgPage: bgPage ?? this.bgPage,
-      surface: surface ?? this.surface,
+      bgPage: nextBgPage,
+      surface: nextSurface,
       border: border ?? this.border,
       headerGradientStart: headerGradientStart ?? this.headerGradientStart,
       headerGradientMid: headerGradientMid ?? this.headerGradientMid,
       headerGradientEnd: headerGradientEnd ?? this.headerGradientEnd,
       brightness: brightness ?? this.brightness,
       onPrimaryOverride: onPrimaryOverride ?? this.onPrimaryOverride,
+      primaryBadgeSoft: primaryBadgeSoft ??
+          (primaryBadgeChanged
+              ? Color.lerp(nextSurface, nextPrimary, 0.28)!
+              : _primaryBadgeSoft),
+      warningSoft: warningSoft ??
+          (warningSoftChanged
+              ? Color.lerp(nextSurface, nextWarning, 0.10)!
+              : _warningSoft),
+      successSoft: successSoft ??
+          (successSoftChanged
+              ? Color.lerp(nextSurface, nextSuccess, 0.10)!
+              : _successSoft),
+      disabledBg: disabledBg ??
+          (disabledBgChanged
+              ? Color.lerp(nextBgPage, nextTextPrimary, 0.04)!
+              : _disabledBg),
     );
   }
 
@@ -300,6 +365,10 @@ class ZTokens extends ThemeExtension<ZTokens> {
       headerGradientEnd: c(headerGradientEnd, other.headerGradientEnd),
       brightness: t < 0.5 ? brightness : other.brightness,
       onPrimaryOverride: Color.lerp(onPrimary, other.onPrimary, t),
+      primaryBadgeSoft: c(primaryBadgeSoft, other.primaryBadgeSoft),
+      warningSoft: c(warningSoft, other.warningSoft),
+      successSoft: c(successSoft, other.successSoft),
+      disabledBg: c(disabledBg, other.disabledBg),
     );
   }
 
@@ -326,7 +395,11 @@ class ZTokens extends ThemeExtension<ZTokens> {
         other.headerGradientMid == headerGradientMid &&
         other.headerGradientEnd == headerGradientEnd &&
         other.brightness == brightness &&
-        other.onPrimaryOverride == onPrimaryOverride;
+        other.onPrimaryOverride == onPrimaryOverride &&
+        other.primaryBadgeSoft == primaryBadgeSoft &&
+        other.warningSoft == warningSoft &&
+        other.successSoft == successSoft &&
+        other.disabledBg == disabledBg;
   }
 
   @override
@@ -351,6 +424,10 @@ class ZTokens extends ThemeExtension<ZTokens> {
         headerGradientEnd,
         brightness,
         onPrimaryOverride,
+        primaryBadgeSoft,
+        warningSoft,
+        successSoft,
+        disabledBg,
       ]);
 }
 
@@ -437,9 +514,17 @@ abstract final class ZTextStyles {
   );
 }
 
-/// 动效时长
+/// 动效时长与减弱动效策略
 abstract final class ZMotion {
   static const Duration fast = Duration(milliseconds: 150);
   static const Duration normal = Duration(milliseconds: 250);
   static const Duration slow = Duration(milliseconds: 350);
+
+  /// 返回当前上下文是否启用了系统减弱动效设置。
+  static bool isReduced(BuildContext context) =>
+      MediaQuery.disableAnimationsOf(context);
+
+  /// 根据系统减弱动效设置解析动效时长；启用减弱动效时返回 [Duration.zero]。
+  static Duration resolve(BuildContext context, Duration duration) =>
+      isReduced(context) ? Duration.zero : duration;
 }

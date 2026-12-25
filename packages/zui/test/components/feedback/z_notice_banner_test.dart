@@ -26,6 +26,7 @@ Widget _wrap(
   ZTokens? tokens,
   double width = 375,
   double textScale = 1.0,
+  bool disableAnimations = false,
 }) {
   final effectiveTokens = tokens ?? _themes.first.$2;
   return MaterialApp(
@@ -37,6 +38,7 @@ Widget _wrap(
       data: MediaQueryData(
         size: Size(width, 812),
         textScaler: TextScaler.linear(textScale),
+        disableAnimations: disableAnimations,
       ),
       child: innerChild!,
     ),
@@ -359,6 +361,188 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       expect(tester.takeException(), isNull);
+      expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets(
+        'marquee duplicates overflowing text with ExcludeSemantics and wraps seamlessly',
+        (tester) async {
+      final semanticsHandle = tester.ensureSemantics();
+      try {
+        const text = '这是一条用于验证无缝循环与无障碍语义去重的超长跑马灯提示公告文案';
+        await tester.pumpWidget(
+          _wrap(
+            const SizedBox(
+              width: 200,
+              child: ZNoticeBanner(
+                text: text,
+                mode: ZNoticeBannerMode.marquee,
+              ),
+            ),
+            width: 390,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+
+        final scrollFinder = find.descendant(
+          of: find.byType(ZNoticeBanner),
+          matching: find.byType(SingleChildScrollView),
+        );
+        final textFinders = find.descendant(
+          of: scrollFinder,
+          matching: find.text(text),
+        );
+        expect(textFinders, findsNWidgets(2));
+
+        final excludedCopy = find.descendant(
+          of: find.descendant(
+            of: scrollFinder,
+            matching: find.byType(ExcludeSemantics),
+          ),
+          matching: find.text(text),
+        );
+        expect(excludedCopy, findsOneWidget);
+
+        // Screen readers should only see the announcement once.
+        expect(find.bySemanticsLabel(text), findsOneWidget);
+
+        final scrollView = tester.widget<SingleChildScrollView>(scrollFinder);
+        final controller = scrollView.controller!;
+        final maxExtent = controller.position.maxScrollExtent;
+        expect(maxExtent, greaterThan(0));
+
+        await tester.pump(const Duration(milliseconds: 500));
+        final offset1 = controller.offset;
+        expect(offset1, greaterThan(0));
+
+        await tester.pump(const Duration(milliseconds: 500));
+        final offset2 = controller.offset;
+        expect(offset2, greaterThan(offset1));
+
+        // Advance well past one loop duration to confirm seamless wrap without error.
+        for (var i = 0; i < 30; i++) {
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+        expect(tester.takeException(), isNull);
+        expect(controller.offset, greaterThanOrEqualTo(0));
+        expect(controller.offset, lessThanOrEqualTo(maxExtent));
+      } finally {
+        semanticsHandle.dispose();
+      }
+    });
+
+    testWidgets(
+        'marquee scrolls at a constant pixel-per-second velocity across message lengths',
+        (tester) async {
+      const mediumText = '这是一条中等长度的溢出错峰出行公告提示信息内容';
+      const veryLongText =
+          '这是一条非常非常长的商旅出行预警与公告提示信息内容，用来验证不同文案长度下跑马灯保持恒定的每秒像素滚动速度';
+
+      await tester.pumpWidget(
+        _wrap(
+          const SizedBox(
+            width: 180,
+            child: ZNoticeBanner(
+              text: mediumText,
+              mode: ZNoticeBannerMode.marquee,
+            ),
+          ),
+          width: 390,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      final mediumOffset = tester
+          .widget<SingleChildScrollView>(
+            find.descendant(
+              of: find.byType(ZNoticeBanner),
+              matching: find.byType(SingleChildScrollView),
+            ),
+          )
+          .controller!
+          .offset;
+
+      await tester.pumpWidget(
+        _wrap(
+          const SizedBox(
+            width: 180,
+            child: ZNoticeBanner(
+              key: ValueKey<String>('long_banner'),
+              text: veryLongText,
+              mode: ZNoticeBannerMode.marquee,
+            ),
+          ),
+          width: 390,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      final longOffset = tester
+          .widget<SingleChildScrollView>(
+            find.descendant(
+              of: find.byType(ZNoticeBanner),
+              matching: find.byType(SingleChildScrollView),
+            ),
+          )
+          .controller!
+          .offset;
+
+      expect(mediumOffset, greaterThan(15));
+      expect(longOffset, greaterThan(15));
+      expect((mediumOffset - longOffset).abs(), lessThan(2.0));
+    });
+
+    testWidgets(
+        'marquee stops scrolling and displays readable static text when disableAnimations is true',
+        (tester) async {
+      const text = '这是一条在减弱动效模式下应当静止完整展示的超长商旅公告提示文案内容';
+      final reducedNotifier = ValueNotifier<bool>(true);
+      addTearDown(reducedNotifier.dispose);
+
+      Widget buildBanner() {
+        return ValueListenableBuilder<bool>(
+          valueListenable: reducedNotifier,
+          builder: (context, reduced, _) => _wrap(
+            const SizedBox(
+              width: 200,
+              child: ZNoticeBanner(
+                text: text,
+                mode: ZNoticeBannerMode.marquee,
+              ),
+            ),
+            width: 390,
+            disableAnimations: reduced,
+          ),
+        );
+      }
+
+      await tester.pumpWidget(buildBanner());
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(tester.takeException(), isNull);
+      expect(SchedulerBinding.instance.transientCallbackCount, 0);
+      expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+      expect(find.text(text), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(ZNoticeBanner),
+          matching: find.byType(SingleChildScrollView),
+        ),
+        findsNothing,
+      );
+
+      // Turning reduced motion off resumes marquee scrolling.
+      reducedNotifier.value = false;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(SchedulerBinding.instance.transientCallbackCount, 1);
+      expect(SchedulerBinding.instance.hasScheduledFrame, isTrue);
+
+      // Turning reduced motion back on stops and disposes the ticker cleanly.
+      reducedNotifier.value = true;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(SchedulerBinding.instance.transientCallbackCount, 0);
       expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
     });
   });

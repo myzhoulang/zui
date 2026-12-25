@@ -232,6 +232,112 @@ class _ZBaseButtonState extends State<ZBaseButton> {
     return raw;
   }
 
+  Color _resolveSolidBg(ZButtonTokens t, ZBaseButtonColor color) =>
+      switch (color) {
+        ZBaseButtonColor.primary => t.primaryBg,
+        ZBaseButtonColor.danger => t.dangerBg,
+        ZBaseButtonColor.warning => t.warningBg,
+        ZBaseButtonColor.success => t.successBg,
+        ZBaseButtonColor.defaultColor => t.defaultSolidBg,
+      };
+
+  Color _resolveSolidHoverBg(ZButtonTokens t, ZBaseButtonColor color) =>
+      switch (color) {
+        ZBaseButtonColor.primary => t.primaryBgHover,
+        ZBaseButtonColor.danger => t.dangerBgHover,
+        ZBaseButtonColor.warning => t.warningBgHover,
+        ZBaseButtonColor.success => t.successBgHover,
+        ZBaseButtonColor.defaultColor => t.defaultSolidHoverBg,
+      };
+
+  Color _resolveSolidPressedBg(ZButtonTokens t, ZBaseButtonColor color) =>
+      switch (color) {
+        ZBaseButtonColor.primary => t.primaryBgPressed,
+        ZBaseButtonColor.danger => t.dangerBgPressed,
+        ZBaseButtonColor.warning => t.warningBgPressed,
+        ZBaseButtonColor.success => t.successBgPressed,
+        ZBaseButtonColor.defaultColor => t.defaultSolidPressedBg,
+      };
+
+  Color _resolveSolidFg(ZButtonTokens t, ZBaseButtonColor color) =>
+      switch (color) {
+        ZBaseButtonColor.primary => t.primaryText,
+        ZBaseButtonColor.danger => t.dangerText,
+        ZBaseButtonColor.warning => t.warningText,
+        ZBaseButtonColor.success => t.successText,
+        ZBaseButtonColor.defaultColor => t.defaultSolidText,
+      };
+
+  Color _resolveSoftBg(ZButtonTokens t, ZBaseButtonColor color) =>
+      switch (color) {
+        ZBaseButtonColor.primary => t.primarySoftBg,
+        ZBaseButtonColor.danger => t.dangerSoftBg,
+        ZBaseButtonColor.warning => t.warningSoftBg,
+        ZBaseButtonColor.success => t.successSoftBg,
+        ZBaseButtonColor.defaultColor => t.defaultFilledBg,
+      };
+
+  Color _resolveSoftHoverBg(ZButtonTokens t, ZBaseButtonColor color) =>
+      switch (color) {
+        ZBaseButtonColor.primary => t.primarySoftHoverBg,
+        ZBaseButtonColor.danger => t.dangerSoftHoverBg,
+        ZBaseButtonColor.warning => t.warningSoftHoverBg,
+        ZBaseButtonColor.success => t.successSoftHoverBg,
+        ZBaseButtonColor.defaultColor => t.defaultFilledHoverBg,
+      };
+
+  Color _resolveSoftPressedBg(ZButtonTokens t, ZBaseButtonColor color) =>
+      switch (color) {
+        ZBaseButtonColor.primary => t.primarySoftPressedBg,
+        ZBaseButtonColor.danger => t.dangerSoftPressedBg,
+        ZBaseButtonColor.warning => t.warningSoftPressedBg,
+        ZBaseButtonColor.success => t.successSoftPressedBg,
+        ZBaseButtonColor.defaultColor => t.defaultFilledPressedBg,
+      };
+
+  Color _resolveAccent(ZButtonTokens t, ZBaseButtonColor color) =>
+      switch (color) {
+        ZBaseButtonColor.primary => t.primaryBg,
+        ZBaseButtonColor.danger => t.dangerBg,
+        ZBaseButtonColor.warning => t.warningBg,
+        ZBaseButtonColor.success => t.successBg,
+        ZBaseButtonColor.defaultColor => t.defaultText,
+      };
+
+  Color _resolveAccentHover(ZButtonTokens t, ZBaseButtonColor color) =>
+      switch (color) {
+        ZBaseButtonColor.primary => t.primaryBgHover,
+        ZBaseButtonColor.danger => t.dangerBgHover,
+        ZBaseButtonColor.warning => t.warningBgHover,
+        ZBaseButtonColor.success => t.successBgHover,
+        ZBaseButtonColor.defaultColor => t.primaryBg,
+      };
+
+  Color _resolveAccentPressed(ZButtonTokens t, ZBaseButtonColor color) =>
+      switch (color) {
+        ZBaseButtonColor.primary => t.primaryBgPressed,
+        ZBaseButtonColor.danger => t.dangerBgPressed,
+        ZBaseButtonColor.warning => t.warningBgPressed,
+        ZBaseButtonColor.success => t.successBgPressed,
+        ZBaseButtonColor.defaultColor => t.primaryBgPressed,
+      };
+
+  Color _resolveAccentBorder(ZButtonTokens t, ZBaseButtonColor color) =>
+      switch (color) {
+        ZBaseButtonColor.primary => t.secondaryBorder,
+        ZBaseButtonColor.danger => t.dangerBg,
+        ZBaseButtonColor.warning => t.warningBg,
+        ZBaseButtonColor.success => t.successBg,
+        ZBaseButtonColor.defaultColor => t.defaultBorder,
+      };
+
+  Color _resolveInteractiveAccent(ZButtonTokens t, ZBaseButtonColor color) =>
+      _pressed
+          ? _resolveAccentPressed(t, color)
+          : _hovered
+              ? _resolveAccentHover(t, color)
+              : _resolveAccent(t, color);
+
   _ZButtonStyleColors _resolveColors({
     required ZButtonTokens t,
     required ZBaseButtonColor color,
@@ -239,86 +345,6 @@ class _ZBaseButtonState extends State<ZBaseButton> {
     required bool isDisabled,
     required bool isGhost,
   }) {
-    final (
-      solidBg,
-      solidHoverBg,
-      solidPressedBg,
-      solidFg,
-      softBg,
-      softHoverBg,
-      softPressedBg,
-      accent,
-      accentHover,
-      accentPressed,
-      accentBorder,
-    ) = switch (color) {
-      ZBaseButtonColor.primary => (
-          t.primaryBg,
-          t.primaryBgHover,
-          t.primaryBgPressed,
-          t.primaryText,
-          t.primarySoftBg,
-          t.primarySoftHoverBg,
-          t.primarySoftPressedBg,
-          t.primaryBg,
-          t.primaryBgHover,
-          t.primaryBgPressed,
-          t.secondaryBorder,
-        ),
-      ZBaseButtonColor.danger => (
-          t.dangerBg,
-          t.dangerBgHover,
-          t.dangerBgPressed,
-          t.dangerText,
-          t.dangerSoftBg,
-          t.dangerSoftHoverBg,
-          t.dangerSoftPressedBg,
-          t.dangerBg,
-          t.dangerBgHover,
-          t.dangerBgPressed,
-          t.dangerBg,
-        ),
-      ZBaseButtonColor.warning => (
-          t.warningBg,
-          t.warningBgHover,
-          t.warningBgPressed,
-          t.warningText,
-          t.warningSoftBg,
-          t.warningSoftHoverBg,
-          t.warningSoftPressedBg,
-          t.warningBg,
-          t.warningBgHover,
-          t.warningBgPressed,
-          t.warningBg,
-        ),
-      ZBaseButtonColor.success => (
-          t.successBg,
-          t.successBgHover,
-          t.successBgPressed,
-          t.successText,
-          t.successSoftBg,
-          t.successSoftHoverBg,
-          t.successSoftPressedBg,
-          t.successBg,
-          t.successBgHover,
-          t.successBgPressed,
-          t.successBg,
-        ),
-      ZBaseButtonColor.defaultColor => (
-          t.defaultSolidBg,
-          t.defaultSolidHoverBg,
-          t.defaultSolidPressedBg,
-          t.defaultSolidText,
-          t.defaultFilledBg,
-          t.defaultFilledHoverBg,
-          t.defaultFilledPressedBg,
-          t.defaultText,
-          t.primaryBg,
-          t.primaryBgPressed,
-          t.defaultBorder,
-        ),
-    };
-
     if (isGhost) {
       final hasBorder = variant == ZBaseButtonVariant.solid ||
           variant == ZBaseButtonVariant.gradient ||
@@ -331,19 +357,17 @@ class _ZBaseButtonState extends State<ZBaseButton> {
           border: hasBorder ? t.ghostDisabledColor : null,
         );
       }
-      final ghostAccent =
-          color == ZBaseButtonColor.defaultColor ? t.ghostDefaultColor : accent;
-      final ghostHover = color == ZBaseButtonColor.defaultColor
-          ? t.primaryBgHover
-          : accentHover;
-      final ghostPressed = color == ZBaseButtonColor.defaultColor
-          ? t.primaryBgPressed
-          : accentPressed;
       final fg = _pressed
-          ? ghostPressed
+          ? (color == ZBaseButtonColor.defaultColor
+              ? t.primaryBgPressed
+              : _resolveAccentPressed(t, color))
           : _hovered
-              ? ghostHover
-              : ghostAccent;
+              ? (color == ZBaseButtonColor.defaultColor
+                  ? t.primaryBgHover
+                  : _resolveAccentHover(t, color))
+              : (color == ZBaseButtonColor.defaultColor
+                  ? t.ghostDefaultColor
+                  : _resolveAccent(t, color));
       return _ZButtonStyleColors(
         bg: Colors.transparent,
         fg: fg,
@@ -355,12 +379,7 @@ class _ZBaseButtonState extends State<ZBaseButton> {
       return switch (variant) {
         ZBaseButtonVariant.solid ||
         ZBaseButtonVariant.gradient ||
-        ZBaseButtonVariant.filled =>
-          _ZButtonStyleColors(
-            bg: t.disabledBg,
-            fg: t.disabledText,
-            border: t.disabledBorder,
-          ),
+        ZBaseButtonVariant.filled ||
         ZBaseButtonVariant.outlined ||
         ZBaseButtonVariant.dashed =>
           _ZButtonStyleColors(
@@ -378,96 +397,89 @@ class _ZBaseButtonState extends State<ZBaseButton> {
       };
     }
 
-    if (variant == ZBaseButtonVariant.gradient) {
-      final baseGradient = widget.gradient ??
-          switch (color) {
-            ZBaseButtonColor.primary => t.primaryGradient,
-            ZBaseButtonColor.danger => t.dangerGradient,
-            ZBaseButtonColor.warning => t.warningGradient,
-            ZBaseButtonColor.success => t.successGradient,
-            ZBaseButtonColor.defaultColor => t.defaultGradient,
-          };
-      final activeGradient = baseGradient is LinearGradient
-          ? (_pressed
-              ? t.gradientForPressed(baseGradient)
-              : _hovered
-                  ? t.gradientForHover(baseGradient)
-                  : baseGradient)
-          : baseGradient;
-      return _ZButtonStyleColors(
-        bg: Colors.transparent,
-        fg: solidFg,
-        border: null,
-        gradient: activeGradient,
-      );
-    }
-
-    return switch (variant) {
-      ZBaseButtonVariant.solid => _ZButtonStyleColors(
-          bg: _pressed
-              ? solidPressedBg
-              : _hovered
-                  ? solidHoverBg
-                  : solidBg,
-          fg: solidFg,
+    switch (variant) {
+      case ZBaseButtonVariant.gradient:
+        final baseGradient = widget.gradient ??
+            switch (color) {
+              ZBaseButtonColor.primary => t.primaryGradient,
+              ZBaseButtonColor.danger => t.dangerGradient,
+              ZBaseButtonColor.warning => t.warningGradient,
+              ZBaseButtonColor.success => t.successGradient,
+              ZBaseButtonColor.defaultColor => t.defaultGradient,
+            };
+        final activeGradient = baseGradient is LinearGradient
+            ? (_pressed
+                ? t.gradientForPressed(baseGradient)
+                : _hovered
+                    ? t.gradientForHover(baseGradient)
+                    : baseGradient)
+            : baseGradient;
+        return _ZButtonStyleColors(
+          bg: Colors.transparent,
+          fg: _resolveSolidFg(t, color),
           border: null,
-        ),
-      ZBaseButtonVariant.outlined ||
-      ZBaseButtonVariant.dashed =>
-        _ZButtonStyleColors(
+          gradient: activeGradient,
+        );
+      case ZBaseButtonVariant.solid:
+        return _ZButtonStyleColors(
+          bg: _pressed
+              ? _resolveSolidPressedBg(t, color)
+              : _hovered
+                  ? _resolveSolidHoverBg(t, color)
+                  : _resolveSolidBg(t, color),
+          fg: _resolveSolidFg(t, color),
+          border: null,
+        );
+      case ZBaseButtonVariant.outlined:
+      case ZBaseButtonVariant.dashed:
+        if (_pressed) {
+          final active = _resolveAccentPressed(t, color);
+          return _ZButtonStyleColors(
+            bg: t.defaultBg,
+            fg: active,
+            border: active,
+          );
+        }
+        if (_hovered) {
+          final active = _resolveAccentHover(t, color);
+          return _ZButtonStyleColors(
+            bg: t.defaultBg,
+            fg: active,
+            border: active,
+          );
+        }
+        return _ZButtonStyleColors(
           bg: t.defaultBg,
-          fg: _pressed
-              ? accentPressed
-              : _hovered
-                  ? accentHover
-                  : accent,
-          border: _pressed
-              ? accentPressed
-              : _hovered
-                  ? accentHover
-                  : accentBorder,
-        ),
-      ZBaseButtonVariant.filled => _ZButtonStyleColors(
+          fg: _resolveAccent(t, color),
+          border: _resolveAccentBorder(t, color),
+        );
+      case ZBaseButtonVariant.filled:
+        return _ZButtonStyleColors(
           bg: _pressed
-              ? softPressedBg
+              ? _resolveSoftPressedBg(t, color)
               : _hovered
-                  ? softHoverBg
-                  : softBg,
-          fg: _pressed
-              ? accentPressed
-              : _hovered
-                  ? accentHover
-                  : accent,
+                  ? _resolveSoftHoverBg(t, color)
+                  : _resolveSoftBg(t, color),
+          fg: _resolveInteractiveAccent(t, color),
           border: null,
-        ),
-      ZBaseButtonVariant.text => _ZButtonStyleColors(
+        );
+      case ZBaseButtonVariant.text:
+        return _ZButtonStyleColors(
           bg: _pressed
-              ? softPressedBg
+              ? _resolveSoftPressedBg(t, color)
               : _hovered
-                  ? softHoverBg
+                  ? _resolveSoftHoverBg(t, color)
                   : Colors.transparent,
-          fg: _pressed
-              ? accentPressed
-              : _hovered
-                  ? accentHover
-                  : accent,
+          fg: _resolveInteractiveAccent(t, color),
           border: null,
-        ),
-      ZBaseButtonVariant.gradient => _ZButtonStyleColors(
+        );
+      case ZBaseButtonVariant.link:
+        return _ZButtonStyleColors(
           bg: Colors.transparent,
-          fg: solidFg,
+          fg: _resolveInteractiveAccent(t, color),
           border: null,
-        ),
-      ZBaseButtonVariant.link => _ZButtonStyleColors(
-          bg: Colors.transparent,
-          fg: _pressed
-              ? accentPressed
-              : _hovered
-                  ? accentHover
-                  : accent,
-          border: null,
-        ),
-    };
+        );
+    }
   }
 
   BorderRadius _resolveBorderRadius({
