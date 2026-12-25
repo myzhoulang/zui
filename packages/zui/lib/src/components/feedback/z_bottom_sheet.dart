@@ -764,7 +764,7 @@ class _ZDraggableSheetHostState extends State<_ZDraggableSheetHost>
   final GlobalKey _sheetKey = GlobalKey();
   late final AnimationController _snapController;
   Animation<double>? _snapAnimation;
-  double _dragOffset = 0;
+  final ValueNotifier<double> _dragOffset = ValueNotifier<double>(0);
 
   @override
   void initState() {
@@ -775,7 +775,7 @@ class _ZDraggableSheetHostState extends State<_ZDraggableSheetHost>
     )..addListener(() {
         final anim = _snapAnimation;
         if (anim != null && mounted) {
-          setState(() => _dragOffset = anim.value);
+          _dragOffset.value = anim.value;
         }
       });
   }
@@ -783,6 +783,7 @@ class _ZDraggableSheetHostState extends State<_ZDraggableSheetHost>
   @override
   void dispose() {
     _snapController.dispose();
+    _dragOffset.dispose();
     super.dispose();
   }
 
@@ -793,19 +794,18 @@ class _ZDraggableSheetHostState extends State<_ZDraggableSheetHost>
   }
 
   void _handleDragUpdate(DragUpdateDetails details) {
-    final nextOffset = _dragOffset + details.delta.dy;
-    setState(() {
-      _dragOffset = nextOffset < 0 ? 0 : nextOffset;
-    });
+    final nextOffset = _dragOffset.value + details.delta.dy;
+    _dragOffset.value = nextOffset < 0 ? 0 : nextOffset;
   }
 
   void _handleDragEnd(DragEndDetails details) {
     final box = _sheetKey.currentContext?.findRenderObject() as RenderBox?;
     final sheetHeight = (box?.size.height ?? 300).clamp(1.0, double.infinity);
     final velocity = details.primaryVelocity ?? 0;
+    final currentOffset = _dragOffset.value;
 
     final shouldDismiss =
-        _dragOffset > sheetHeight * widget.dismissProgressThreshold ||
+        currentOffset > sheetHeight * widget.dismissProgressThreshold ||
             velocity > widget.dismissVelocityThreshold;
 
     if (shouldDismiss) {
@@ -813,7 +813,7 @@ class _ZDraggableSheetHostState extends State<_ZDraggableSheetHost>
       return;
     }
 
-    _snapAnimation = Tween<double>(begin: _dragOffset, end: 0).animate(
+    _snapAnimation = Tween<double>(begin: currentOffset, end: 0).animate(
       CurvedAnimation(parent: _snapController, curve: Curves.easeOutCubic),
     );
     _snapController.forward(from: 0);
@@ -836,8 +836,14 @@ class _ZDraggableSheetHostState extends State<_ZDraggableSheetHost>
         begin: const Offset(0, 1),
         end: Offset.zero,
       ).animate(widget.animation),
-      child: Transform.translate(
-        offset: Offset(0, _dragOffset),
+      child: ValueListenableBuilder<double>(
+        valueListenable: _dragOffset,
+        builder: (context, dragOffset, child) {
+          return Transform.translate(
+            offset: Offset(0, dragOffset),
+            child: child,
+          );
+        },
         child: KeyedSubtree(
           key: _sheetKey,
           child: widget.childBuilder(context, _wrapHeader),
