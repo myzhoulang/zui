@@ -28,8 +28,10 @@ class ZToastController {
 
   OverlayEntry? _entry;
   VoidCallback? _onDismissRequest;
+  VoidCallback? _onImmediateDismiss;
   bool _active = true;
   bool _closed = false;
+  bool _notifierDisposed = false;
 
   /// 当前轻提示是否仍处于展示状态。
   bool get isActive => _active && !_closed;
@@ -80,6 +82,12 @@ class ZToastController {
 
     if (immediate) {
       _removeEntry();
+      final immediateDismiss = _onImmediateDismiss;
+      _onImmediateDismiss = null;
+      if (immediateDismiss != null) {
+        immediateDismiss();
+        _disposeNotifier();
+      }
       onClose?.call();
       return;
     }
@@ -89,6 +97,12 @@ class ZToastController {
       dismiss();
     } else {
       _removeEntry();
+      final immediateDismiss = _onImmediateDismiss;
+      _onImmediateDismiss = null;
+      if (immediateDismiss != null) {
+        immediateDismiss();
+        _disposeNotifier();
+      }
       onClose?.call();
     }
   }
@@ -107,6 +121,8 @@ class ZToastController {
   }
 
   void _disposeNotifier() {
+    if (_notifierDisposed) return;
+    _notifierDisposed = true;
     _config.dispose();
   }
 }
@@ -130,7 +146,6 @@ ZToastController showZToast(
   VoidCallback? onClose,
   bool useRootOverlay = true,
 }) {
-  final overlayState = Overlay.of(context, rootOverlay: useRootOverlay);
   final tokens = context.zTokens;
 
   // 单例覆盖：立即关闭旧的轻提示，避免动画残留或排队堆积。
@@ -154,12 +169,67 @@ ZToastController showZToast(
     tokens: tokens,
   );
 
-  final entry = OverlayEntry(
-    builder: (_) => _ZToastOverlayWidget(controller: controller),
-  );
-  controller._entry = entry;
-  _activeController = controller;
-  overlayState.insert(entry);
+  final overlayState = Overlay.maybeOf(context, rootOverlay: useRootOverlay);
+  if (overlayState != null && overlayState.mounted) {
+    final entry = OverlayEntry(
+      builder: (_) => _ZToastOverlayWidget(controller: controller),
+    );
+    controller._entry = entry;
+    _activeController = controller;
+    overlayState.insert(entry);
+    return controller;
+  }
+
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  if (messenger != null && messenger.mounted) {
+    final t = tokens.toast;
+    messenger.hideCurrentSnackBar();
+    final snackBarController = messenger.showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: t.bg,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(t.radius),
+        ),
+        duration: duration > Duration.zero ? duration : const Duration(days: 1),
+        content: Semantics(
+          liveRegion: true,
+          label: message,
+          child: Text(
+            message,
+            textAlign: TextAlign.center,
+            textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
+            style: ZTextStyles.body.copyWith(color: t.text),
+          ),
+        ),
+      ),
+    );
+    controller._onImmediateDismiss = () {
+      if (messenger.mounted) {
+        snackBarController.close();
+      }
+    };
+    _activeController = controller;
+    unawaited(
+      snackBarController.closed.then((_) {
+        if (controller._closed) return;
+        controller._closed = true;
+        controller._active = false;
+        controller._onImmediateDismiss = null;
+        if (identical(_activeController, controller)) {
+          _activeController = null;
+        }
+        controller._disposeNotifier();
+        controller.onClose?.call();
+      }),
+    );
+    return controller;
+  }
+
+  // 无可用 Overlay 或 ScaffoldMessenger 时安全降级，避免抛出 FlutterError。
+  controller._active = false;
+  controller._closed = true;
+  controller._disposeNotifier();
   return controller;
 }
 
@@ -451,15 +521,15 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
   Widget build(BuildContext context) {
     final config = widget.controller._config.value;
     final t = widget.controller.tokens.toast;
-    final mq = MediaQuery.of(context);
+    final size = MediaQuery.maybeSizeOf(context) ?? const Size(375, 812);
+    final padding = MediaQuery.maybePaddingOf(context) ?? EdgeInsets.zero;
+    final viewInsetsBottom =
+        MediaQuery.maybeViewInsetsOf(context)?.bottom ?? 0.0;
     final availableHeight = math.max(
       0.0,
-      mq.size.height -
-          mq.padding.top -
-          mq.padding.bottom -
-          mq.viewInsets.bottom,
+      size.height - padding.top - padding.bottom - viewInsetsBottom,
     );
-    final maxWidth = mq.size.width * t.maxWidthFactor;
+    final maxWidth = size.width * t.maxWidthFactor;
     final isTextOnly = config.type == ZToastType.text && config.icon == null;
     final showBackdrop =
         config.forbidClick || config.overlay || config.closeOnClickOverlay;
@@ -573,7 +643,7 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
               ),
             ),
           Padding(
-            padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
+            padding: EdgeInsets.only(bottom: viewInsetsBottom),
             child: SafeArea(
               child: Padding(
                 padding: positionPadding,
