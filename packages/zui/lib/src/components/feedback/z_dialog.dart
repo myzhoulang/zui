@@ -125,11 +125,26 @@ class ZDialog extends StatelessWidget {
     final t = context.zTokens.dialog;
     final l10n = context.zL10n;
     final mq = MediaQuery.of(context);
+    final availableWidth = math.max(
+      0.0,
+      mq.size.width - mq.padding.horizontal - mq.viewInsets.horizontal,
+    );
+    final usableWidth = math.max(0.0, availableWidth - ZSpacing.s6 * 2);
     final effectiveWidth = math.min(
       t.maxWidth,
-      math.max(220.0, mq.size.width - ZSpacing.s6 * 2),
+      math.min(availableWidth, math.max(220.0, usableWidth)),
     );
-    final effectiveMaxHeight = math.max(180.0, mq.size.height * 0.80);
+    final usableHeight = math.max(
+      0.0,
+      mq.size.height -
+          mq.viewInsets.vertical -
+          mq.padding.vertical -
+          ZSpacing.s6 * 2,
+    );
+    final effectiveMaxHeight = math.min(
+      usableHeight,
+      math.max(180.0, mq.size.height * 0.80),
+    );
     final effectiveConfirmText = confirmText ?? l10n.actionConfirm;
     final effectiveCancelText = cancelText ?? l10n.actionCancel;
     final confirmColor = danger ? t.dangerTextColor : t.confirmTextColor;
@@ -231,95 +246,103 @@ class ZDialog extends StatelessWidget {
       );
     }
 
-    return Center(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: effectiveWidth,
-          minWidth: math.min(260.0, effectiveWidth),
-          maxHeight: effectiveMaxHeight,
-        ),
-        child: Material(
-          color: t.bg,
-          elevation: 0,
-          surfaceTintColor: Colors.transparent,
-          borderRadius: BorderRadius.circular(t.radius),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: t.paddingH,
-                    vertical: t.paddingV,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      if (icon != null) ...[
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: danger ? t.dangerIconBg : t.iconBg,
-                            shape: BoxShape.circle,
-                          ),
-                          child: SizedBox(
-                            width: t.iconContainerSize,
-                            height: t.iconContainerSize,
-                            child: Center(
-                              child: IconTheme(
-                                data: IconThemeData(
-                                  size: t.iconSize,
-                                  color:
-                                      danger ? t.dangerIconColor : t.iconColor,
+    return AnimatedPadding(
+      padding: mq.viewInsets,
+      duration: ZMotion.fast,
+      curve: Curves.easeOutCubic,
+      child: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: effectiveWidth,
+              minWidth: math.min(260.0, effectiveWidth),
+              maxHeight: effectiveMaxHeight,
+            ),
+            child: Material(
+              color: t.bg,
+              elevation: 0,
+              surfaceTintColor: Colors.transparent,
+              borderRadius: BorderRadius.circular(t.radius),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: t.paddingH,
+                        vertical: t.paddingV,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          if (icon != null) ...[
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: danger ? t.dangerIconBg : t.iconBg,
+                                shape: BoxShape.circle,
+                              ),
+                              child: SizedBox(
+                                width: t.iconContainerSize,
+                                height: t.iconContainerSize,
+                                child: Center(
+                                  child: IconTheme(
+                                    data: IconThemeData(
+                                      size: t.iconSize,
+                                      color: danger
+                                          ? t.dangerIconColor
+                                          : t.iconColor,
+                                    ),
+                                    child: icon!,
+                                  ),
                                 ),
-                                child: icon!,
                               ),
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: ZSpacing.s3),
-                      ],
-                      if (title != null && title!.isNotEmpty)
-                        Text(
-                          title!,
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          textHeightBehavior:
-                              ZTextStyles.defaultTextHeightBehavior,
-                          style: ZTextStyles.section.copyWith(
-                            color: t.titleColor,
-                          ),
-                        ),
-                      if (title != null && title!.isNotEmpty && hasBody)
-                        const SizedBox(height: ZSpacing.s2),
-                      if (message != null && message!.isNotEmpty)
-                        Text(
-                          message!,
-                          textAlign: TextAlign.center,
-                          textHeightBehavior:
-                              ZTextStyles.defaultTextHeightBehavior,
-                          style: ZTextStyles.body.copyWith(
-                            color: t.messageColor,
-                          ),
-                        ),
-                      if (content != null) ...[
-                        if (message != null && message!.isNotEmpty)
-                          const SizedBox(height: ZSpacing.s3),
-                        content!,
-                      ],
-                    ],
+                            const SizedBox(height: ZSpacing.s3),
+                          ],
+                          if (title != null && title!.isNotEmpty)
+                            Text(
+                              title!,
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textHeightBehavior:
+                                  ZTextStyles.defaultTextHeightBehavior,
+                              style: ZTextStyles.section.copyWith(
+                                color: t.titleColor,
+                              ),
+                            ),
+                          if (title != null && title!.isNotEmpty && hasBody)
+                            const SizedBox(height: ZSpacing.s2),
+                          if (message != null && message!.isNotEmpty)
+                            Text(
+                              message!,
+                              textAlign: TextAlign.center,
+                              textHeightBehavior:
+                                  ZTextStyles.defaultTextHeightBehavior,
+                              style: ZTextStyles.body.copyWith(
+                                color: t.messageColor,
+                              ),
+                            ),
+                          if (content != null) ...[
+                            if (message != null && message!.isNotEmpty)
+                              const SizedBox(height: ZSpacing.s3),
+                            content!,
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
-                ),
+                  SizedBox(
+                    height: t.dividerWidth,
+                    child: ColoredBox(color: t.dividerColor),
+                  ),
+                  actions,
+                ],
               ),
-              SizedBox(
-                height: t.dividerWidth,
-                child: ColoredBox(color: t.dividerColor),
-              ),
-              actions,
-            ],
+            ),
           ),
         ),
       ),
@@ -426,23 +449,51 @@ class _ZDialogRoute<T> extends PopupRoute<T> {
   @override
   Duration get reverseTransitionDuration => ZMotion.fast;
 
+  static final Animatable<double> _scaleTween =
+      Tween<double>(begin: 0.94, end: 1.0);
+
+  CurvedAnimation? _curvedAnimation;
+  Animation<double>? _scaleAnimation;
+
   @override
   Widget buildPage(
     BuildContext context,
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
-    );
+    return Builder(builder: builder);
+  }
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (_curvedAnimation?.parent != animation) {
+      _curvedAnimation?.dispose();
+      _curvedAnimation = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      _scaleAnimation = _scaleTween.animate(_curvedAnimation!);
+    }
     return FadeTransition(
-      opacity: curved,
+      opacity: _curvedAnimation!,
       child: ScaleTransition(
-        scale: Tween<double>(begin: 0.94, end: 1.0).animate(curved),
-        child: Builder(builder: builder),
+        scale: _scaleAnimation!,
+        child: child,
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _curvedAnimation?.dispose();
+    _curvedAnimation = null;
+    _scaleAnimation = null;
+    super.dispose();
   }
 }

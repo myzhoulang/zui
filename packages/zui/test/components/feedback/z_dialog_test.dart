@@ -27,7 +27,11 @@ Widget _wrapApp({
   ZTokens? tokens,
   Locale locale = ZLocaleController.zhCN,
   double width = 375,
+  double height = 812,
   double textScale = 1.0,
+  EdgeInsets padding = EdgeInsets.zero,
+  EdgeInsets viewPadding = EdgeInsets.zero,
+  EdgeInsets viewInsets = EdgeInsets.zero,
 }) {
   final effectiveTokens = tokens ?? _themes.first.$2;
   return MaterialApp(
@@ -37,8 +41,11 @@ Widget _wrapApp({
     localizationsDelegates: ZLocalizations.localizationsDelegates,
     builder: (context, child) => MediaQuery(
       data: MediaQueryData(
-        size: Size(width, 812),
+        size: Size(width, height),
         textScaler: TextScaler.linear(textScale),
+        padding: padding,
+        viewPadding: viewPadding,
+        viewInsets: viewInsets,
       ),
       child: child!,
     ),
@@ -190,6 +197,283 @@ void main() {
         );
         expect(tester.takeException(), isNull);
       }
+    });
+
+    testWidgets(
+        'stays above soft keyboard without double bottom padding when viewInsets.bottom > 0',
+        (tester) async {
+      const screenWidth = 375.0;
+      const screenHeight = 812.0;
+      const keyboardHeight = 300.0;
+      const topSafeArea = 44.0;
+      const bottomIndicator = 34.0;
+
+      tester.view.physicalSize = const Size(screenWidth, screenHeight);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        _wrapApp(
+          width: screenWidth,
+          height: screenHeight,
+          // When keyboard is open, Flutter sets padding.bottom to 0 while
+          // viewPadding.bottom keeps the physical bottom indicator inset.
+          padding: const EdgeInsets.only(top: topSafeArea),
+          viewPadding: const EdgeInsets.only(
+            top: topSafeArea,
+            bottom: bottomIndicator,
+          ),
+          viewInsets: const EdgeInsets.only(bottom: keyboardHeight),
+          homeBuilder: (context) => Center(
+            child: ZBaseButton(
+              label: 'Open',
+              onPressed: () => ZDialog.confirm(
+                context: context,
+                title: '填写审批意见',
+                content: const SizedBox(height: 360, child: Text('表单区域')),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+
+      final dialogRect = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(ZDialog),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      final confirmRect = tester.getRect(find.byKey(ZDialog.confirmButtonKey));
+      const keyboardTop = screenHeight - keyboardHeight;
+
+      expect(dialogRect.top, greaterThanOrEqualTo(topSafeArea));
+      expect(dialogRect.bottom, lessThanOrEqualTo(keyboardTop));
+      expect(confirmRect.bottom, lessThanOrEqualTo(keyboardTop));
+
+      // Verify dialog is centered in [topSafeArea, keyboardTop] with no double
+      // bottom padding from viewPadding.bottom.
+      const expectedCenterY = (topSafeArea + keyboardTop) / 2;
+      expect(dialogRect.center.dy, closeTo(expectedCenterY, 1.0));
+
+      // Confirm button remains reachable and closes the dialog.
+      await tester.tap(find.byKey(ZDialog.confirmButtonKey));
+      await tester.pumpAndSettle();
+      expect(find.text('填写审批意见'), findsNothing);
+    });
+
+    testWidgets('respects top, bottom, and horizontal safe area padding',
+        (tester) async {
+      const screenWidth = 360.0;
+      const screenHeight = 640.0;
+      const topPad = 48.0;
+      const bottomPad = 34.0;
+      const sidePad = 48.0;
+
+      tester.view.physicalSize = const Size(screenWidth, screenHeight);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        _wrapApp(
+          width: screenWidth,
+          height: screenHeight,
+          padding: const EdgeInsets.fromLTRB(
+            sidePad,
+            topPad,
+            sidePad,
+            bottomPad,
+          ),
+          viewPadding: const EdgeInsets.fromLTRB(
+            sidePad,
+            topPad,
+            sidePad,
+            bottomPad,
+          ),
+          homeBuilder: (context) => Center(
+            child: ZBaseButton(
+              label: 'Open',
+              onPressed: () => ZDialog.alert(
+                context: context,
+                title: '安全区测试',
+                content: const SizedBox(height: 600, child: Text('长内容')),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+
+      final dialogRect = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(ZDialog),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+
+      expect(dialogRect.top, greaterThanOrEqualTo(topPad));
+      expect(dialogRect.bottom, lessThanOrEqualTo(screenHeight - bottomPad));
+      expect(dialogRect.left, greaterThanOrEqualTo(sidePad));
+      expect(dialogRect.right, lessThanOrEqualTo(screenWidth - sidePad));
+    });
+
+    testWidgets(
+        'clamps height without overflow on short landscape viewport with open keyboard',
+        (tester) async {
+      const screenWidth = 667.0;
+      const screenHeight = 375.0;
+      const keyboardHeight = 200.0;
+      const topPad = 20.0;
+      // usableHeight = 375 - 200 - 20 - 48 = 107.0 (< 180.0).
+
+      tester.view.physicalSize = const Size(screenWidth, screenHeight);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        _wrapApp(
+          width: screenWidth,
+          height: screenHeight,
+          padding: const EdgeInsets.only(top: topPad, left: 44, right: 44),
+          viewPadding: const EdgeInsets.only(
+            top: topPad,
+            bottom: 21,
+            left: 44,
+            right: 44,
+          ),
+          viewInsets: const EdgeInsets.only(bottom: keyboardHeight),
+          homeBuilder: (context) => Center(
+            child: ZBaseButton(
+              label: 'Open',
+              onPressed: () => ZDialog.confirm(
+                context: context,
+                title: '横屏输入',
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: List<Widget>.generate(
+                    10,
+                    (i) => SizedBox(height: 32, child: Text('Row $i')),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+
+      final dialogRect = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(ZDialog),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      final confirmRect = tester.getRect(find.byKey(ZDialog.confirmButtonKey));
+
+      expect(dialogRect.height, lessThanOrEqualTo(107.0 + 0.01));
+      expect(dialogRect.top, greaterThanOrEqualTo(topPad));
+      expect(
+        confirmRect.bottom,
+        lessThanOrEqualTo(screenHeight - keyboardHeight),
+      );
+      expect(find.byType(SingleChildScrollView), findsOneWidget);
+    });
+
+    testWidgets(
+        'reuses CurvedAnimation across rebuilds and disposes cleanly on close',
+        (tester) async {
+      final viewInsetsNotifier = ValueNotifier<EdgeInsets>(EdgeInsets.zero);
+      addTearDown(viewInsetsNotifier.dispose);
+
+      await tester.pumpWidget(
+        ValueListenableBuilder<EdgeInsets>(
+          valueListenable: viewInsetsNotifier,
+          builder: (context, insets, _) => _wrapApp(
+            viewInsets: insets,
+            homeBuilder: (innerContext) => Center(
+              child: ZBaseButton(
+                label: 'Open',
+                onPressed: () => ZDialog.alert(
+                  context: innerContext,
+                  title: '动画复用测试',
+                  message: '重建时不应重复创建 CurvedAnimation',
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      FadeTransition findRouteFadeTransition() => tester.widget<FadeTransition>(
+            find
+                .ancestor(
+                  of: find.byType(ZDialog),
+                  matching: find.byType(FadeTransition),
+                )
+                .first,
+          );
+
+      ScaleTransition findRouteScaleTransition() =>
+          tester.widget<ScaleTransition>(
+            find
+                .ancestor(
+                  of: find.byType(ZDialog),
+                  matching: find.byType(ScaleTransition),
+                )
+                .first,
+          );
+
+      final initialOpacity = findRouteFadeTransition().opacity;
+      final initialScale = findRouteScaleTransition().scale;
+      expect(initialOpacity, isA<CurvedAnimation>());
+
+      // Trigger multiple rebuilds while the route stays open.
+      viewInsetsNotifier.value = const EdgeInsets.only(bottom: 120);
+      await tester.pump();
+      await tester.pump(ZMotion.fast);
+
+      viewInsetsNotifier.value = const EdgeInsets.only(bottom: 280);
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(
+        identical(findRouteFadeTransition().opacity, initialOpacity),
+        isTrue,
+      );
+      expect(
+        identical(findRouteScaleTransition().scale, initialScale),
+        isTrue,
+      );
+
+      // Closing the dialog disposes the route and its CurvedAnimation cleanly.
+      await tester.tap(find.byKey(ZDialog.confirmButtonKey));
+      await tester.pumpAndSettle();
+      expect(find.text('动画复用测试'), findsNothing);
+      expect(tester.takeException(), isNull);
     });
   });
 }
