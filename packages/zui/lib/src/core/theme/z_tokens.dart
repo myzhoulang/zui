@@ -164,21 +164,27 @@ class ZTokens extends ThemeExtension<ZTokens> {
   /// 可选主色前景色覆写，用于在浅色主色或暗黑模式下提供高对比度前景。
   final Color? onPrimaryOverride;
 
+  static final Expando<_ZTokensDerivedCache> _derivedCache =
+      Expando<_ZTokensDerivedCache>('ZTokens._derivedCache');
+
+  _ZTokensDerivedCache get _cache =>
+      _derivedCache[this] ??= _ZTokensDerivedCache(this);
+
   // --- 派生色：公式生成，不占 token 表。必须 lerp 出不透明色，不能用透明色叠主色 ---
   /// 选中态角标底：primary 28% 混表面色。
-  Color get primaryBadgeSoft => Color.lerp(surface, primary, 0.28)!;
+  Color get primaryBadgeSoft => _cache.primaryBadgeSoft;
 
   /// 警示条浅底：warning 10% 混表面色。
-  Color get warningSoft => Color.lerp(surface, warning, 0.10)!;
+  Color get warningSoft => _cache.warningSoft;
 
   /// 成功浅底：success 10% 混表面色。
-  Color get successSoft => Color.lerp(surface, success, 0.10)!;
+  Color get successSoft => _cache.successSoft;
 
   /// 主色上的文字/图标色。
   Color get onPrimary => onPrimaryOverride ?? surface;
 
   /// 禁用态背景：与页面底色和卡片底色均保持柔和区分。
-  Color get disabledBg => Color.lerp(bgPage, textPrimary, 0.04)!;
+  Color get disabledBg => _cache.disabledBg;
   Color get disabledText => textPlaceholder;
   Color get skeleton => border;
 
@@ -189,10 +195,7 @@ class ZTokens extends ThemeExtension<ZTokens> {
   /// 弹窗遮罩（black 45%）。
   static const Color scrim = Color(0x73000000);
 
-  LinearGradient get headerGradient => LinearGradient(
-        colors: [headerGradientStart, headerGradientMid, headerGradientEnd],
-        stops: const [0, 0.38, 0.77],
-      );
+  LinearGradient get headerGradient => _cache.headerGradient;
 
   /// 手工构造 ColorScheme（不用 fromSeed，避免主题色变形），
   /// 并挂载 [ZTokens]。
@@ -349,6 +352,25 @@ class ZTokens extends ThemeExtension<ZTokens> {
         brightness,
         onPrimaryOverride,
       ]);
+}
+
+class _ZTokensDerivedCache {
+  _ZTokensDerivedCache(this._t);
+
+  final ZTokens _t;
+
+  late final Color primaryBadgeSoft = Color.lerp(_t.surface, _t.primary, 0.28)!;
+  late final Color warningSoft = Color.lerp(_t.surface, _t.warning, 0.10)!;
+  late final Color successSoft = Color.lerp(_t.surface, _t.success, 0.10)!;
+  late final Color disabledBg = Color.lerp(_t.bgPage, _t.textPrimary, 0.04)!;
+  late final LinearGradient headerGradient = LinearGradient(
+    colors: [
+      _t.headerGradientStart,
+      _t.headerGradientMid,
+      _t.headerGradientEnd,
+    ],
+    stops: const [0, 0.38, 0.77],
+  );
 }
 
 extension ZTokensX on BuildContext {
