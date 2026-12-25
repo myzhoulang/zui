@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zui/zui.dart';
 
@@ -160,6 +161,205 @@ void main() {
           reason: 'Overflow at width=$width',
         );
       }
+    });
+
+    testWidgets('marquee stays idle when short text fits in viewport',
+        (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          const SizedBox(
+            width: 390,
+            child: ZNoticeBanner(
+              text: '短提示',
+              mode: ZNoticeBannerMode.marquee,
+            ),
+          ),
+          width: 390,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final scrollView = tester.widget<SingleChildScrollView>(
+        find.descendant(
+          of: find.byType(ZNoticeBanner),
+          matching: find.byType(SingleChildScrollView),
+        ),
+      );
+      expect(scrollView.controller?.position.maxScrollExtent, 0);
+      expect(scrollView.controller?.offset, 0);
+      expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets(
+        'marquee scrolls overflowing text inside a dedicated RepaintBoundary',
+        (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          const SizedBox(
+            width: 220,
+            child: ZNoticeBanner(
+              text: '这是一条用于跑马灯模式的超长滚动提示消息公告文本内容用于验证溢出滚动与重绘隔离',
+              mode: ZNoticeBannerMode.marquee,
+              actionText: '详情',
+              closable: true,
+            ),
+          ),
+          width: 390,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(SchedulerBinding.instance.hasScheduledFrame, isTrue);
+
+      await tester.pump(const Duration(milliseconds: 500));
+
+      final marqueeScrollFinder = find.descendant(
+        of: find.byType(ZNoticeBanner),
+        matching: find.byType(SingleChildScrollView),
+      );
+      final scrollView =
+          tester.widget<SingleChildScrollView>(marqueeScrollFinder);
+      expect(
+        scrollView.controller?.position.maxScrollExtent,
+        greaterThan(0),
+      );
+      expect(scrollView.controller?.offset, greaterThan(0));
+
+      final repaintBoundaryFinder = find.descendant(
+        of: find.byType(ZNoticeBanner),
+        matching: find.ancestor(
+          of: marqueeScrollFinder,
+          matching: find.byType(RepaintBoundary),
+        ),
+      );
+      expect(repaintBoundaryFinder, findsOneWidget);
+    });
+
+    testWidgets(
+        'marquee starts and stops on short-to-long and long-to-short text updates',
+        (tester) async {
+      const shortText = '短提示';
+      const longText = '这是一条用于跑马灯模式的超长滚动提示消息公告文本内容用于验证动态文案切换';
+      final textNotifier = ValueNotifier<String>(shortText);
+      addTearDown(textNotifier.dispose);
+
+      await tester.pumpWidget(
+        _wrap(
+          SizedBox(
+            width: 240,
+            child: ValueListenableBuilder<String>(
+              valueListenable: textNotifier,
+              builder: (context, text, _) => ZNoticeBanner(
+                text: text,
+                mode: ZNoticeBannerMode.marquee,
+              ),
+            ),
+          ),
+          width: 390,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+
+      textNotifier.value = longText;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(milliseconds: 500));
+
+      final scrollView = tester.widget<SingleChildScrollView>(
+        find.descendant(
+          of: find.byType(ZNoticeBanner),
+          matching: find.byType(SingleChildScrollView),
+        ),
+      );
+      expect(SchedulerBinding.instance.hasScheduledFrame, isTrue);
+      expect(scrollView.controller?.offset, greaterThan(0));
+
+      textNotifier.value = shortText;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(scrollView.controller?.position.maxScrollExtent, 0);
+      expect(scrollView.controller?.offset, 0);
+      expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('marquee starts and stops on viewport resize', (tester) async {
+      const text = '这是一条用于测试视口宽度变化时跑马灯自动启停的提示文案';
+      final widthNotifier = ValueNotifier<double>(600);
+      addTearDown(widthNotifier.dispose);
+
+      await tester.pumpWidget(
+        _wrap(
+          ValueListenableBuilder<double>(
+            valueListenable: widthNotifier,
+            builder: (context, bannerWidth, _) => SizedBox(
+              width: bannerWidth,
+              child: const ZNoticeBanner(
+                text: text,
+                mode: ZNoticeBannerMode.marquee,
+              ),
+            ),
+          ),
+          width: 600,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+
+      widthNotifier.value = 180;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(milliseconds: 500));
+
+      final scrollView = tester.widget<SingleChildScrollView>(
+        find.descendant(
+          of: find.byType(ZNoticeBanner),
+          matching: find.byType(SingleChildScrollView),
+        ),
+      );
+      expect(SchedulerBinding.instance.hasScheduledFrame, isTrue);
+      expect(scrollView.controller?.offset, greaterThan(0));
+
+      widthNotifier.value = 600;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(scrollView.controller?.position.maxScrollExtent, 0);
+      expect(scrollView.controller?.offset, 0);
+      expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('switching away from marquee mode stops ticker cleanly',
+        (tester) async {
+      final modeNotifier =
+          ValueNotifier<ZNoticeBannerMode>(ZNoticeBannerMode.marquee);
+      addTearDown(modeNotifier.dispose);
+
+      await tester.pumpWidget(
+        _wrap(
+          SizedBox(
+            width: 180,
+            child: ValueListenableBuilder<ZNoticeBannerMode>(
+              valueListenable: modeNotifier,
+              builder: (context, mode, _) => ZNoticeBanner(
+                text: '这是一条用于跑马灯模式的超长滚动提示消息公告文本内容',
+                mode: mode,
+              ),
+            ),
+          ),
+          width: 390,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(SchedulerBinding.instance.hasScheduledFrame, isTrue);
+
+      modeNotifier.value = ZNoticeBannerMode.singleLine;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(tester.takeException(), isNull);
+      expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
     });
   });
 }

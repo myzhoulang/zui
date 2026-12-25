@@ -59,6 +59,7 @@ class _ZNoticeBannerState extends State<ZNoticeBanner>
     with SingleTickerProviderStateMixin {
   AnimationController? _marqueeController;
   final ScrollController _scrollController = ScrollController();
+  bool _marqueeSyncScheduled = false;
 
   @override
   void initState() {
@@ -80,21 +81,70 @@ class _ZNoticeBannerState extends State<ZNoticeBanner>
         vsync: this,
         duration: const Duration(seconds: 10),
       )..addListener(_onMarqueeTick);
-      _marqueeController!.repeat();
+      _scheduleMarqueeSync();
     } else {
       _marqueeController?.stop();
       _marqueeController?.dispose();
       _marqueeController = null;
-      if (_scrollController.hasClients) {
+      if (_scrollController.hasClients && _scrollController.offset != 0) {
         _scrollController.jumpTo(0);
       }
+    }
+  }
+
+  void _scheduleMarqueeSync() {
+    if (_marqueeSyncScheduled) return;
+    _marqueeSyncScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _marqueeSyncScheduled = false;
+      if (!mounted ||
+          widget.mode != ZNoticeBannerMode.marquee ||
+          !_scrollController.hasClients) {
+        return;
+      }
+      _updateMarqueePlayback(_scrollController.position.maxScrollExtent);
+    });
+  }
+
+  void _updateMarqueePlayback(double maxExtent) {
+    if (!mounted || widget.mode != ZNoticeBannerMode.marquee) return;
+    final controller = _marqueeController;
+    if (controller == null) return;
+    if (maxExtent > 0) {
+      if (!controller.isAnimating) {
+        controller.repeat();
+      }
+    } else {
+      _stopMarquee();
+    }
+  }
+
+  void _stopMarquee() {
+    final controller = _marqueeController;
+    if (controller != null) {
+      if (controller.isAnimating) {
+        controller.stop();
+      }
+      if (controller.value != 0) {
+        controller.value = 0;
+      }
+    }
+    if (_scrollController.hasClients && _scrollController.offset != 0) {
+      _scrollController.jumpTo(0);
     }
   }
 
   void _onMarqueeTick() {
     if (!_scrollController.hasClients) return;
     final maxExtent = _scrollController.position.maxScrollExtent;
-    if (maxExtent <= 0) return;
+    if (maxExtent <= 0) {
+      if (_marqueeController?.isAnimating ?? false) {
+        _stopMarquee();
+      } else if (_scrollController.offset != 0) {
+        _scrollController.jumpTo(0);
+      }
+      return;
+    }
     final value = _marqueeController?.value ?? 0;
     _scrollController.jumpTo(maxExtent * value);
   }
@@ -127,21 +177,29 @@ class _ZNoticeBannerState extends State<ZNoticeBanner>
           textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
           style: ZTextStyles.caption.copyWith(color: fg),
         ),
-      ZNoticeBannerMode.marquee => SingleChildScrollView(
-          controller: _scrollController,
-          scrollDirection: Axis.horizontal,
-          physics: const NeverScrollableScrollPhysics(),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                widget.text,
-                maxLines: 1,
-                textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
-                style: ZTextStyles.caption.copyWith(color: fg),
+      ZNoticeBannerMode.marquee => RepaintBoundary(
+          child: NotificationListener<ScrollMetricsNotification>(
+            onNotification: (notification) {
+              _updateMarqueePlayback(notification.metrics.maxScrollExtent);
+              return false;
+            },
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              scrollDirection: Axis.horizontal,
+              physics: const NeverScrollableScrollPhysics(),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    widget.text,
+                    maxLines: 1,
+                    textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
+                    style: ZTextStyles.caption.copyWith(color: fg),
+                  ),
+                  const SizedBox(width: ZSpacing.s6),
+                ],
               ),
-              const SizedBox(width: ZSpacing.s6),
-            ],
+            ),
           ),
         ),
     };
