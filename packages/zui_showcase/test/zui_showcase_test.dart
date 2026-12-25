@@ -414,4 +414,38 @@ void main() {
       expect(find.text('75%'), findsOneWidget);
     });
   });
+
+  group('Wave 7 showcases', () {
+    testWidgets('renders all 6 Wave 7 showcases in Chinese and English',
+        (tester) async {
+      final showcases = <(Widget, String, String)>[
+        (const ZGridShowcase(), '基础四列宫格', '4-Column Grid'),
+        (const ZSwiperShowcase(), '基础轮播与控制器', 'Basic Swiper & Controls'),
+        (const ZResultShowcase(), '切换状态', 'Switch Status'),
+        (const ZWatermarkShowcase(), '多行防截屏水印', 'Multi-line Watermark'),
+        (
+          const ZIndexBarShowcase(),
+          '吸顶分组与字母索引',
+          'Sticky Headers & Index Bar',
+        ),
+        (
+          const ZInputShowcase(),
+          '独立输入框（三种形态）',
+          'Standalone Input Variants',
+        ),
+      ];
+
+      for (final (widget, zhText, enText) in showcases) {
+        await tester.pumpWidget(_wrapApp(child: widget));
+        await tester.pumpAndSettle();
+        expect(find.text(zhText), findsOneWidget);
+
+        await tester.pumpWidget(
+          _wrapApp(locale: ZLocaleController.enUS, child: widget),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(enText), findsOneWidget);
+      }
+    });
+  });
 }

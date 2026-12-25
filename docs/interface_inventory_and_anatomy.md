@@ -64,19 +64,19 @@
 | `ZProgress` | `Progress` + `Circle` / `TProgress` / `ProgressBar` | `primary`、`border`、`success`、`warning`、`danger`、`textSecondary` | 否（直连 `ZTokens`） | `components/display/`（**Wave 6 已落地**） |
 | `ZCountDown` | `CountDown` / `TCountDown` / — | `textPrimary`、`textSecondary`、`primary`、`dangerSoft`、`danger` | 否（直连 `ZTokens`） | `components/display/`（**Wave 6 已落地**） |
 | `ZTextEllipsis` | `TextEllipsis` / — / `Ellipsis` | `textPrimary`、`textSecondary`、`primary`（展开/收起链接） | 否（直连 `ZTokens`） | `components/display/`（**Wave 6 已落地**） |
-| `ZGrid` | `Grid` / `TGrid` / `Grid` | `surface`、`border`、`textPrimary`、`textSecondary`、`primarySoft` | 否（直连 `ZTokens`） | `components/display/` |
-| `ZSwiper` | `Swipe` / `TSwiper` / `Swiper` | `surface`、`primary`、`border`、`onPrimary` | 否（直连 `ZTokens`） | `components/display/` |
-| `ZResult` | `Empty` 变体 / `TResult` / `Result` | `success`、`warning`、`danger`、`primary` 及对应 `*Soft`、`textPrimary`、`textSecondary` | 否（直连 `ZTokens`） | `components/feedback/` |
-| `ZWatermark` | `Watermark` / `TWatermark` / `WaterMark` | `textTertiary`（低透明派生） | 否（直连 `ZTokens`） | `components/display/` |
+| `ZGrid` | `Grid` / `TGrid` / `Grid` | `surface`、`border`、`textPrimary`、`textSecondary`、`primarySoft` | 否（直连 `ZTokens`） | `components/display/`（**Wave 7 已落地**） |
+| `ZSwiper` | `Swipe` / `TSwiper` / `Swiper` | `surface`、`primary`、`border`、`onPrimary` | 否（直连 `ZTokens`） | `components/display/`（**Wave 7 已落地**） |
+| `ZResult` | `Empty` 变体 / `TResult` / `Result` | `success`、`warning`、`danger`、`primary` 及对应 `*Soft`、`textPrimary`、`textSecondary` | 否（直连 `ZTokens`） | `components/feedback/`（**Wave 7 已落地**） |
+| `ZWatermark` | `Watermark` / `TWatermark` / `WaterMark` | `textTertiary`（低透明派生） | 否（直连 `ZTokens`） | `components/display/`（**Wave 7 已落地**） |
 
 #### B. 从现有组件下沉的无头 / 通用原语（4 项）
 
-| 拟建原语 | 下沉来源 | 冻结 `ZTokens` 映射 | 是否需独立 `*Tokens` | 建议归属目录 |
+| 拟建原语 | 下沉来源 | 冻结 `ZTokens` 映射 | 是否需独立 `*Tokens` | 建议归属目录 / 状态 |
 | :--- | :--- | :--- | :--- | :--- |
-| `ZIndexBar` | `ZCityPicker`（`features/travel/z_city_picker_sheet.dart`） | `textTertiary`、`primary`、`bgPage`、`textSecondary` | 否（直连 `ZTokens`） | `components/navigation/` |
-| `ZSticky` | 配合 `ZIndexBar` / 长列表分组头吸顶 | `bgPage`、`surface`、`border` | 否（直连 `ZTokens`） | `components/display/` |
-| `ZInput` | `ZFormRow` 单行文本输入能力（38 参数解耦） | `surface`、`bgPage`、`textPrimary`、`textPlaceholder`、`border`、`primary`、`danger`、`disabledBg`、`disabledText` | 视聚焦环/错误边框派生复杂度而定 | `components/form/` |
-| `ZTextArea` | `ZFormRow` 多行输入与字数统计能力 | 同 `ZInput`，计数器复用 `textTertiary` / `danger` | 同 `ZInput` | `components/form/` |
+| `ZIndexBar` | `ZCityPicker`（`features/travel/z_city_picker_sheet.dart`） | `textTertiary`、`primary`、`bgPage`、`textSecondary` | 否（直连 `ZTokens`） | `components/navigation/`（**Wave 7 已落地并完成 `ZCityPicker` 复用**） |
+| `ZSticky` | 配合 `ZIndexBar` / 长列表分组头吸顶 | `bgPage`、`surface`、`border` | 否（直连 `ZTokens`） | `components/display/`（`ZStickyHeader`，**Wave 7 已落地**） |
+| `ZInput` | `ZFormRow` 单行文本输入能力（38 参数解耦） | `surface`、`bgPage`、`textPrimary`、`textPlaceholder`、`border`、`primary`、`danger`、`disabledBg`、`disabledText` | 否（直连 `ZTokens`） | `components/form/`（**Wave 7 已落地**） |
+| `ZTextArea` | `ZFormRow` 多行输入与字数统计能力 | 同 `ZInput`，计数器复用 `textTertiary` / `danger` | 否（直连 `ZTokens`） | `components/form/`（**Wave 7 已落地**） |
 
 #### C. 基于 `ZAnchoredOverlay` 的浮层与导航族（7 项）
 

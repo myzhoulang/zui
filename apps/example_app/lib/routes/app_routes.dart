@@ -21,7 +21,10 @@ import '../pages/empty_state_demo_page.dart';
 import '../pages/filter_chip_demo_page.dart';
 import '../pages/form_demo_page.dart';
 import '../pages/form_row_demo_page.dart';
+import '../pages/grid_demo_page.dart';
 import '../pages/image_demo_page.dart';
+import '../pages/index_bar_demo_page.dart';
+import '../pages/input_demo_page.dart';
 import '../pages/list_tile_demo_page.dart';
 import '../pages/load_more_demo_page.dart';
 import '../pages/notice_banner_demo_page.dart';
@@ -32,12 +35,14 @@ import '../pages/progress_demo_page.dart';
 import '../pages/pull_refresh_demo_page.dart';
 import '../pages/radio_demo_page.dart';
 import '../pages/rate_demo_page.dart';
+import '../pages/result_demo_page.dart';
 import '../pages/search_bar_demo_page.dart';
 import '../pages/skeleton_demo_page.dart';
 import '../pages/slider_demo_page.dart';
 import '../pages/step_timeline_demo_page.dart';
 import '../pages/stepper_demo_page.dart';
 import '../pages/swipe_cell_demo_page.dart';
+import '../pages/swiper_demo_page.dart';
 import '../pages/switch_demo_page.dart';
 import '../pages/tab_bar_demo_page.dart';
 import '../pages/tabs_demo_page.dart';
@@ -47,6 +52,7 @@ import '../pages/toast_demo_page.dart';
 import '../pages/travel_booking_flow_page.dart';
 import '../pages/travel_components_demo_page.dart';
 import '../pages/uploader_demo_page.dart';
+import '../pages/watermark_demo_page.dart';
 
 /// 外部宿主 App 自定义的主题色预设（组件库内部不绑定具体品牌）。
 const kExampleThemes = <(String, Color)>[
@@ -69,6 +75,7 @@ abstract final class AppRoutes {
   static const String filterChip = ZShowcaseCatalog.filterChip;
   static const String form = ZShowcaseCatalog.form;
   static const String formRow = ZShowcaseCatalog.formRow;
+  static const String input = ZShowcaseCatalog.input;
   static const String searchBar = ZShowcaseCatalog.searchBar;
   static const String calendarSheet = ZShowcaseCatalog.calendarSheet;
   static const String passcodeKeyboard = ZShowcaseCatalog.passcodeKeyboard;
@@ -83,6 +90,7 @@ abstract final class AppRoutes {
   static const String radio = ZShowcaseCatalog.radio;
   static const String tabs = ZShowcaseCatalog.tabs;
   static const String tabBar = ZShowcaseCatalog.tabBar;
+  static const String indexBar = ZShowcaseCatalog.indexBar;
   static const String dropdownMenu = ZShowcaseCatalog.dropdownMenu;
   static const String appBar = ZShowcaseCatalog.appBar;
   static const String bottomBar = ZShowcaseCatalog.bottomBar;
@@ -96,6 +104,10 @@ abstract final class AppRoutes {
   static const String progress = ZShowcaseCatalog.progress;
   static const String countDown = ZShowcaseCatalog.countDown;
   static const String textEllipsis = ZShowcaseCatalog.textEllipsis;
+  static const String grid = ZShowcaseCatalog.grid;
+  static const String swiper = ZShowcaseCatalog.swiper;
+  static const String watermark = ZShowcaseCatalog.watermark;
+  static const String result = ZShowcaseCatalog.result;
   static const String noticeBanner = ZShowcaseCatalog.noticeBanner;
   static const String emptyState = ZShowcaseCatalog.emptyState;
   static const String skeleton = ZShowcaseCatalog.skeleton;
@@ -125,6 +137,7 @@ abstract final class AppRoutes {
       filterChip => (_) => FilterChipDemoPage(themeController: themeController),
       form => (_) => FormDemoPage(themeController: themeController),
       formRow => (_) => FormRowDemoPage(themeController: themeController),
+      input => (_) => InputDemoPage(themeController: themeController),
       searchBar => (_) => SearchBarDemoPage(themeController: themeController),
       calendarSheet => (_) =>
           CalendarSheetDemoPage(themeController: themeController),
@@ -141,6 +154,7 @@ abstract final class AppRoutes {
       radio => (_) => RadioDemoPage(themeController: themeController),
       tabs => (_) => TabsDemoPage(themeController: themeController),
       tabBar => (_) => TabBarDemoPage(themeController: themeController),
+      indexBar => (_) => IndexBarDemoPage(themeController: themeController),
       dropdownMenu => (_) =>
           DropdownMenuDemoPage(themeController: themeController),
       appBar => (_) => AppBarDemoPage(themeController: themeController),
@@ -157,6 +171,10 @@ abstract final class AppRoutes {
       countDown => (_) => CountDownDemoPage(themeController: themeController),
       textEllipsis => (_) =>
           TextEllipsisDemoPage(themeController: themeController),
+      grid => (_) => GridDemoPage(themeController: themeController),
+      swiper => (_) => SwiperDemoPage(themeController: themeController),
+      watermark => (_) => WatermarkDemoPage(themeController: themeController),
+      result => (_) => ResultDemoPage(themeController: themeController),
       noticeBanner => (_) =>
           NoticeBannerDemoPage(themeController: themeController),
       emptyState => (_) => EmptyStateDemoPage(themeController: themeController),

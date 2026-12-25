@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../components/display/z_list_tile.dart';
 import '../../components/feedback/z_bottom_sheet.dart';
 import '../../components/form/z_search_bar.dart';
+import '../../components/navigation/z_index_bar.dart';
 import '../../components/navigation/z_tabs.dart';
 import '../../core/l10n/z_locale_controller.dart';
 import '../../core/theme/theme.dart';
@@ -58,7 +59,6 @@ class ZCityPicker extends StatefulWidget {
 class _ZCityPickerState extends State<ZCityPicker> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  final Map<String, GlobalKey> _groupKeys = {};
 
   int _tabIndex = 0;
   String _query = '';
@@ -118,13 +118,6 @@ class _ZCityPickerState extends State<ZCityPicker> {
         _locating = false;
         _locateFailed = true;
       });
-    }
-  }
-
-  void _jumpToGroup(String key) {
-    final ctx = _groupKeys[key]?.currentContext;
-    if (ctx != null) {
-      Scrollable.ensureVisible(ctx, duration: ZMotion.fast);
     }
   }
 
@@ -317,41 +310,22 @@ class _ZCityPickerState extends State<ZCityPicker> {
       }
     }
 
-    for (final gk in groupOrder) {
-      final key = _groupKeys.putIfAbsent(gk, GlobalKey.new);
-      listChildren.add(
-        Container(
-          key: key,
-          width: double.infinity,
-          color: t.sectionHeaderBg,
-          padding: const EdgeInsets.symmetric(
-            horizontal: ZSpacing.s4,
-            vertical: ZSpacing.s1,
-          ),
-          child: Text(
-            gk,
-            textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
-            style: ZTextStyles.caption.copyWith(
-              color: t.sectionHeaderColor,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+    final sections = <ZIndexBarSection>[
+      for (final gk in groupOrder)
+        ZIndexBarSection(
+          index: gk,
+          children: [
+            for (var i = 0; i < grouped[gk]!.length; i++)
+              ZListTile(
+                title: grouped[gk]![i].name,
+                subtitle: grouped[gk]![i].subLabel,
+                selected: grouped[gk]![i].code == widget.selectedCode,
+                showDivider: i < grouped[gk]!.length - 1,
+                onTap: () => widget.onSelected?.call(grouped[gk]![i]),
+              ),
+          ],
         ),
-      );
-      final cities = grouped[gk]!;
-      for (var i = 0; i < cities.length; i++) {
-        final city = cities[i];
-        listChildren.add(
-          ZListTile(
-            title: city.name,
-            subtitle: city.subLabel,
-            selected: city.code == widget.selectedCode,
-            showDivider: i < cities.length - 1,
-            onTap: () => widget.onSelected?.call(city),
-          ),
-        );
-      }
-    }
+    ];
 
     return ColoredBox(
       color: t.bg,
@@ -387,43 +361,21 @@ class _ZCityPickerState extends State<ZCityPicker> {
               constraints: BoxConstraints(
                 maxHeight: widget.height ?? t.listHeight,
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: ListView(
-                      controller: _scrollController,
-                      children: listChildren,
-                    ),
-                  ),
-                  if (groupOrder.length > 1)
-                    SizedBox(
-                      width: 24,
-                      child: Center(
-                        child: SingleChildScrollView(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              for (final gk in groupOrder)
-                                GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () => _jumpToGroup(gk),
-                                  child: Padding(
-                                    padding:
-                                        const EdgeInsets.symmetric(vertical: 2),
-                                    child: Text(
-                                      gk,
-                                      style: ZTextStyles.tag.copyWith(
-                                        color: t.indexColor,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
+              child: ZIndexBar(
+                controller: _scrollController,
+                headerSlivers: [
+                  if (listChildren.isNotEmpty)
+                    SliverToBoxAdapter(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: listChildren,
                       ),
                     ),
                 ],
+                sections: sections,
+                stickyHeaders: true,
+                showSidebar: groupOrder.length > 1,
               ),
             ),
           ),
