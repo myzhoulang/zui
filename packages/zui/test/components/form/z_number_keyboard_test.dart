@@ -188,8 +188,10 @@ void main() {
         final pos1 = orderedPositions['1']!;
         final pos2 = orderedPositions['2']!;
         final pos3 = orderedPositions['3']!;
-        final isStillDefaultTopRow =
-            pos1.dy == pos2.dy && pos2.dy == pos3.dy && pos1.dx < pos2.dx && pos2.dx < pos3.dx;
+        final isStillDefaultTopRow = pos1.dy == pos2.dy &&
+            pos2.dy == pos3.dy &&
+            pos1.dx < pos2.dx &&
+            pos2.dx < pos3.dx;
         expect(isStillDefaultTopRow, isFalse);
       },
     );

@@ -220,9 +220,8 @@ class _ZNumberKeyboardState extends State<ZNumberKeyboard> {
     final l10n = context.zL10n;
     final safeBottom =
         widget.useSafeArea ? MediaQuery.viewPaddingOf(context).bottom : 0.0;
-    final showHeader =
-        (widget.title != null && widget.title!.isNotEmpty) ||
-            widget.showCloseButton;
+    final showHeader = (widget.title != null && widget.title!.isNotEmpty) ||
+        widget.showCloseButton;
 
     return ColoredBox(
       color: t.bg,

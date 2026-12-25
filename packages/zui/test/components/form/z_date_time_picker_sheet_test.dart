@@ -165,11 +165,15 @@ void main() {
             reason: 'Overflow in locale=${locale.languageCode}',
           );
           expect(
-            tester.getSemantics(find.byKey(ZPicker.columnSemanticsKey(0))).value,
+            tester
+                .getSemantics(find.byKey(ZPicker.columnSemanticsKey(0)))
+                .value,
             expectYear,
           );
           expect(
-            tester.getSemantics(find.byKey(ZPicker.columnSemanticsKey(1))).value,
+            tester
+                .getSemantics(find.byKey(ZPicker.columnSemanticsKey(1)))
+                .value,
             expectMonth,
           );
         }

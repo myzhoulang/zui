@@ -34,9 +34,8 @@ class ZFilterChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.zTokens.filterChip;
     final interactive = !disabled && onTap != null;
-    final bgColor = disabled
-        ? t.disabledBg
-        : (selected ? t.selectedBg : t.unselectedBg);
+    final bgColor =
+        disabled ? t.disabledBg : (selected ? t.selectedBg : t.unselectedBg);
     final fgColor = disabled
         ? t.disabledText
         : (selected ? t.selectedText : t.unselectedText);
@@ -63,8 +62,9 @@ class ZFilterChip extends StatelessWidget {
         autofocus: autofocus,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(t.radius),
-          clipBehavior:
-              selected && !disabled ? Clip.antiAliasWithSaveLayer : Clip.antiAlias,
+          clipBehavior: selected && !disabled
+              ? Clip.antiAliasWithSaveLayer
+              : Clip.antiAlias,
           child: Container(
             height: t.height,
             color: bgColor,
@@ -206,8 +206,9 @@ class ZFilterChipGroup<T> extends StatelessWidget {
     BuildContext context,
     ZFormFieldState<Set<T>>? field,
   ) {
-    final effectiveDisabled =
-        disabled || (field?.isDisabled ?? false) || (field?.isReadOnly ?? false);
+    final effectiveDisabled = disabled ||
+        (field?.isDisabled ?? false) ||
+        (field?.isReadOnly ?? false);
     final atMax = multiSelect && max != null && values.length >= max!;
 
     final chips = <Widget>[
@@ -216,7 +217,8 @@ class ZFilterChipGroup<T> extends StatelessWidget {
           builder: (_) {
             final isSelected = values.contains(opt.value);
             final blockedByMax = atMax && !isSelected && onExceedMax == null;
-            final chipDisabled = effectiveDisabled || opt.disabled || blockedByMax;
+            final chipDisabled =
+                effectiveDisabled || opt.disabled || blockedByMax;
             return ZFilterChip(
               label: opt.label,
               selected: isSelected,

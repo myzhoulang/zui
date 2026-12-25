@@ -29,7 +29,8 @@ void main() {
     );
   }
 
-  testWidgets('ZCityPickerSheet searches, locates via callback, and returns city',
+  testWidgets(
+      'ZCityPickerSheet searches, locates via callback, and returns city',
       (tester) async {
     ZCityOption? picked;
     var locateCalls = 0;
@@ -122,7 +123,8 @@ void main() {
           children: [
             ZJourneyCard(
               headerLabel: '2026-12-28',
-              statusTag: buildZJourneyStatusTag('已出票', color: ZTagColor.success),
+              statusTag:
+                  buildZJourneyStatusTag('已出票', color: ZTagColor.success),
               departureTime: '08:30',
               departureStation: '杭州东',
               arrivalTime: '13:05',

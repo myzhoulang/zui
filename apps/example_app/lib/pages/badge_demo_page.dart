@@ -119,7 +119,8 @@ class _BadgeDemoPageState extends State<BadgeDemoPage> {
                 children: [
                   Center(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: ZSpacing.s3),
+                      padding:
+                          const EdgeInsets.symmetric(vertical: ZSpacing.s3),
                       child: ZBadge(
                         count: _count,
                         showZero: _showZero,

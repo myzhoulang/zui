@@ -75,10 +75,9 @@ class _ZSliderState extends State<ZSlider> {
     super.dispose();
   }
 
-  double get _keyboardStep =>
-      (widget.step != null && widget.step! > 0)
-          ? widget.step!
-          : (widget.max - widget.min) / 20;
+  double get _keyboardStep => (widget.step != null && widget.step! > 0)
+      ? widget.step!
+      : (widget.max - widget.min) / 20;
 
   void _emit(double raw, ZFormFieldState<double>? field, {bool end = false}) {
     final next = _snapToStep(raw, widget.min, widget.max, widget.step);
@@ -90,8 +89,9 @@ class _ZSliderState extends State<ZSlider> {
   Widget _buildSlider(BuildContext context, ZFormFieldState<double>? field) {
     final t = context.zTokens.slider;
     final l10n = context.zL10n;
-    final effectiveDisabled =
-        widget.disabled || (field?.isDisabled ?? false) || widget.onChanged == null;
+    final effectiveDisabled = widget.disabled ||
+        (field?.isDisabled ?? false) ||
+        widget.onChanged == null;
     final clamped = widget.value.clamp(widget.min, widget.max).toDouble();
     final ratio = (clamped - widget.min) / (widget.max - widget.min);
     final fmt = widget.valueFormatter ?? _defaultFormat;
@@ -144,10 +144,12 @@ class _ZSliderState extends State<ZSlider> {
               value: fmt(clamped),
               increasedValue: effectiveDisabled
                   ? null
-                  : fmt(_snapToStep(clamped + _keyboardStep, widget.min, widget.max, widget.step)),
+                  : fmt(_snapToStep(clamped + _keyboardStep, widget.min,
+                      widget.max, widget.step)),
               decreasedValue: effectiveDisabled
                   ? null
-                  : fmt(_snapToStep(clamped - _keyboardStep, widget.min, widget.max, widget.step)),
+                  : fmt(_snapToStep(clamped - _keyboardStep, widget.min,
+                      widget.max, widget.step)),
               onIncrease: effectiveDisabled
                   ? null
                   : () => _emit(clamped + _keyboardStep, field, end: true),
@@ -198,7 +200,8 @@ class _ZSliderState extends State<ZSlider> {
                       ),
                       if (widget.showValueLabel)
                         Positioned(
-                          left: (thumbX - 24).clamp(0.0, math.max(0.0, totalWidth - 48)),
+                          left: (thumbX - 24)
+                              .clamp(0.0, math.max(0.0, totalWidth - 48)),
                           top: -12,
                           child: Container(
                             constraints: const BoxConstraints(minWidth: 28),
@@ -404,10 +407,9 @@ class _ZRangeSliderState extends State<ZRangeSlider> {
     super.dispose();
   }
 
-  double get _keyboardStep =>
-      (widget.step != null && widget.step! > 0)
-          ? widget.step!
-          : (widget.max - widget.min) / 20;
+  double get _keyboardStep => (widget.step != null && widget.step! > 0)
+      ? widget.step!
+      : (widget.max - widget.min) / 20;
 
   void _emit(
     RangeValues next,
@@ -426,8 +428,7 @@ class _ZRangeSliderState extends State<ZRangeSlider> {
     bool end = false,
   }) {
     final maxStart = math.max(widget.min, current.end - widget.minGap);
-    final nextStart =
-        _snapToStep(raw, widget.min, maxStart, widget.step);
+    final nextStart = _snapToStep(raw, widget.min, maxStart, widget.step);
     _emit(RangeValues(nextStart, current.end), field, end: end);
   }
 
@@ -468,7 +469,8 @@ class _ZRangeSliderState extends State<ZRangeSlider> {
       child: CallbackShortcuts(
         bindings: enabled
             ? <ShortcutActivator, VoidCallback>{
-                const SingleActivator(LogicalKeyboardKey.arrowRight): onIncrease,
+                const SingleActivator(LogicalKeyboardKey.arrowRight):
+                    onIncrease,
                 const SingleActivator(LogicalKeyboardKey.arrowUp): onIncrease,
                 const SingleActivator(LogicalKeyboardKey.arrowLeft): onDecrease,
                 const SingleActivator(LogicalKeyboardKey.arrowDown): onDecrease,
@@ -515,11 +517,13 @@ class _ZRangeSliderState extends State<ZRangeSlider> {
   Widget _buildBody(BuildContext context, ZFormFieldState<RangeValues>? field) {
     final t = context.zTokens.slider;
     final l10n = context.zL10n;
-    final effectiveDisabled =
-        widget.disabled || (field?.isDisabled ?? false) || widget.onChanged == null;
+    final effectiveDisabled = widget.disabled ||
+        (field?.isDisabled ?? false) ||
+        widget.onChanged == null;
     final fmt = widget.valueFormatter ?? _defaultFormat;
 
-    final startVal = widget.values.start.clamp(widget.min, widget.max).toDouble();
+    final startVal =
+        widget.values.start.clamp(widget.min, widget.max).toDouble();
     final endVal = widget.values.end.clamp(startVal, widget.max).toDouble();
     final current = RangeValues(startVal, endVal);
 

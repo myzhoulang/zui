@@ -188,7 +188,8 @@ class _ZStepperState extends State<ZStepper> {
 
   void _commitInput(String text, ZFormFieldState<double>? field) {
     final parsed = double.tryParse(text.trim());
-    final resolved = parsed == null ? _normalize(widget.value) : _normalize(parsed);
+    final resolved =
+        parsed == null ? _normalize(widget.value) : _normalize(parsed);
     final formatted = _format(resolved);
     if (_textController.text != formatted) {
       _textController.value = TextEditingValue(
@@ -262,7 +263,8 @@ class _ZStepperState extends State<ZStepper> {
           onTap: enabled ? onStep : null,
           minWidth: t.minTouchTarget,
           minHeight: t.minTouchTarget,
-          borderRadius: BorderRadius.circular(isRound ? ZRadius.pill : t.radius),
+          borderRadius:
+              BorderRadius.circular(isRound ? ZRadius.pill : t.radius),
           pressedColor:
               isRound ? null : t.buttonPressedBg.withValues(alpha: 0.4),
           pressedOpacity: 0.78,
@@ -276,8 +278,9 @@ class _ZStepperState extends State<ZStepper> {
   Widget _buildBody(BuildContext context, ZFormFieldState<double>? field) {
     final t = context.zTokens.stepper;
     final l10n = context.zL10n;
-    final effectiveDisabled =
-        widget.disabled || (field?.isDisabled ?? false) || widget.onChanged == null;
+    final effectiveDisabled = widget.disabled ||
+        (field?.isDisabled ?? false) ||
+        widget.onChanged == null;
     final effectiveReadOnly = field?.isReadOnly ?? false;
     final current = _normalize(widget.value);
 
@@ -325,8 +328,9 @@ class _ZStepperState extends State<ZStepper> {
                 overflow: TextOverflow.ellipsis,
                 textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
                 style: ZTextStyles.body.copyWith(
-                  color:
-                      effectiveDisabled ? t.disabledTextColor : t.valueTextColor,
+                  color: effectiveDisabled
+                      ? t.disabledTextColor
+                      : t.valueTextColor,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
@@ -385,7 +389,8 @@ class _ZStepperState extends State<ZStepper> {
           explicitChildNodes: true,
           label: widget.semanticLabel ?? l10n.stepperSemanticLabel,
           value: _format(current),
-          increasedValue: canPlus ? _format(_addScaled(current, widget.step)) : null,
+          increasedValue:
+              canPlus ? _format(_addScaled(current, widget.step)) : null,
           decreasedValue:
               canMinus ? _format(_addScaled(current, -widget.step)) : null,
           onIncrease: canPlus ? stepPlus : null,

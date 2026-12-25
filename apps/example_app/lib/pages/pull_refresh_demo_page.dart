@@ -194,8 +194,9 @@ class _PullRefreshDemoPageState extends State<PullRefreshDemoPage> {
                               : 'Pull down to refresh ($_physicsMode)',
                           trailing: ZTag(
                             label: i.isEven ? '已出票' : '待审批',
-                            color:
-                                i.isEven ? ZTagColor.success : ZTagColor.warning,
+                            color: i.isEven
+                                ? ZTagColor.success
+                                : ZTagColor.warning,
                             variant: ZTagVariant.soft,
                             size: ZTagSize.sm,
                           ),

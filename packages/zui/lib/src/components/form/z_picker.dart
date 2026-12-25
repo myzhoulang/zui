@@ -313,8 +313,9 @@ class _ZPickerState<T> extends State<ZPicker<T>> {
             IgnorePointer(
               child: Padding(
                 padding: EdgeInsets.symmetric(
-                  horizontal:
-                      isDenseColumns ? ZSpacing.s2 : t.indicatorHorizontalMargin,
+                  horizontal: isDenseColumns
+                      ? ZSpacing.s2
+                      : t.indicatorHorizontalMargin,
                 ),
                 child: AnimatedContainer(
                   duration: ZMotion.fast,
@@ -418,8 +419,9 @@ class _ZPickerState<T> extends State<ZPicker<T>> {
     final selectedIndex = _indices[colIndex];
     final hasSelection = selectedIndex >= 0 && selectedIndex < options.length;
     final selectedOption = hasSelection ? options[selectedIndex] : null;
-    final nextIndex =
-        hasSelection ? _findAdjacentEnabledIndex(options, selectedIndex, 1) : null;
+    final nextIndex = hasSelection
+        ? _findAdjacentEnabledIndex(options, selectedIndex, 1)
+        : null;
     final prevIndex = hasSelection
         ? _findAdjacentEnabledIndex(options, selectedIndex, -1)
         : null;

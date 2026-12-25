@@ -180,7 +180,8 @@ class _RateDemoPageState extends State<RateDemoPage> {
               children: [
                 ZFormRow(
                   label: isZh ? '西湖商务酒店' : 'West Lake Hotel',
-                  helperText: isZh ? '4.8 分 · 1,286 条点评' : '4.8 · 1,286 reviews',
+                  helperText:
+                      isZh ? '4.8 分 · 1,286 条点评' : '4.8 · 1,286 reviews',
                   trailing: const ZRate(
                     value: 4.5,
                     allowHalf: true,

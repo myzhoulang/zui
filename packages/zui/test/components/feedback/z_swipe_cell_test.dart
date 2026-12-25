@@ -73,7 +73,8 @@ void main() {
     // Re-open A and tap delete action
     ctrlA.openRight();
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(ZSwipeCell.actionKey(ZSwipeSide.right, 0)).first);
+    await tester
+        .tap(find.byKey(ZSwipeCell.actionKey(ZSwipeSide.right, 0)).first);
     await tester.pumpAndSettle();
     expect(deleted, 1);
     expect(ctrlA.isOpen, isFalse);

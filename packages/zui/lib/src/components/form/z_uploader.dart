@@ -363,7 +363,8 @@ class ZUploader extends StatelessWidget {
                         label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
+                        textHeightBehavior:
+                            ZTextStyles.defaultTextHeightBehavior,
                         style: ZTextStyles.tag.copyWith(
                           color: effectiveDisabled
                               ? context.zTokens.disabledText
@@ -397,11 +398,12 @@ class ZUploader extends StatelessWidget {
           final gap = t.gridGap;
           final available =
               constraints.maxWidth.isFinite ? constraints.maxWidth : 328.0;
-          final tileSize =
-              ((available - gap * (columns - 1)) / columns).floorToDouble().clamp(
-                    t.minTouchTarget,
-                    160.0,
-                  );
+          final tileSize = ((available - gap * (columns - 1)) / columns)
+              .floorToDouble()
+              .clamp(
+                t.minTouchTarget,
+                160.0,
+              );
 
           final children = <Widget>[
             for (var i = 0; i < files.length; i++)

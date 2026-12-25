@@ -19,7 +19,8 @@ void main() {
     );
   }
 
-  testWidgets('supports accordion toggle, disabled item, and expanded semantics',
+  testWidgets(
+      'supports accordion toggle, disabled item, and expanded semantics',
       (tester) async {
     await tester.pumpWidget(
       wrap(

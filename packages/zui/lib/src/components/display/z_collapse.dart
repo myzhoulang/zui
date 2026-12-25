@@ -145,7 +145,8 @@ class _ZCollapseState extends State<ZCollapse> {
                                     ),
                                   ),
                             ),
-                            if (item.value != null && item.value!.isNotEmpty) ...[
+                            if (item.value != null &&
+                                item.value!.isNotEmpty) ...[
                               const SizedBox(width: ZSpacing.s2),
                               Flexible(
                                 child: Text(

@@ -179,10 +179,14 @@ class _DropdownMenuDemoPageState extends State<DropdownMenuDemoPage> {
                               ZFilterChipGroup<String>(
                                 values: _filters,
                                 options: const [
-                                  ZFilterChipOption(value: 'direct', label: '仅看直飞'),
-                                  ZFilterChipOption(value: 'refund', label: '免费退改'),
-                                  ZFilterChipOption(value: 'meal', label: '含餐食'),
-                                  ZFilterChipOption(value: 'invoice', label: '可开专票'),
+                                  ZFilterChipOption(
+                                      value: 'direct', label: '仅看直飞'),
+                                  ZFilterChipOption(
+                                      value: 'refund', label: '免费退改'),
+                                  ZFilterChipOption(
+                                      value: 'meal', label: '含餐食'),
+                                  ZFilterChipOption(
+                                      value: 'invoice', label: '可开专票'),
                                 ],
                                 onChanged: (next) {
                                   setPanelState(() => _filters = next);

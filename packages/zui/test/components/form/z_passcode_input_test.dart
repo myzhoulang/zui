@@ -39,7 +39,8 @@ Widget _wrap(
       ),
       child: innerChild!,
     ),
-    home: Scaffold(body: Padding(padding: const EdgeInsets.all(16), child: child)),
+    home: Scaffold(
+        body: Padding(padding: const EdgeInsets.all(16), child: child)),
   );
 }
 

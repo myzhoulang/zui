@@ -245,7 +245,8 @@ class _ZCascaderState<T> extends State<ZCascader<T>> {
                     color: t.selectedIconColor,
                   )
                 : null,
-            onTap: opt.disabled ? null : () => _selectOption(safeActiveTab, opt),
+            onTap:
+                opt.disabled ? null : () => _selectOption(safeActiveTab, opt),
           );
         },
       );
@@ -298,9 +299,7 @@ abstract final class ZCascaderSheet {
       title: title ?? l10n.cascaderSelectTitle,
       showCloseButton: showCloseButton,
       confirmText: confirmOnLeaf ? null : l10n.actionConfirm,
-      onConfirm: confirmOnLeaf
-          ? null
-          : () => Navigator.of(context).pop(latest),
+      onConfirm: confirmOnLeaf ? null : () => Navigator.of(context).pop(latest),
       builder: (sheetContext) => ZCascader<T>(
         options: options,
         initialValues: initialValues,

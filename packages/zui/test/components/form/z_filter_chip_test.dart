@@ -227,8 +227,7 @@ void main() {
                   values: selected,
                   max: 2,
                   onExceedMax: () => exceedCount++,
-                  validator: (v) =>
-                      (v == null || v.isEmpty) ? '至少选一项' : null,
+                  validator: (v) => (v == null || v.isEmpty) ? '至少选一项' : null,
                   options: const [
                     ZFilterChipOption(value: 'a', label: '选项A'),
                     ZFilterChipOption(value: 'b', label: '选项B'),
