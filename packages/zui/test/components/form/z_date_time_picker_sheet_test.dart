@@ -179,5 +179,79 @@ void main() {
         }
       },
     );
+
+    testWidgets(
+      'showDate uses equal 1:1:1 columns without drag handle, and dateTime 5 columns fit 360px at 1.5x',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 812);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          _wrap(
+            Builder(
+              builder: (context) => Center(
+                child: ZBaseButton(
+                  label: '打开日期',
+                  onPressed: () {
+                    unawaited(
+                      ZDateTimePickerSheet.showDate(
+                        context: context,
+                        initialDate: DateTime(2026, 12, 24),
+                        minDate: DateTime(2024, 1, 1),
+                        maxDate: DateTime(2028, 12, 31),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+            width: 360,
+          ),
+        );
+
+        await tester.tap(find.byType(ZBaseButton));
+        await tester.pumpAndSettle();
+
+        final w0 = tester.getSize(find.byKey(ZPicker.columnWheelKey(0))).width;
+        final w1 = tester.getSize(find.byKey(ZPicker.columnWheelKey(1))).width;
+        final w2 = tester.getSize(find.byKey(ZPicker.columnWheelKey(2))).width;
+        expect((w0 - w1).abs(), lessThanOrEqualTo(1.0));
+        expect((w1 - w2).abs(), lessThanOrEqualTo(1.0));
+
+        // Ensure drag handle is hidden in TDesign-aligned date picker sheet.
+        final sheetTokens =
+            ZTokens.fromPrimary(const Color(0xFF1EAD6F)).bottomSheet;
+        final handleFinder = find.byWidgetPredicate(
+          (w) =>
+              w is Container &&
+              w.constraints?.minWidth == sheetTokens.handleWidth &&
+              w.constraints?.minHeight == sheetTokens.handleHeight,
+        );
+        expect(handleFinder, findsNothing);
+
+        await tester.tap(find.byKey(ZBottomSheet.cancelButtonKey));
+        await tester.pumpAndSettle();
+
+        // 5 columns at 360px and 1.5x textScaler render with zero overflow.
+        await tester.pumpWidget(
+          _wrap(
+            Center(
+              child: ZDateTimePickerSheet(
+                mode: ZDateTimePickerMode.dateTime,
+                initialDateTime: DateTime(2026, 12, 24, 14, 30),
+                minDate: DateTime(2025, 1, 1),
+                maxDate: DateTime(2028, 12, 31, 23, 59),
+                minuteStep: 15,
+              ),
+            ),
+            width: 360,
+            textScale: 1.5,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

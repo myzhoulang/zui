@@ -86,8 +86,8 @@ class ZPicker<T> extends StatefulWidget {
     this.onChanged,
     this.visibleItemCount,
     this.itemExtent,
-    this.diameterRatio = 1.8,
-    this.squeeze = 1.05,
+    this.diameterRatio = 3.2,
+    this.squeeze = 1.0,
     this.focusNodes,
   });
 
@@ -105,6 +105,11 @@ class ZPicker<T> extends StatefulWidget {
 
   static Key columnSemanticsKey(int columnIndex) =>
       ValueKey<String>('z_picker_semantics_$columnIndex');
+
+  static const Key indicatorKey = ValueKey<String>('z_picker_indicator');
+  static const Key topFadeMaskKey = ValueKey<String>('z_picker_top_fade_mask');
+  static const Key bottomFadeMaskKey =
+      ValueKey<String>('z_picker_bottom_fade_mask');
 
   @override
   State<ZPicker<T>> createState() => _ZPickerState<T>();
@@ -299,6 +304,7 @@ class _ZPickerState<T> extends State<ZPicker<T>> {
     final effectiveVisibleCount = widget.visibleItemCount ?? t.visibleItemCount;
     final wheelHeight = effectiveItemExtent * effectiveVisibleCount;
     final isDenseColumns = widget.columns.length >= 4;
+    final columnMarginH = isDenseColumns ? ZSpacing.s2 : ZSpacing.s4;
     final itemPaddingH = isDenseColumns ? ZSpacing.s1 : t.horizontalPadding;
     final anyFocused = _focusedColumns.isNotEmpty;
 
@@ -313,21 +319,26 @@ class _ZPickerState<T> extends State<ZPicker<T>> {
             IgnorePointer(
               child: Padding(
                 padding: EdgeInsets.symmetric(
-                  horizontal: isDenseColumns
-                      ? ZSpacing.s2
-                      : t.indicatorHorizontalMargin,
+                  horizontal: t.indicatorHorizontalMargin,
                 ),
                 child: AnimatedContainer(
+                  key: ZPicker.indicatorKey,
                   duration: ZMotion.fast,
                   height: effectiveItemExtent,
                   width: double.infinity,
                   decoration: BoxDecoration(
                     color: t.indicatorBg,
-                    borderRadius: BorderRadius.circular(t.indicatorRadius),
-                    border: Border.all(
-                      color: t.indicatorBorderColor,
-                      width: t.borderWidth,
-                    ),
+                    borderRadius: t.indicatorRadius > 0
+                        ? BorderRadius.circular(t.indicatorRadius)
+                        : null,
+                    border: t.borderWidth > 0
+                        ? Border.symmetric(
+                            horizontal: BorderSide(
+                              color: t.indicatorBorderColor,
+                              width: t.borderWidth,
+                            ),
+                          )
+                        : null,
                     boxShadow: anyFocused
                         ? [
                             BoxShadow(
@@ -341,22 +352,26 @@ class _ZPickerState<T> extends State<ZPicker<T>> {
               ),
             ),
             // 多列滚轮本体
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < widget.columns.length; i++)
-                  Expanded(
-                    flex: widget.columns[i].flex,
-                    child: _buildColumn(
-                      context: context,
-                      t: t,
-                      l10n: l10n,
-                      colIndex: i,
-                      itemExtent: effectiveItemExtent,
-                      itemPaddingH: itemPaddingH,
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: columnMarginH),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < widget.columns.length; i++)
+                    Expanded(
+                      flex: widget.columns[i].flex,
+                      child: _buildColumn(
+                        context: context,
+                        t: t,
+                        l10n: l10n,
+                        colIndex: i,
+                        itemExtent: effectiveItemExtent,
+                        itemPaddingH: itemPaddingH,
+                        isDenseColumns: isDenseColumns,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
             // 顶部渐隐遮罩
             Positioned(
@@ -366,13 +381,18 @@ class _ZPickerState<T> extends State<ZPicker<T>> {
               height: effectiveItemExtent * ((effectiveVisibleCount - 1) / 2),
               child: IgnorePointer(
                 child: DecoratedBox(
+                  key: ZPicker.topFadeMaskKey,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
+                      stops: const [0.0, 0.08, 0.28, 0.65, 1.0],
                       colors: [
                         t.fadeColor,
-                        t.fadeColor.withValues(alpha: 0),
+                        t.fadeColor.withValues(alpha: 0.55),
+                        t.fadeColor.withValues(alpha: 0.20),
+                        t.fadeColor.withValues(alpha: 0.04),
+                        t.fadeColor.withValues(alpha: 0.0),
                       ],
                     ),
                   ),
@@ -387,13 +407,18 @@ class _ZPickerState<T> extends State<ZPicker<T>> {
               height: effectiveItemExtent * ((effectiveVisibleCount - 1) / 2),
               child: IgnorePointer(
                 child: DecoratedBox(
+                  key: ZPicker.bottomFadeMaskKey,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.bottomCenter,
                       end: Alignment.topCenter,
+                      stops: const [0.0, 0.08, 0.28, 0.65, 1.0],
                       colors: [
                         t.fadeColor,
-                        t.fadeColor.withValues(alpha: 0),
+                        t.fadeColor.withValues(alpha: 0.55),
+                        t.fadeColor.withValues(alpha: 0.20),
+                        t.fadeColor.withValues(alpha: 0.04),
+                        t.fadeColor.withValues(alpha: 0.0),
                       ],
                     ),
                   ),
@@ -413,6 +438,7 @@ class _ZPickerState<T> extends State<ZPicker<T>> {
     required int colIndex,
     required double itemExtent,
     required double itemPaddingH,
+    required bool isDenseColumns,
   }) {
     final column = widget.columns[colIndex];
     final options = column.options;
@@ -477,6 +503,7 @@ class _ZPickerState<T> extends State<ZPicker<T>> {
               itemExtent: itemExtent,
               diameterRatio: widget.diameterRatio,
               squeeze: widget.squeeze,
+              overAndUnderCenterOpacity: 1.0,
               physics: const FixedExtentScrollPhysics(),
               onSelectedItemChanged: (index) {
                 if (_isSyncing) return;
@@ -496,6 +523,9 @@ class _ZPickerState<T> extends State<ZPicker<T>> {
                     textColor = t.unselectedTextColor;
                   }
 
+                  final baseStyle =
+                      isDenseColumns ? ZTextStyles.body : ZTextStyles.section;
+
                   return Center(
                     child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: itemPaddingH),
@@ -505,10 +535,11 @@ class _ZPickerState<T> extends State<ZPicker<T>> {
                         overflow: TextOverflow.ellipsis,
                         textHeightBehavior:
                             ZTextStyles.defaultTextHeightBehavior,
-                        style: ZTextStyles.body.copyWith(
+                        style: baseStyle.copyWith(
                           color: textColor,
                           fontWeight:
-                              isSelected ? FontWeight.w600 : FontWeight.w400,
+                              isSelected ? FontWeight.w500 : FontWeight.w400,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ),
@@ -556,6 +587,8 @@ abstract final class ZPickerSheet {
       subtitle: subtitle,
       cancelText: cancelText ?? l10n.actionCancel,
       confirmText: confirmText ?? l10n.actionConfirm,
+      showDragHandle: false,
+      showHeaderDivider: true,
       showCloseButton: false,
       barrierDismissible: barrierDismissible,
       enableDrag: enableDrag,
@@ -621,6 +654,8 @@ abstract final class ZPickerSheet {
       subtitle: subtitle,
       cancelText: cancelText ?? l10n.actionCancel,
       confirmText: confirmText ?? l10n.actionConfirm,
+      showDragHandle: false,
+      showHeaderDivider: true,
       showCloseButton: false,
       barrierDismissible: barrierDismissible,
       enableDrag: enableDrag,
@@ -678,6 +713,8 @@ abstract final class ZPickerSheet {
       subtitle: subtitle,
       cancelText: cancelText ?? l10n.actionCancel,
       confirmText: confirmText ?? l10n.actionConfirm,
+      showDragHandle: false,
+      showHeaderDivider: true,
       showCloseButton: false,
       barrierDismissible: barrierDismissible,
       enableDrag: enableDrag,

@@ -109,4 +109,188 @@ void main() {
       }
     }
   });
+
+  testWidgets(
+      'aligns panel bounds flush with anchor in inset-16, full-width, and upward modes',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    for (final (name, padding, direction) in [
+      (
+        'inset-down',
+        const EdgeInsets.symmetric(horizontal: 16),
+        ZDropdownDirection.down,
+      ),
+      ('full-down', EdgeInsets.zero, ZDropdownDirection.down),
+      (
+        'inset-up',
+        const EdgeInsets.symmetric(horizontal: 16),
+        ZDropdownDirection.up,
+      ),
+    ]) {
+      final menu = ZDropdownMenu(
+        direction: direction,
+        items: const [
+          ZDropdownMenuItem<Object?>(
+            title: '综合排序',
+            value: 'default',
+            options: [
+              ZDropdownOption(value: 'default', label: '综合排序'),
+              ZDropdownOption(value: 'price', label: '价格最低'),
+            ],
+          ),
+          ZDropdownMenuItem<Object?>(
+            title: '舱位等级',
+            options: [
+              ZDropdownOption(value: 'all', label: '全部舱位'),
+            ],
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        wrap(
+          Padding(
+            key: ValueKey(name),
+            padding: padding,
+            child: direction == ZDropdownDirection.up
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 300),
+                    child: menu,
+                  )
+                : menu,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(ZDropdownMenu.triggerKey(0)));
+      await tester.pumpAndSettle();
+
+      final anchorRect = tester.getRect(find.byType(ZDropdownMenu));
+      final panelRect = tester.getRect(find.byKey(ZDropdownMenu.panelKey));
+
+      expect(
+        (panelRect.left - anchorRect.left).abs(),
+        lessThanOrEqualTo(1.0),
+        reason: '$name left mismatch',
+      );
+      expect(
+        (panelRect.right - anchorRect.right).abs(),
+        lessThanOrEqualTo(1.0),
+        reason: '$name right mismatch',
+      );
+      if (direction == ZDropdownDirection.down) {
+        expect(
+          (panelRect.top - anchorRect.bottom).abs(),
+          lessThanOrEqualTo(1.0),
+          reason: '$name top mismatch',
+        );
+      } else {
+        expect(
+          (panelRect.bottom - anchorRect.top).abs(),
+          lessThanOrEqualTo(1.0),
+          reason: '$name bottom mismatch',
+        );
+      }
+    }
+  });
+
+  testWidgets(
+      'uses clean panel background, primary text, and checkmark for selected option',
+      (tester) async {
+    final tokens = ZTokens.fromPrimary(const Color(0xFF1EAD6F));
+    await tester.pumpWidget(
+      wrap(
+        ZDropdownMenu(
+          items: const [
+            ZDropdownMenuItem<Object?>(
+              title: '综合排序',
+              value: 'default',
+              options: [
+                ZDropdownOption(value: 'default', label: '综合排序'),
+                ZDropdownOption(value: 'price', label: '价格最低'),
+              ],
+            ),
+          ],
+        ),
+        tokens: tokens,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(ZDropdownMenu.triggerKey(0)));
+    await tester.pumpAndSettle();
+
+    final panel = find.byKey(ZDropdownMenu.panelKey);
+    final panelBox = tester.widget<DecoratedBox>(panel);
+    final panelDec = panelBox.decoration as BoxDecoration;
+    expect(panelDec.boxShadow, isNull);
+
+    final selectedText = tester.widget<Text>(
+      find.descendant(of: panel, matching: find.text('综合排序')),
+    );
+    expect(selectedText.style?.color, tokens.dropdownMenu.activeColor);
+    expect(selectedText.style?.fontWeight, FontWeight.w600);
+
+    final checkIcon = tester.widget<Icon>(
+      find.descendant(of: panel, matching: find.byIcon(Icons.check_rounded)),
+    );
+    expect(checkIcon.color, tokens.dropdownMenu.activeColor);
+
+    final unselectedText = tester.widget<Text>(
+      find.descendant(of: panel, matching: find.text('价格最低')),
+    );
+    expect(unselectedText.style?.color, tokens.dropdownMenu.optionTextColor);
+
+    // Ensure no DecoratedBox inside panel uses primarySoft fill.
+    final panelDecorations = tester
+        .widgetList<DecoratedBox>(
+          find.descendant(of: panel, matching: find.byType(DecoratedBox)),
+        )
+        .map((d) => d.decoration)
+        .whereType<BoxDecoration>()
+        .map((b) => b.color)
+        .toList();
+    expect(panelDecorations, isNot(contains(tokens.primarySoft)));
+  });
+
+  testWidgets('full-width open dropdown panel follows viewport width changes',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      wrap(
+        ZDropdownMenu(
+          items: const [
+            ZDropdownMenuItem<Object?>(
+              title: '综合排序',
+              value: 'default',
+              options: [
+                ZDropdownOption(value: 'default', label: '综合排序'),
+                ZDropdownOption(value: 'price', label: '价格最低'),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(ZDropdownMenu.triggerKey(0)));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byKey(ZDropdownMenu.panelKey)).width, 360.0);
+
+    tester.view.physicalSize = const Size(600, 800);
+    await tester.pumpAndSettle();
+
+    final panelRect = tester.getRect(find.byKey(ZDropdownMenu.panelKey));
+    final anchorRect = tester.getRect(find.byType(ZDropdownMenu));
+    expect((panelRect.width - anchorRect.width).abs(), lessThanOrEqualTo(1.0));
+    expect(panelRect.width, 600.0);
+  });
 }

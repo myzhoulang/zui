@@ -342,6 +342,14 @@ class _ZFormRowState extends State<ZFormRow> {
 
         final isHorizontal = effectiveLayout == ZFormRowLayout.horizontal;
         final hasSubtext = hasError || hasHelper || showCounter;
+        final double mainRowTopPad = !isHorizontal
+            ? 0
+            : (!hasSubtext
+                ? 0
+                : (reserveClearHeight ? ZSpacing.s1 / 2 : ZSpacing.s2));
+        final double mainRowInnerPadV = !hasSubtext
+            ? t.paddingV
+            : (reserveClearHeight ? ZSpacing.s2 : ZSpacing.s1);
 
         final mainRow = isHorizontal
             ? ConstrainedBox(
@@ -353,9 +361,8 @@ class _ZFormRowState extends State<ZFormRow> {
                   children: [
                     Expanded(
                       child: Padding(
-                        padding: EdgeInsets.only(
-                          top: t.paddingV,
-                          bottom: hasSubtext ? ZSpacing.s1 : t.paddingV,
+                        padding: EdgeInsets.symmetric(
+                          vertical: mainRowInnerPadV,
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
@@ -438,7 +445,10 @@ class _ZFormRowState extends State<ZFormRow> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                mainRow,
+                Padding(
+                  padding: EdgeInsets.only(top: mainRowTopPad),
+                  child: mainRow,
+                ),
                 if (hasSubtext) ...[
                   if (!isHorizontal) const SizedBox(height: ZSpacing.s1),
                   Padding(
@@ -568,36 +578,47 @@ class _ZFormRowState extends State<ZFormRow> {
     }
 
     if (_isEditable) {
-      return TextField(
-        controller: _effectiveController,
-        focusNode: widget.focusNode,
-        enabled: !disabled,
-        readOnly: readOnly,
-        keyboardType: widget.keyboardType,
-        textInputAction: widget.textInputAction,
-        obscureText: widget.obscureText,
-        maxLength: widget.maxLength,
-        inputFormatters: widget.inputFormatters,
-        autofillHints: widget.autofillHints,
-        maxLines: widget.obscureText ? 1 : widget.maxLines,
-        minLines: 1,
-        textAlign: textAlign,
-        onChanged: widget.onChanged,
-        onSubmitted: widget.onSubmitted,
-        style: ZTextStyles.body.copyWith(color: valueColor),
-        decoration: InputDecoration(
-          isCollapsed: true,
-          isDense: true,
-          border: InputBorder.none,
-          enabledBorder: InputBorder.none,
-          focusedBorder: InputBorder.none,
-          disabledBorder: InputBorder.none,
-          errorBorder: InputBorder.none,
-          focusedErrorBorder: InputBorder.none,
-          contentPadding: EdgeInsets.zero,
-          counterText: '',
-          hintText: widget.placeholder,
-          hintStyle: ZTextStyles.body.copyWith(color: placeholderColor),
+      return DefaultTextHeightBehavior(
+        textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
+        child: TextField(
+          controller: _effectiveController,
+          focusNode: widget.focusNode,
+          enabled: !disabled,
+          readOnly: readOnly,
+          keyboardType: widget.keyboardType,
+          textInputAction: widget.textInputAction,
+          obscureText: widget.obscureText,
+          maxLength: widget.maxLength,
+          inputFormatters: widget.inputFormatters,
+          autofillHints: widget.autofillHints,
+          maxLines: widget.obscureText ? 1 : widget.maxLines,
+          minLines: 1,
+          textAlign: textAlign,
+          textAlignVertical: TextAlignVertical.center,
+          strutStyle: StrutStyle(
+            fontSize: ZTextStyles.body.fontSize,
+            height: ZTextStyles.body.height,
+            forceStrutHeight: true,
+            leadingDistribution:
+                ZTextStyles.defaultTextHeightBehavior.leadingDistribution,
+          ),
+          onChanged: widget.onChanged,
+          onSubmitted: widget.onSubmitted,
+          style: ZTextStyles.body.copyWith(color: valueColor),
+          decoration: InputDecoration(
+            isCollapsed: true,
+            isDense: true,
+            border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            disabledBorder: InputBorder.none,
+            errorBorder: InputBorder.none,
+            focusedErrorBorder: InputBorder.none,
+            contentPadding: EdgeInsets.zero,
+            counterText: '',
+            hintText: widget.placeholder,
+            hintStyle: ZTextStyles.body.copyWith(color: placeholderColor),
+          ),
         ),
       );
     }
@@ -652,7 +673,7 @@ class _ZFormRowState extends State<ZFormRow> {
       items.add(const SizedBox(width: ZSpacing.s1));
       items.add(
         Icon(
-          Icons.chevron_right,
+          Icons.chevron_right_rounded,
           size: t.arrowSize,
           color: arrowColor,
         ),

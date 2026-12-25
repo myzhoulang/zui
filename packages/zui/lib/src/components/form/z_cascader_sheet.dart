@@ -229,6 +229,7 @@ class _ZCascaderState<T> extends State<ZCascader<T>> {
       );
     } else {
       listBody = ListView.builder(
+        padding: EdgeInsets.zero,
         itemCount: levelOptions.length,
         itemBuilder: (context, index) {
           final opt = levelOptions[index];

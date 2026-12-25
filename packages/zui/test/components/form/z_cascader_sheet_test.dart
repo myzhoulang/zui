@@ -135,4 +135,51 @@ void main() {
       }
     }
   });
+
+  testWidgets(
+      'first option sits flush below ZTabs even under iOS top safe-area padding',
+      (tester) async {
+    final t = ZTokens.fromPrimary(const Color(0xFF1EAD6F));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: t.toMaterialTheme(),
+        locale: ZLocaleController.zhCN,
+        supportedLocales: ZLocaleController.supported,
+        localizationsDelegates: ZLocalizations.localizationsDelegates,
+        builder: (context, inner) => MediaQuery(
+          data: const MediaQueryData(
+            size: Size(390, 844),
+            padding: EdgeInsets.only(top: 59, bottom: 34),
+            viewPadding: EdgeInsets.only(top: 59, bottom: 34),
+          ),
+          child: inner!,
+        ),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => ZBaseButton(
+              label: '打开级联安全区',
+              onPressed: () {
+                ZCascaderSheet.show<String>(
+                  context: context,
+                  title: '修改所属团队',
+                  options: tree,
+                  initialValues: const ['zj', 'hz'],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byType(ZBaseButton));
+    await tester.pumpAndSettle();
+
+    final tabsRect = tester.getRect(find.byType(ZTabs));
+    final firstTileRect = tester.getRect(find.byType(ZListTile).first);
+    expect(
+      (firstTileRect.top - tabsRect.bottom).abs(),
+      lessThanOrEqualTo(2.0),
+    );
+  });
 }

@@ -63,6 +63,8 @@ class ZDateTimePickerSheet extends StatefulWidget {
       subtitle: subtitle,
       cancelText: cancelText ?? l10n.actionCancel,
       confirmText: confirmText ?? l10n.actionConfirm,
+      showDragHandle: false,
+      showHeaderDivider: true,
       showCloseButton: false,
       barrierDismissible: barrierDismissible,
       enableDrag: enableDrag,
@@ -131,6 +133,8 @@ class ZDateTimePickerSheet extends StatefulWidget {
       subtitle: subtitle,
       cancelText: cancelText ?? l10n.actionCancel,
       confirmText: confirmText ?? l10n.actionConfirm,
+      showDragHandle: false,
+      showHeaderDivider: true,
       showCloseButton: false,
       barrierDismissible: barrierDismissible,
       enableDrag: enableDrag,
@@ -188,6 +192,8 @@ class ZDateTimePickerSheet extends StatefulWidget {
       subtitle: subtitle,
       cancelText: cancelText ?? l10n.actionCancel,
       confirmText: confirmText ?? l10n.actionConfirm,
+      showDragHandle: false,
+      showHeaderDivider: true,
       showCloseButton: false,
       barrierDismissible: barrierDismissible,
       enableDrag: enableDrag,
@@ -443,7 +449,7 @@ class _ZDateTimePickerSheetState extends State<ZDateTimePickerSheet> {
     if (widget.mode != ZDateTimePickerMode.time) {
       columns.add(
         ZPickerColumn<int>(
-          flex: widget.mode == ZDateTimePickerMode.dateTime ? 3 : 2,
+          flex: widget.mode == ZDateTimePickerMode.dateTime ? 4 : 1,
           options: [
             for (final y in years)
               ZPickerOption<int>(value: y, label: '$y${l10n.pickerYearUnit}'),
@@ -455,7 +461,7 @@ class _ZDateTimePickerSheetState extends State<ZDateTimePickerSheet> {
 
       columns.add(
         ZPickerColumn<int>(
-          flex: widget.mode == ZDateTimePickerMode.dateTime ? 2 : 1,
+          flex: widget.mode == ZDateTimePickerMode.dateTime ? 3 : 1,
           options: [
             for (final m in months)
               ZPickerOption<int>(
@@ -470,7 +476,7 @@ class _ZDateTimePickerSheetState extends State<ZDateTimePickerSheet> {
 
       columns.add(
         ZPickerColumn<int>(
-          flex: widget.mode == ZDateTimePickerMode.dateTime ? 2 : 1,
+          flex: widget.mode == ZDateTimePickerMode.dateTime ? 3 : 1,
           options: [
             for (final d in days)
               ZPickerOption<int>(
@@ -486,7 +492,7 @@ class _ZDateTimePickerSheetState extends State<ZDateTimePickerSheet> {
     if (widget.mode != ZDateTimePickerMode.date) {
       columns.add(
         ZPickerColumn<int>(
-          flex: widget.mode == ZDateTimePickerMode.dateTime ? 2 : 1,
+          flex: widget.mode == ZDateTimePickerMode.dateTime ? 3 : 1,
           options: [
             for (final h in hours)
               ZPickerOption<int>(
@@ -501,7 +507,7 @@ class _ZDateTimePickerSheetState extends State<ZDateTimePickerSheet> {
 
       columns.add(
         ZPickerColumn<int>(
-          flex: widget.mode == ZDateTimePickerMode.dateTime ? 2 : 1,
+          flex: widget.mode == ZDateTimePickerMode.dateTime ? 3 : 1,
           options: [
             for (final min in minutes)
               ZPickerOption<int>(

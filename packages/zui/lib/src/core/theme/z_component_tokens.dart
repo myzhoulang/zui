@@ -527,7 +527,7 @@ class ZFormRowTokens {
   double get labelMinWidth => 76;
   double get labelMaxWidth => 120;
   double get iconSize => 18;
-  double get arrowSize => 16;
+  double get arrowSize => 20;
   double get dividerHeight => 1;
   double get dividerIndent => ZSpacing.s4;
   double get radius => ZRadius.md;
@@ -702,11 +702,12 @@ class ZNoticeBannerTokens {
   Color get neutralFg => _t.textSecondary;
   late final Color pressedOverlay = _t.textPrimary.withValues(alpha: 0.05);
 
-  double get minHeight => 44;
+  double get minHeight => 36;
   double get minTouchTarget => 44;
   double get paddingH => ZSpacing.s4;
   double get paddingV => ZSpacing.s2;
   double get iconSize => 16;
+  double get arrowSize => 18;
   double get gap => ZSpacing.s2;
   double get radius => ZRadius.md;
 }
@@ -742,8 +743,9 @@ class ZSkeletonTokens {
   bool get _isDark => _t.brightness == Brightness.dark;
 
   Color get baseColor => _t.skeleton;
-  late final Color highlightColor =
-      Color.lerp(_t.skeleton, _t.surface, _isDark ? 0.25 : 0.65)!;
+  late final Color highlightColor = _isDark
+      ? Color.lerp(_t.skeleton, ZTokens.pureLight, 0.11)!
+      : Color.lerp(_t.skeleton, _t.surface, 0.65)!;
   Color get bg => _t.surface;
 
   double get lineHeight => 14;
@@ -754,7 +756,9 @@ class ZSkeletonTokens {
   double get radiusSm => ZRadius.sm;
   double get radiusMd => ZRadius.md;
   double get radiusPill => ZRadius.pill;
-  Duration get shimmerDuration => ZMotion.slow * 4;
+  Duration get shimmerDuration => const Duration(milliseconds: 1800);
+  double get shimmerSweepFraction => 0.70;
+  double get shimmerTiltDegrees => 18.0;
 }
 
 class ZListTileTokens {
@@ -763,9 +767,15 @@ class ZListTileTokens {
 
   Color get bg => _t.surface;
   late final Color pressedBg = Color.lerp(_t.surface, _t.textPrimary, 0.04)!;
-  Color get selectedBg => _t.primarySoft;
-  Color get disabledBg => _t.disabledBg;
+  Color get selectedBg => _t.surface;
+  Color get disabledBg => _t.surface;
   Color get titleColor => _t.textPrimary;
+  late final Color selectedTitleColor = _ensureNonTextContrast(
+    _t.primary,
+    [selectedBg],
+    _t,
+    minRatio: 4.5,
+  );
   Color get subtitleColor => _t.textSecondary;
   Color get valueColor => _t.textSecondary;
   Color get disabledText => _t.disabledText;
@@ -783,8 +793,8 @@ class ZListTileTokens {
   double get gap => ZSpacing.s3;
   double get subtitleGap => ZSpacing.s1;
   double get iconSize => 20;
-  double get arrowSize => 18;
-  double get dividerHeight => 1;
+  double get arrowSize => 20;
+  double get dividerHeight => 0.5;
   double get dividerIndent => ZSpacing.s4;
   double get badgeMinSize => 16;
 }
@@ -990,11 +1000,14 @@ class ZPickerTokens {
   ZPickerTokens(this._t);
   final ZTokens _t;
 
+  bool get _isDark => _t.brightness == Brightness.dark;
+
   Color get bg => _t.surface;
   Color get selectedTextColor => _t.textPrimary;
-  Color get unselectedTextColor => _t.textSecondary;
+  late final Color unselectedTextColor =
+      Color.lerp(_t.surface, _t.textPrimary, _isDark ? 0.42 : 0.40)!;
   Color get disabledTextColor => _t.disabledText;
-  late final Color indicatorBg = Color.lerp(_t.surface, _t.textPrimary, 0.04)!;
+  Color get indicatorBg => Colors.transparent;
   Color get indicatorBorderColor => _t.border;
   Color get fadeColor => _t.surface;
   late final Color focusRingColor = _t.primary.withValues(alpha: 0.25);
@@ -1002,9 +1015,9 @@ class ZPickerTokens {
   double get itemExtent => 44;
   int get visibleItemCount => 5;
   double get horizontalPadding => ZSpacing.s3;
-  double get indicatorRadius => ZRadius.sm;
-  double get indicatorHorizontalMargin => ZSpacing.s3;
-  double get borderWidth => 1;
+  double get indicatorRadius => 0;
+  double get indicatorHorizontalMargin => 0;
+  double get borderWidth => 0.5;
 }
 
 class ZNumberKeyboardTokens {
@@ -1198,8 +1211,10 @@ class ZTabBarTokens {
 }
 
 class ZDropdownMenuTokens {
-  const ZDropdownMenuTokens(this._t);
+  ZDropdownMenuTokens(this._t);
   final ZTokens _t;
+
+  bool get _isDark => _t.brightness == Brightness.dark;
 
   Color get barBg => _t.surface;
   Color get barBorderColor => _t.border;
@@ -1208,10 +1223,24 @@ class ZDropdownMenuTokens {
   Color get disabledColor => _t.disabledText;
   Color get panelBg => _t.surface;
   Color get scrim => ZTokens.scrim;
+  Color get optionTextColor => _t.textPrimary;
+  Color get optionSubtitleColor => _t.textSecondary;
+  late final Color optionPressedBg =
+      Color.lerp(_t.surface, _t.textPrimary, 0.04)!;
+  Color get optionDividerColor => _t.border;
+  late final Color panelShadowColor =
+      _t.textPrimary.withValues(alpha: _isDark ? 0.28 : 0.08);
 
   double get barHeight => 44;
+  double get barBorderWidth => 0.5;
   double get panelRadius => ZRadius.lg;
   double get optionMinHeight => 46;
+  double get optionPaddingH => ZSpacing.s4;
+  double get optionPaddingV => ZSpacing.s3;
+  double get optionSubtitleGap => ZSpacing.s1;
+  double get optionCheckSize => 18;
+  double get optionDividerHeight => 0.5;
+  double get optionDividerIndent => ZSpacing.s4;
   double get maxPanelHeightRatio => 0.6;
 }
 

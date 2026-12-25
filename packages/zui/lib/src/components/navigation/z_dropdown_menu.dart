@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import '../../core/l10n/z_locale_controller.dart';
 import '../../core/theme/theme.dart';
 import '../../internal/z_pressable.dart';
-import '../display/z_list_tile.dart';
 
 /// 下拉菜单展开方向。
 enum ZDropdownDirection { down, up }
@@ -96,6 +95,8 @@ class _ZDropdownMenuState extends State<ZDropdownMenu> {
   final FocusNode _overlayFocusNode = FocusNode();
   int? _activeIndex;
   Rect? _anchorRect;
+  Size? _lastOverlaySize;
+  bool _remeasureScheduled = false;
 
   @override
   void initState() {
@@ -134,8 +135,28 @@ class _ZDropdownMenuState extends State<ZDropdownMenu> {
   void _measureAnchor() {
     final box = _barKey.currentContext?.findRenderObject() as RenderBox?;
     if (box != null && box.hasSize) {
-      _anchorRect = box.localToGlobal(Offset.zero) & box.size;
+      final overlayRender =
+          Overlay.maybeOf(context)?.context.findRenderObject();
+      final origin = box.localToGlobal(
+        Offset.zero,
+        ancestor: overlayRender,
+      );
+      _anchorRect = origin & box.size;
     }
+  }
+
+  void _scheduleRemeasureAnchor() {
+    if (_remeasureScheduled || _activeIndex == null) return;
+    _remeasureScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _remeasureScheduled = false;
+      if (!mounted || _activeIndex == null) return;
+      final prev = _anchorRect;
+      _measureAnchor();
+      if (_anchorRect != prev) {
+        setState(() {});
+      }
+    });
   }
 
   void _open(int index) {
@@ -155,6 +176,7 @@ class _ZDropdownMenuState extends State<ZDropdownMenu> {
 
   void _close() {
     if (_activeIndex == null && !_portalController.isShowing) return;
+    _lastOverlaySize = null;
     setState(() => _activeIndex = null);
     if (_portalController.isShowing) {
       _portalController.hide();
@@ -188,21 +210,98 @@ class _ZDropdownMenuState extends State<ZDropdownMenu> {
       itemBuilder: (context, idx) {
         final opt = options[idx];
         final selected = opt.value == item.value;
-        return ZListTile(
-          title: opt.label,
-          subtitle: opt.subtitle,
-          selected: selected,
-          disabled: opt.disabled,
-          showDivider: idx < options.length - 1,
-          trailing: selected
-              ? Icon(Icons.check_rounded, size: 18, color: t.activeColor)
-              : null,
-          onTap: opt.disabled
-              ? null
-              : () {
-                  item.onChanged?.call(opt.value);
-                  _close();
-                },
+        final labelColor = opt.disabled
+            ? t.disabledColor
+            : (selected ? t.activeColor : t.optionTextColor);
+        final subtitleColor =
+            opt.disabled ? t.disabledColor : t.optionSubtitleColor;
+        final checkColor = opt.disabled ? t.disabledColor : t.activeColor;
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              selected: selected,
+              enabled: !opt.disabled,
+              child: ZPressable(
+                disabled: opt.disabled,
+                normalColor: t.panelBg,
+                pressedColor: t.optionPressedBg,
+                minHeight: t.optionMinHeight,
+                onTap: opt.disabled
+                    ? null
+                    : () {
+                        item.onChanged?.call(opt.value);
+                        _close();
+                      },
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: t.optionPaddingH,
+                    vertical: t.optionPaddingV,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              opt.label,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textHeightBehavior:
+                                  ZTextStyles.defaultTextHeightBehavior,
+                              style: ZTextStyles.body.copyWith(
+                                color: labelColor,
+                                fontWeight: selected
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                              ),
+                            ),
+                            if (opt.subtitle != null &&
+                                opt.subtitle!.isNotEmpty) ...[
+                              SizedBox(height: t.optionSubtitleGap),
+                              Text(
+                                opt.subtitle!,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                textHeightBehavior:
+                                    ZTextStyles.defaultTextHeightBehavior,
+                                style: ZTextStyles.caption.copyWith(
+                                  color: subtitleColor,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      if (selected) ...[
+                        const SizedBox(width: ZSpacing.s3),
+                        Icon(
+                          Icons.check_rounded,
+                          size: t.optionCheckSize,
+                          color: checkColor,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (idx < options.length - 1)
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: t.optionDividerIndent,
+                ),
+                child: SizedBox(
+                  height: t.optionDividerHeight,
+                  child: ColoredBox(color: t.optionDividerColor),
+                ),
+              ),
+          ],
         );
       },
     );
@@ -230,11 +329,23 @@ class _ZDropdownMenuState extends State<ZDropdownMenu> {
         return LayoutBuilder(
           builder: (context, constraints) {
             final overlayHeight =
-                mq.size.height > 0 ? mq.size.height : constraints.maxHeight;
+                (constraints.hasBoundedHeight && constraints.maxHeight > 0)
+                    ? constraints.maxHeight
+                    : mq.size.height;
             final overlayWidth =
-                mq.size.width > 0 ? mq.size.width : constraints.maxWidth;
+                (constraints.hasBoundedWidth && constraints.maxWidth > 0)
+                    ? constraints.maxWidth
+                    : mq.size.width;
+            final overlaySize = Size(overlayWidth, overlayHeight);
+            if (_lastOverlaySize != overlaySize) {
+              _lastOverlaySize = overlaySize;
+              _scheduleRemeasureAnchor();
+            }
             final rect = _anchorRect ??
                 Rect.fromLTWH(0, mq.padding.top, overlayWidth, t.barHeight);
+            final panelLeft = rect.left.clamp(0.0, overlayWidth);
+            final panelRight = rect.right.clamp(panelLeft, overlayWidth);
+            final panelWidth = panelRight - panelLeft;
             final availDown = (overlayHeight - rect.bottom - mq.padding.bottom)
                 .clamp(0.0, overlayHeight);
             final availUp =
@@ -268,19 +379,25 @@ class _ZDropdownMenuState extends State<ZDropdownMenu> {
                       ),
                     ),
                     Positioned(
-                      left: 0,
-                      right: 0,
+                      left: panelLeft,
+                      width: panelWidth,
                       top: isDown ? rect.bottom : null,
                       bottom: isDown ? null : overlayHeight - rect.top,
                       child: ConstrainedBox(
                         constraints: BoxConstraints(maxHeight: maxPanelH),
-                        child: Material(
+                        child: DecoratedBox(
                           key: ZDropdownMenu.panelKey,
-                          color: t.panelBg,
-                          borderRadius: radius,
-                          clipBehavior: Clip.antiAlias,
-                          elevation: 2,
-                          child: _buildPanelContent(overlayContext, item),
+                          decoration: BoxDecoration(
+                            color: t.panelBg,
+                            borderRadius: radius,
+                          ),
+                          child: ClipRRect(
+                            borderRadius: radius,
+                            child: Material(
+                              type: MaterialType.transparency,
+                              child: _buildPanelContent(overlayContext, item),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -291,80 +408,104 @@ class _ZDropdownMenuState extends State<ZDropdownMenu> {
           },
         );
       },
-      child: DecoratedBox(
-        key: _barKey,
-        decoration: BoxDecoration(
-          color: t.barBg,
-          border: widget.border
-              ? Border(bottom: BorderSide(color: t.barBorderColor, width: 1))
-              : null,
-        ),
-        child: Row(
-          children: [
-            for (var i = 0; i < widget.items.length; i++)
-              Expanded(
-                child: Builder(
-                  builder: (_) {
-                    final item = widget.items[i];
-                    final isOpen = _activeIndex == i;
-                    final highlighted = isOpen || item.isActive;
-                    final color = item.disabled
-                        ? t.disabledColor
-                        : (highlighted ? t.activeColor : t.inactiveColor);
+      child: NotificationListener<SizeChangedLayoutNotification>(
+        onNotification: (_) {
+          _scheduleRemeasureAnchor();
+          return false;
+        },
+        child: SizeChangedLayoutNotifier(
+          child: DecoratedBox(
+            key: _barKey,
+            decoration: BoxDecoration(
+              color: t.barBg,
+              border: widget.border
+                  ? (isDown
+                      ? Border(
+                          bottom: BorderSide(
+                            color: t.barBorderColor,
+                            width: t.barBorderWidth,
+                          ),
+                        )
+                      : Border(
+                          top: BorderSide(
+                            color: t.barBorderColor,
+                            width: t.barBorderWidth,
+                          ),
+                          bottom: BorderSide(
+                            color: t.barBorderColor,
+                            width: t.barBorderWidth,
+                          ),
+                        ))
+                  : null,
+            ),
+            child: Row(
+              children: [
+                for (var i = 0; i < widget.items.length; i++)
+                  Expanded(
+                    child: Builder(
+                      builder: (_) {
+                        final item = widget.items[i];
+                        final isOpen = _activeIndex == i;
+                        final highlighted = isOpen || item.isActive;
+                        final color = item.disabled
+                            ? t.disabledColor
+                            : (highlighted ? t.activeColor : t.inactiveColor);
 
-                    return Semantics(
-                      button: true,
-                      enabled: !item.disabled,
-                      expanded: isOpen,
-                      label: item.title,
-                      child: ZPressable(
-                        key: ZDropdownMenu.triggerKey(i),
-                        disabled: item.disabled,
-                        minHeight: t.barHeight,
-                        pressedOpacity: 0.72,
-                        semanticButton: false,
-                        onTap: item.disabled ? null : () => _toggle(i),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: ZSpacing.s2,
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  item.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  textHeightBehavior:
-                                      ZTextStyles.defaultTextHeightBehavior,
-                                  style: ZTextStyles.body.copyWith(
-                                    color: color,
-                                    fontWeight: highlighted
-                                        ? FontWeight.w500
-                                        : FontWeight.w400,
+                        return Semantics(
+                          button: true,
+                          enabled: !item.disabled,
+                          expanded: isOpen,
+                          label: item.title,
+                          child: ZPressable(
+                            key: ZDropdownMenu.triggerKey(i),
+                            disabled: item.disabled,
+                            minHeight: t.barHeight,
+                            pressedOpacity: 0.72,
+                            semanticButton: false,
+                            onTap: item.disabled ? null : () => _toggle(i),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: ZSpacing.s2,
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      item.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textHeightBehavior:
+                                          ZTextStyles.defaultTextHeightBehavior,
+                                      style: ZTextStyles.body.copyWith(
+                                        color: color,
+                                        fontWeight: highlighted
+                                            ? FontWeight.w500
+                                            : FontWeight.w400,
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                  const SizedBox(width: 2),
+                                  AnimatedRotation(
+                                    turns: isOpen ? 0.5 : 0.0,
+                                    duration: ZMotion.fast,
+                                    child: Icon(
+                                      Icons.arrow_drop_down_rounded,
+                                      size: 18,
+                                      color: color,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(width: 2),
-                              AnimatedRotation(
-                                turns: isOpen ? 0.5 : 0.0,
-                                duration: ZMotion.fast,
-                                child: Icon(
-                                  Icons.arrow_drop_down_rounded,
-                                  size: 18,
-                                  color: color,
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-          ],
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );

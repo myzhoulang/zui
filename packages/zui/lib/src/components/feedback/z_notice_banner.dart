@@ -199,8 +199,6 @@ class _ZNoticeBannerState extends State<ZNoticeBanner>
     final effectiveCloseLabel = widget.closeSemanticLabel ?? l10n.actionClose;
     final reducedMotion = ZMotion.isReduced(context);
     final captionStyle = ZTextStyles.caption.copyWith(color: fg);
-    final isWrappedLayout = widget.mode == ZNoticeBannerMode.wrapped ||
-        (widget.mode == ZNoticeBannerMode.marquee && reducedMotion);
 
     final textWidget = switch (widget.mode) {
       ZNoticeBannerMode.wrapped => Text(
@@ -294,20 +292,28 @@ class _ZNoticeBannerState extends State<ZNoticeBanner>
         padding: EdgeInsets.only(
           left: t.paddingH,
           right: hasTrailingButton ? 0 : t.paddingH,
-          top: isWrappedLayout ? t.paddingV : 0,
-          bottom: isWrappedLayout ? t.paddingV : 0,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            if (widget.showIcon) ...[
-              IconTheme(
-                data: IconThemeData(size: t.iconSize, color: fg),
-                child: widget.icon ?? Icon(defaultIcon),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: t.paddingV),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    if (widget.showIcon) ...[
+                      IconTheme(
+                        data: IconThemeData(size: t.iconSize, color: fg),
+                        child: widget.icon ?? Icon(defaultIcon),
+                      ),
+                      SizedBox(width: t.gap),
+                    ],
+                    Expanded(child: textWidget),
+                  ],
+                ),
               ),
-              SizedBox(width: t.gap),
-            ],
-            Expanded(child: textWidget),
+            ),
             if (widget.actionText != null && widget.actionText!.isNotEmpty)
               ZPressable(
                 key: ZNoticeBanner.actionButtonKey,
@@ -319,6 +325,7 @@ class _ZNoticeBannerState extends State<ZNoticeBanner>
                 borderRadius: radius,
                 child: Center(
                   widthFactor: 1,
+                  heightFactor: 1,
                   child: Padding(
                     padding:
                         const EdgeInsets.symmetric(horizontal: ZSpacing.s2),
@@ -338,8 +345,8 @@ class _ZNoticeBannerState extends State<ZNoticeBanner>
             if (widget.isLink && !widget.closable) ...[
               const SizedBox(width: ZSpacing.s1),
               Icon(
-                Icons.chevron_right,
-                size: t.iconSize,
+                Icons.chevron_right_rounded,
+                size: t.arrowSize,
                 color: fg,
               ),
               if (hasTrailingButton) SizedBox(width: t.paddingH),
@@ -356,6 +363,8 @@ class _ZNoticeBannerState extends State<ZNoticeBanner>
                 semanticLabel: effectiveCloseLabel,
                 excludeSemantics: true,
                 child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
                   child: Icon(
                     Icons.close,
                     size: t.iconSize,

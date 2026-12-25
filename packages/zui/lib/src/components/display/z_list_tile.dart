@@ -56,7 +56,9 @@ class ZListTile extends StatelessWidget {
     final isInteractive = onTap != null && !disabled && !loading;
 
     final bgColor = disabled ? t.disabledBg : (selected ? t.selectedBg : t.bg);
-    final titleColor = disabled ? t.disabledText : t.titleColor;
+    final titleColor = disabled
+        ? t.disabledText
+        : (selected ? t.selectedTitleColor : t.titleColor);
     final subtitleColor = disabled ? t.disabledText : t.subtitleColor;
     final valueColor = disabled ? t.disabledText : t.valueColor;
     final iconColor = disabled ? t.disabledText : t.iconColor;
@@ -189,7 +191,7 @@ class ZListTile extends StatelessWidget {
           if (isLink) ...[
             const SizedBox(width: ZSpacing.s1),
             Icon(
-              Icons.chevron_right,
+              Icons.chevron_right_rounded,
               size: t.arrowSize,
               color: arrowColor,
             ),
@@ -228,7 +230,7 @@ class ZListTile extends StatelessWidget {
         ColoredBox(
           color: t.bg,
           child: Padding(
-            padding: EdgeInsets.only(left: t.dividerIndent),
+            padding: EdgeInsets.symmetric(horizontal: t.dividerIndent),
             child: SizedBox(
               height: t.dividerHeight,
               child: ColoredBox(color: t.dividerColor),

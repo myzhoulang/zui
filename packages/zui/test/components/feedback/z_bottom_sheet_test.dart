@@ -420,5 +420,48 @@ void main() {
         await tester.pumpAndSettle();
       }
     });
+
+    testWidgets(
+        'direct headless ZBottomSheet preserves top safe area while show() removes redundant top padding',
+        (tester) async {
+      await tester.pumpWidget(
+        _wrapApp(
+          viewPadding: const EdgeInsets.only(top: 44, bottom: 34),
+          homeBuilder: (context) => const ZBottomSheet(
+            showDragHandle: false,
+            showCloseButton: false,
+            child: SafeArea(
+              child: Text('无头全屏内容'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text('无头全屏内容')).dy, closeTo(44, 1.0));
+
+      late EdgeInsets childPaddingInShow;
+      await tester.pumpWidget(
+        _wrapApp(
+          viewPadding: const EdgeInsets.only(top: 44, bottom: 34),
+          homeBuilder: (context) => Center(
+            child: ZBaseButton(
+              label: '打开无头弹层',
+              onPressed: () => ZBottomSheet.show<void>(
+                context: context,
+                showDragHandle: false,
+                showCloseButton: false,
+                builder: (innerCtx) {
+                  childPaddingInShow = MediaQuery.paddingOf(innerCtx);
+                  return const SizedBox(height: 100, child: Text('弹层内容'));
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('打开无头弹层'));
+      await tester.pumpAndSettle();
+      expect(childPaddingInShow.top, 0.0);
+    });
   });
 }

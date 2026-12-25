@@ -545,5 +545,108 @@ void main() {
       expect(SchedulerBinding.instance.transientCallbackCount, 0);
       expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
     });
+
+    testWidgets(
+        'maintains compact height, >=44x44 touch targets, and scaled link chevron',
+        (tester) async {
+      // No button single line: 36..40px
+      await tester.pumpWidget(
+        _wrap(
+          const SizedBox(
+            width: 360,
+            child: ZNoticeBanner(
+              text: '单行通知文案',
+              isLink: true,
+            ),
+          ),
+          width: 360,
+        ),
+      );
+      await tester.pump();
+      final noBtnHeight = tester.getSize(find.byType(ZNoticeBanner)).height;
+      expect(noBtnHeight, inInclusiveRange(36.0, 40.0));
+      final chevronFinder = find.byIcon(Icons.chevron_right_rounded);
+      expect(chevronFinder, findsOneWidget);
+      expect(tester.widget<Icon>(chevronFinder).size, 18.0);
+
+      // Single line with action + close buttons: <=44.5px with >=44x44 targets
+      await tester.pumpWidget(
+        _wrap(
+          SizedBox(
+            width: 360,
+            child: ZNoticeBanner(
+              text: '单行通知文案',
+              actionText: '详情',
+              closable: true,
+              onActionTap: () {},
+              onClose: () {},
+            ),
+          ),
+          width: 360,
+        ),
+      );
+      await tester.pump();
+      final btnHeight = tester.getSize(find.byType(ZNoticeBanner)).height;
+      expect(btnHeight, lessThanOrEqualTo(44.5));
+      final actionSize =
+          tester.getSize(find.byKey(ZNoticeBanner.actionButtonKey));
+      final closeSize =
+          tester.getSize(find.byKey(ZNoticeBanner.closeButtonKey));
+      expect(actionSize.width, greaterThanOrEqualTo(44.0));
+      expect(actionSize.height, greaterThanOrEqualTo(44.0));
+      expect(closeSize.width, greaterThanOrEqualTo(44.0));
+      expect(closeSize.height, greaterThanOrEqualTo(44.0));
+
+      // Two-line wrap: grows cleanly beyond 44px without overflow
+      await tester.pumpWidget(
+        _wrap(
+          SizedBox(
+            width: 360,
+            child: ZNoticeBanner(
+              text: '这是一条比较长的通知文案用于测试双行换行时的上下留白与零溢出效果',
+              actionText: '详情',
+              closable: true,
+              onActionTap: () {},
+              onClose: () {},
+            ),
+          ),
+          width: 360,
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(find.byType(ZNoticeBanner)).height,
+        greaterThan(44.0),
+      );
+
+      // 1.3x textScaler: no overflow and touch targets stay >= 44x44
+      await tester.pumpWidget(
+        _wrap(
+          SizedBox(
+            width: 360,
+            child: ZNoticeBanner(
+              text: '单行通知',
+              actionText: '详情',
+              closable: true,
+              onActionTap: () {},
+              onClose: () {},
+            ),
+          ),
+          width: 360,
+          textScale: 1.3,
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      final scaledAction =
+          tester.getSize(find.byKey(ZNoticeBanner.actionButtonKey));
+      final scaledClose =
+          tester.getSize(find.byKey(ZNoticeBanner.closeButtonKey));
+      expect(scaledAction.width, greaterThanOrEqualTo(44.0));
+      expect(scaledAction.height, greaterThanOrEqualTo(44.0));
+      expect(scaledClose.width, greaterThanOrEqualTo(44.0));
+      expect(scaledClose.height, greaterThanOrEqualTo(44.0));
+    });
   });
 }
