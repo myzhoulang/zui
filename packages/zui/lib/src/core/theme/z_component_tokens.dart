@@ -2,6 +2,61 @@ import 'package:flutter/material.dart';
 
 import 'z_tokens.dart';
 
+const double _kMinNonTextContrast = 3.2;
+const int _kContrastBlendSteps = 20;
+
+double _contrastRatio(Color a, Color b) {
+  final l1 = a.computeLuminance();
+  final l2 = b.computeLuminance();
+  final lighter = l1 > l2 ? l1 : l2;
+  final darker = l1 > l2 ? l2 : l1;
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+double _minContrastAgainst(Color candidate, List<Color> backgrounds) {
+  var minRatio = double.infinity;
+  for (final bg in backgrounds) {
+    final ratio = _contrastRatio(candidate, bg);
+    if (ratio < minRatio) {
+      minRatio = ratio;
+    }
+  }
+  return minRatio;
+}
+
+/// Ensures [candidate] meets [minRatio] WCAG contrast against every color in
+/// [backgrounds] by blending toward [tokens.textPrimary] (or [tokens.surface]
+/// as a fallback) in bounded steps.
+Color _ensureNonTextContrast(
+  Color candidate,
+  List<Color> backgrounds,
+  ZTokens tokens, {
+  double minRatio = _kMinNonTextContrast,
+}) {
+  var bestColor = candidate;
+  var bestRatio = _minContrastAgainst(candidate, backgrounds);
+  if (bestRatio >= minRatio) {
+    return candidate;
+  }
+
+  for (final target in [tokens.textPrimary, tokens.surface]) {
+    for (var step = 1; step <= _kContrastBlendSteps; step++) {
+      final t = step / _kContrastBlendSteps;
+      final blended = Color.lerp(candidate, target, t)!;
+      final ratio = _minContrastAgainst(blended, backgrounds);
+      if (ratio >= minRatio) {
+        return blended;
+      }
+      if (ratio > bestRatio) {
+        bestRatio = ratio;
+        bestColor = blended;
+      }
+    }
+  }
+
+  return bestColor;
+}
+
 final Expando<_ZComponentTokensCache> _componentTokensCache =
     Expando<_ZComponentTokensCache>('ZComponentTokens');
 
@@ -133,7 +188,8 @@ class ZButtonTokens {
   // Neutral (defaultColor)
   Color get defaultBg => _t.surface;
   Color get defaultText => _t.textPrimary;
-  Color get defaultBorder => _t.textPlaceholder;
+  late final Color defaultBorder =
+      _ensureNonTextContrast(_t.textPlaceholder, [_t.surface], _t);
   Color get defaultSolidBg => _t.textPrimary;
   Color get defaultSolidHoverBg => _t.textSecondary;
   late final Color defaultSolidPressedBg =
@@ -184,7 +240,8 @@ class ZButtonTokens {
   Color get ghostDefaultColor => ZTokens.pureLight;
   late final Color ghostDisabledColor =
       ZTokens.pureLight.withValues(alpha: 0.40);
-  late final Color focusRingColor = Color.lerp(_t.surface, _t.primary, 0.35)!;
+  late final Color focusRingColor =
+      _ensureNonTextContrast(_t.primary, [_t.surface, _t.bgPage], _t);
 
   // Gradients (derived strictly from semantic tokens)
   late final LinearGradient primaryGradient = LinearGradient(
@@ -267,7 +324,8 @@ class ZFilterChipTokens {
   Color get selectedBg => _t.primary;
   Color get selectedText => _t.onPrimary;
   Color get badgeBg => _t.primaryBadgeSoft;
-  Color get badgeCheck => _t.primary;
+  late final Color badgeCheck =
+      _ensureNonTextContrast(_t.primary, [badgeBg], _t);
   late final Color unselectedBg = Color.lerp(_t.bgPage, _t.textPrimary, 0.05)!;
   Color get unselectedText => _t.textSecondary;
   Color get disabledBg => _t.disabledBg;
@@ -453,7 +511,8 @@ class ZFormRowTokens {
   Color get dividerColor => _t.border;
   Color get arrowColor => _t.textTertiary;
   Color get iconColor => _t.textSecondary;
-  Color get clearIconColor => _t.textPlaceholder;
+  late final Color clearIconColor =
+      _ensureNonTextContrast(_t.textSecondary, [_t.surface], _t);
   Color get loadingIndicatorColor => _t.primary;
   Color get counterColor => _t.textTertiary;
   Color get counterLimitColor => _t.danger;
@@ -480,7 +539,8 @@ class ZBottomSheetTokens {
 
   Color get bg => _t.surface;
   Color get scrim => ZTokens.scrim;
-  Color get handleColor => _t.border;
+  late final Color handleColor =
+      _ensureNonTextContrast(_t.border, [_t.surface], _t);
   Color get titleColor => _t.textPrimary;
   Color get subtitleColor => _t.textSecondary;
   Color get closeIconColor => _t.textSecondary;
@@ -585,14 +645,17 @@ class ZSearchBarTokens {
   Color get elevatedFieldBg => _t.surface;
   Color get textColor => _t.textPrimary;
   Color get placeholderColor => _t.textPlaceholder;
-  Color get iconColor => _t.textTertiary;
-  Color get clearIconColor => _t.textPlaceholder;
+  late final Color iconColor =
+      _ensureNonTextContrast(_t.textSecondary, [fieldBg, elevatedFieldBg], _t);
+  late final Color clearIconColor =
+      _ensureNonTextContrast(_t.textSecondary, [fieldBg, elevatedFieldBg], _t);
   Color get actionTextColor => _t.primary;
   Color get cancelTextColor => _t.textSecondary;
   Color get disabledBg => _t.disabledBg;
   Color get disabledText => _t.disabledText;
   Color get focusedBorderColor => _t.primary;
-  Color get borderColor => _t.border;
+  late final Color borderColor =
+      _ensureNonTextContrast(_t.border, [_t.surface], _t);
   late final Color pressedBg = Color.lerp(_t.surface, _t.textPrimary, 0.05)!;
   Color get loadingIndicatorColor => _t.primary;
 
@@ -649,11 +712,12 @@ class ZNoticeBannerTokens {
 }
 
 class ZEmptyStateTokens {
-  const ZEmptyStateTokens(this._t);
+  ZEmptyStateTokens(this._t);
   final ZTokens _t;
 
   Color get iconBg => _t.bgPage;
-  Color get iconColor => _t.textPlaceholder;
+  late final Color iconColor =
+      _ensureNonTextContrast(_t.textSecondary, [iconBg], _t);
   Color get primaryIconBg => _t.primarySoft;
   Color get primaryIconColor => _t.primary;
   Color get dangerIconBg => _t.dangerSoft;
@@ -735,7 +799,8 @@ class ZStepTimelineTokens {
   Color get activeNodeColor => _t.primary;
   Color get activeNodeRingColor => _t.primarySoft;
   Color get activeTitleColor => _t.textPrimary;
-  Color get pendingNodeColor => _t.border;
+  late final Color pendingNodeColor =
+      _ensureNonTextContrast(_t.border, [_t.surface], _t);
   Color get pendingLineColor => _t.border;
   Color get pendingTitleColor => _t.textTertiary;
   Color get errorNodeColor => _t.danger;
@@ -812,8 +877,11 @@ class ZSwitchTokens {
   final ZTokens _t;
 
   Color get activeTrackColor => _t.primary;
-  late final Color inactiveTrackColor =
-      Color.lerp(_t.border, _t.textPlaceholder, 0.40)!;
+  late final Color inactiveTrackColor = _ensureNonTextContrast(
+    Color.lerp(_t.border, _t.textPlaceholder, 0.40)!,
+    [_t.surface, thumbColor],
+    _t,
+  );
   late final Color disabledActiveTrackColor =
       Color.lerp(_t.surface, _t.primary, 0.35)!;
   Color get disabledInactiveTrackColor => _t.disabledBg;
@@ -831,14 +899,15 @@ class ZSwitchTokens {
 }
 
 class ZCheckboxTokens {
-  const ZCheckboxTokens(this._t);
+  ZCheckboxTokens(this._t);
   final ZTokens _t;
 
   Color get checkedBg => _t.primary;
   Color get checkedBorder => _t.primary;
   Color get checkedIconColor => _t.onPrimary;
   Color get uncheckedBg => _t.surface;
-  Color get uncheckedBorder => _t.textPlaceholder;
+  late final Color uncheckedBorder =
+      _ensureNonTextContrast(_t.textPlaceholder, [_t.surface], _t);
   Color get disabledBg => _t.disabledBg;
   Color get disabledBorder => _t.border;
   Color get disabledIconColor => _t.disabledText;
@@ -855,13 +924,14 @@ class ZCheckboxTokens {
 }
 
 class ZRadioTokens {
-  const ZRadioTokens(this._t);
+  ZRadioTokens(this._t);
   final ZTokens _t;
 
   Color get selectedBorder => _t.primary;
   Color get selectedDot => _t.primary;
   Color get unselectedBg => _t.surface;
-  Color get unselectedBorder => _t.textPlaceholder;
+  late final Color unselectedBorder =
+      _ensureNonTextContrast(_t.textPlaceholder, [_t.surface], _t);
   Color get disabledBg => _t.disabledBg;
   Color get disabledBorder => _t.border;
   Color get disabledDot => _t.disabledText;

@@ -722,9 +722,21 @@ void main() {
             btn.ghostDisabledColor.toARGB32(),
             ZTokens.pureLight.withValues(alpha: 0.40).toARGB32(),
           );
+          double contrastRatio(Color a, Color b) {
+            final l1 = a.computeLuminance();
+            final l2 = b.computeLuminance();
+            final lighter = l1 > l2 ? l1 : l2;
+            final darker = l1 > l2 ? l2 : l1;
+            return (lighter + 0.05) / (darker + 0.05);
+          }
+
           expect(
-            btn.focusRingColor.toARGB32(),
-            Color.lerp(t.surface, t.primary, 0.35)!.toARGB32(),
+            contrastRatio(btn.focusRingColor, t.surface),
+            greaterThanOrEqualTo(3.0),
+          );
+          expect(
+            contrastRatio(btn.focusRingColor, t.bgPage),
+            greaterThanOrEqualTo(3.0),
           );
           expect(
             btn.primaryGradient.colors.map((c) => c.toARGB32()).toList(),
@@ -856,6 +868,160 @@ void main() {
           expect(
             banner.pressedOverlay.toARGB32(),
             t.textPrimary.withValues(alpha: 0.05).toARGB32(),
+          );
+        }
+      }
+    });
+
+    test(
+        'component tokens meet WCAG 2.2 SC 1.4.11 3:1 non-text contrast across all 12 theme modes',
+        () {
+      double contrastRatio(Color a, Color b) {
+        final l1 = a.computeLuminance();
+        final l2 = b.computeLuminance();
+        final lighter = l1 > l2 ? l1 : l2;
+        final darker = l1 > l2 ? l2 : l1;
+        return (lighter + 0.05) / (darker + 0.05);
+      }
+
+      const themePrimaries = <String, Color>{
+        'Default Blue': ZTokens.defaultPrimary,
+        'Emerald Green': Color(0xFF1EAD6F),
+        'Cobalt Blue': Color(0xFF5373DB),
+        'Royal Purple': Color(0xFF722ED1),
+        'Vibrant Orange': Color(0xFFFA8C16),
+        'Sunburst Yellow': Color(0xFFFADB14),
+      };
+
+      for (final entry in themePrimaries.entries) {
+        for (final brightness in Brightness.values) {
+          final modeLabel = '${entry.key} (${brightness.name})';
+          final t = ZTokens.fromPrimary(entry.value, brightness: brightness);
+
+          void expectNonTextContrast(
+            String pairName,
+            Color fg,
+            Color bg,
+          ) {
+            final ratio = contrastRatio(fg, bg);
+            expect(
+              ratio,
+              greaterThanOrEqualTo(3.0),
+              reason: '$modeLabel: $pairName contrast was '
+                  '${ratio.toStringAsFixed(2)}:1 (expected >= 3.0:1)',
+            );
+          }
+
+          // Focus ring against both surface and bgPage (Technique G195).
+          expectNonTextContrast(
+            'button.focusRingColor vs surface',
+            t.button.focusRingColor,
+            t.surface,
+          );
+          expectNonTextContrast(
+            'button.focusRingColor vs bgPage',
+            t.button.focusRingColor,
+            t.bgPage,
+          );
+
+          // Inactive switch track vs surface and thumb vs track.
+          expectNonTextContrast(
+            'switchControl.inactiveTrackColor vs surface',
+            t.switchControl.inactiveTrackColor,
+            t.surface,
+          );
+          expectNonTextContrast(
+            'switchControl.thumbColor vs inactiveTrackColor',
+            t.switchControl.thumbColor,
+            t.switchControl.inactiveTrackColor,
+          );
+
+          // Control borders, sheet handle, and pending timeline node vs surface (G209).
+          expectNonTextContrast(
+            'button.defaultBorder vs surface',
+            t.button.defaultBorder,
+            t.surface,
+          );
+          expectNonTextContrast(
+            'checkbox.uncheckedBorder vs surface',
+            t.checkbox.uncheckedBorder,
+            t.surface,
+          );
+          expectNonTextContrast(
+            'radio.unselectedBorder vs surface',
+            t.radio.unselectedBorder,
+            t.surface,
+          );
+          expectNonTextContrast(
+            'searchBar.borderColor vs surface',
+            t.searchBar.borderColor,
+            t.surface,
+          );
+          expectNonTextContrast(
+            'bottomSheet.handleColor vs surface',
+            t.bottomSheet.handleColor,
+            t.surface,
+          );
+          expectNonTextContrast(
+            'stepTimeline.pendingNodeColor vs surface',
+            t.stepTimeline.pendingNodeColor,
+            t.surface,
+          );
+
+          // Interactive & informative icons against container backgrounds (G207).
+          expectNonTextContrast(
+            'searchBar.iconColor vs fieldBg',
+            t.searchBar.iconColor,
+            t.searchBar.fieldBg,
+          );
+          expectNonTextContrast(
+            'searchBar.iconColor vs elevatedFieldBg',
+            t.searchBar.iconColor,
+            t.searchBar.elevatedFieldBg,
+          );
+          expectNonTextContrast(
+            'searchBar.clearIconColor vs fieldBg',
+            t.searchBar.clearIconColor,
+            t.searchBar.fieldBg,
+          );
+          expectNonTextContrast(
+            'searchBar.clearIconColor vs elevatedFieldBg',
+            t.searchBar.clearIconColor,
+            t.searchBar.elevatedFieldBg,
+          );
+          expectNonTextContrast(
+            'formRow.clearIconColor vs formRow.bg',
+            t.formRow.clearIconColor,
+            t.formRow.bg,
+          );
+          expectNonTextContrast(
+            'emptyState.iconColor vs emptyState.iconBg',
+            t.emptyState.iconColor,
+            t.emptyState.iconBg,
+          );
+
+          // Filter chip selected corner check badge.
+          expectNonTextContrast(
+            'filterChip.badgeCheck vs filterChip.badgeBg',
+            t.filterChip.badgeCheck,
+            t.filterChip.badgeBg,
+          );
+
+          // Derived contrast tokens are cached per ZTokens instance.
+          expect(
+            identical(t.button.focusRingColor, t.button.focusRingColor),
+            isTrue,
+          );
+          expect(
+            identical(
+              t.switchControl.inactiveTrackColor,
+              t.switchControl.inactiveTrackColor,
+            ),
+            isTrue,
+          );
+          expect(
+            identical(t.filterChip.badgeCheck, t.filterChip.badgeCheck),
+            isTrue,
           );
         }
       }
