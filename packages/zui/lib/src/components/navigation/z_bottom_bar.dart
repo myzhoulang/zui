@@ -88,10 +88,6 @@ class ZBottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.zTokens.bottomBar;
-    final mq = MediaQuery.of(context);
-    final bottomInset = mq.viewInsets.bottom > 0
-        ? 0.0
-        : (useSafeArea ? mq.viewPadding.bottom : 0.0);
 
     final hasLeft = iconActions.isNotEmpty || leading != null || price != null;
     final hasSecondary = secondaryLabel != null && secondaryLabel!.isNotEmpty;
@@ -227,6 +223,24 @@ class ZBottomBar extends StatelessWidget {
       );
     }
 
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (effectiveTip != null) effectiveTip,
+        ConstrainedBox(
+          constraints: BoxConstraints(minHeight: t.minHeight),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: t.paddingH,
+              vertical: t.paddingV,
+            ),
+            child: barBody,
+          ),
+        ),
+      ],
+    );
+
     return DecoratedBox(
       decoration: BoxDecoration(
         color: t.bg,
@@ -248,26 +262,7 @@ class ZBottomBar extends StatelessWidget {
               ]
             : null,
       ),
-      child: Padding(
-        padding: EdgeInsets.only(bottom: bottomInset),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (effectiveTip != null) effectiveTip,
-            ConstrainedBox(
-              constraints: BoxConstraints(minHeight: t.minHeight),
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: t.paddingH,
-                  vertical: t.paddingV,
-                ),
-                child: barBody,
-              ),
-            ),
-          ],
-        ),
-      ),
+      child: useSafeArea ? _ZBottomBarSafeAreaPadding(child: content) : content,
     );
   }
 
@@ -457,6 +452,23 @@ class _ZBottomBarIconTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ZBottomBarSafeAreaPadding extends StatelessWidget {
+  const _ZBottomBarSafeAreaPadding({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasKeyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final bottomInset =
+        hasKeyboard ? 0.0 : MediaQuery.viewPaddingOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: child,
     );
   }
 }
