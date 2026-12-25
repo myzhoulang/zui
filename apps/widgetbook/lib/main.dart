@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:widgetbook/widgetbook.dart';
 import 'package:zui/zui.dart';
+import 'package:zui_showcase/zui_showcase.dart';
 
 void main() {
   runApp(const ZuiWidgetbookApp());
@@ -73,66 +74,10 @@ class ZuiWidgetbookApp extends StatelessWidget {
               useCases: [
                 WidgetbookUseCase(
                   name: 'Variants & Group',
-                  builder: (context) {
-                    final l10n = context.zL10n;
-                    return Center(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Wrap(
-                              spacing: 12,
-                              runSpacing: 12,
-                              alignment: WrapAlignment.center,
-                              children: [
-                                ZBaseButton(
-                                  label: l10n.buttonPrimary,
-                                  type: ZBaseButtonType.primary,
-                                  onPressed: () {},
-                                ),
-                                ZBaseButton(
-                                  label: l10n.buttonSecondary,
-                                  type: ZBaseButtonType.secondary,
-                                  onPressed: () {},
-                                ),
-                                ZBaseButton(
-                                  label: 'Dashed',
-                                  type: ZBaseButtonType.dashed,
-                                  onPressed: () {},
-                                ),
-                                ZBaseButton(
-                                  label: 'Gradient',
-                                  variant: ZBaseButtonVariant.gradient,
-                                  onPressed: () {},
-                                ),
-                                ZBaseButton(
-                                  label: 'Danger',
-                                  danger: true,
-                                  onPressed: () {},
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-                            ZBaseButtonGroup(
-                              children: [
-                                ZBaseButton(
-                                  label: l10n.buttonPrimary,
-                                  type: ZBaseButtonType.defaultType,
-                                  onPressed: () {},
-                                ),
-                                ZBaseButton(
-                                  label: l10n.buttonSecondary,
-                                  type: ZBaseButtonType.defaultType,
-                                  onPressed: () {},
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
+                  builder: (context) => const SingleChildScrollView(
+                    padding: EdgeInsets.all(ZSpacing.s4),
+                    child: ZButtonShowcase(),
+                  ),
                 ),
               ],
             ),
@@ -773,17 +718,10 @@ class ZuiWidgetbookApp extends StatelessWidget {
               name: 'ZSwitch',
               useCases: [
                 WidgetbookUseCase(
-                  name: 'States',
-                  builder: (context) => Center(
-                    child: Wrap(
-                      spacing: ZSpacing.s4,
-                      children: [
-                        ZSwitch(value: true, onChanged: (_) {}),
-                        ZSwitch(value: false, onChanged: (_) {}),
-                        const ZSwitch(value: true, loading: true),
-                        const ZSwitch(value: false, disabled: true),
-                      ],
-                    ),
+                  name: 'Interactive States',
+                  builder: (context) => const SingleChildScrollView(
+                    padding: EdgeInsets.all(ZSpacing.s4),
+                    child: ZSwitchShowcase(),
                   ),
                 ),
               ],
@@ -793,21 +731,9 @@ class ZuiWidgetbookApp extends StatelessWidget {
               useCases: [
                 WidgetbookUseCase(
                   name: 'Single & Group',
-                  builder: (context) => Padding(
-                    padding: const EdgeInsets.all(ZSpacing.s4),
-                    child: ZCheckboxGroup<String>(
-                      values: const {'a'},
-                      options: const [
-                        ZCheckboxOption(value: 'a', label: '自动开票'),
-                        ZCheckboxOption(value: 'b', label: '免费退改'),
-                        ZCheckboxOption(
-                          value: 'c',
-                          label: '禁用项',
-                          disabled: true,
-                        ),
-                      ],
-                      onChanged: (_) {},
-                    ),
+                  builder: (context) => const SingleChildScrollView(
+                    padding: EdgeInsets.all(ZSpacing.s4),
+                    child: ZCheckboxShowcase(),
                   ),
                 ),
               ],
@@ -817,17 +743,9 @@ class ZuiWidgetbookApp extends StatelessWidget {
               useCases: [
                 WidgetbookUseCase(
                   name: 'Group',
-                  builder: (context) => Padding(
-                    padding: const EdgeInsets.all(ZSpacing.s4),
-                    child: ZRadioGroup<String>(
-                      value: 'second',
-                      direction: Axis.horizontal,
-                      options: const [
-                        ZRadioOption(value: 'second', label: '二等座'),
-                        ZRadioOption(value: 'first', label: '一等座'),
-                      ],
-                      onChanged: (_) {},
-                    ),
+                  builder: (context) => const SingleChildScrollView(
+                    padding: EdgeInsets.all(ZSpacing.s4),
+                    child: ZRadioShowcase(),
                   ),
                 ),
               ],
@@ -837,22 +755,15 @@ class ZuiWidgetbookApp extends StatelessWidget {
               useCases: [
                 WidgetbookUseCase(
                   name: 'All Statuses',
-                  builder: (context) => ListView(
-                    padding: const EdgeInsets.all(ZSpacing.s4),
-                    children: [
-                      for (final s in ZLoadMoreStatus.values)
-                        ZLoadMore(
-                          status: s,
-                          onLoadMore: () {},
-                          onRetry: () {},
-                        ),
-                    ],
+                  builder: (context) => const SingleChildScrollView(
+                    padding: EdgeInsets.all(ZSpacing.s4),
+                    child: ZLoadMoreShowcase(),
                   ),
                 ),
               ],
             ),
             WidgetbookComponent(
-              name: 'Page Skeleton (1A + 2B)',
+              name: ZShowcaseCatalog.travelPageSkeletonTitleEn,
               useCases: [
                 WidgetbookUseCase(
                   name: 'Travel Booking Flow',
@@ -1002,34 +913,16 @@ class ZuiWidgetbookApp extends StatelessWidget {
           name: 'Business',
           children: [
             WidgetbookComponent(
-              name: 'DriverStatusCard',
+              name: ZShowcaseCatalog.rideHailingFlowTitleEn,
               useCases: [
                 WidgetbookUseCase(
+                  name: 'Stage-Aware Flow',
+                  builder: (context) => const ZRideFlowShowcase(),
+                ),
+                WidgetbookUseCase(
                   name: 'Driver En Route',
-                  builder: (context) => Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: context.zTokens.surface,
-                          borderRadius: const BorderRadius.all(
-                            Radius.circular(ZRadius.lg),
-                          ),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: DriverStatusCard(
-                            plateNumber: '浙A·D88296',
-                            vehicleDesc: '白色 比亚迪汉 EV',
-                            driverName: '陈师傅',
-                            statusHeadline: '司机距您 1.1km · 预计 3 分钟到达',
-                            tagLabel: '接驾中',
-                            onCallPressed: () {},
-                            onChatPressed: () {},
-                          ),
-                        ),
-                      ),
-                    ),
+                  builder: (context) => const ZRideFlowShowcase(
+                    initialStage: RideOrderStage.driverEnRoute,
                   ),
                 ),
               ],
@@ -1039,21 +932,30 @@ class ZuiWidgetbookApp extends StatelessWidget {
               useCases: [
                 WidgetbookUseCase(
                   name: 'Interactive',
-                  builder: (context) => Center(
-                    child: CenterPickupPin(
-                      title: context.knobs.string(
-                        label: 'Title',
-                        initialValue: '西湖文化广场南门',
+                  builder: (context) {
+                    final s = ZShowcaseStrings.of(context);
+                    return Center(
+                      child: CenterPickupPin(
+                        title: context.knobs.string(
+                          label: 'Title',
+                          initialValue: s.pick(
+                            '西湖文化广场南门',
+                            'West Lake Square South Gate',
+                          ),
+                        ),
+                        subtitle: context.knobs.string(
+                          label: 'Subtitle',
+                          initialValue: s.pick(
+                            '推荐上车点 · 步行 40m',
+                            'Recommended pickup · 40m walk',
+                          ),
+                        ),
+                        isDragging: context.knobs.boolean(
+                          label: 'Dragging',
+                        ),
                       ),
-                      subtitle: context.knobs.string(
-                        label: 'Subtitle',
-                        initialValue: '推荐上车点 · 步行 40m',
-                      ),
-                      isDragging: context.knobs.boolean(
-                        label: 'Dragging',
-                      ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               ],
             ),
