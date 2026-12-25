@@ -3,26 +3,32 @@ import 'package:zui/zui.dart';
 import 'package:zui_showcase/zui_showcase.dart';
 
 import '../pages/app_bar_demo_page.dart';
+import '../pages/avatar_demo_page.dart';
 import '../pages/badge_demo_page.dart';
 import '../pages/bottom_bar_demo_page.dart';
 import '../pages/bottom_sheet_demo_page.dart';
 import '../pages/button_demo_page.dart';
 import '../pages/calendar_sheet_demo_page.dart';
+import '../pages/card_demo_page.dart';
 import '../pages/cascader_demo_page.dart';
 import '../pages/checkbox_demo_page.dart';
 import '../pages/collapse_demo_page.dart';
+import '../pages/count_down_demo_page.dart';
 import '../pages/dialog_demo_page.dart';
+import '../pages/divider_demo_page.dart';
 import '../pages/dropdown_menu_demo_page.dart';
 import '../pages/empty_state_demo_page.dart';
 import '../pages/filter_chip_demo_page.dart';
 import '../pages/form_demo_page.dart';
 import '../pages/form_row_demo_page.dart';
+import '../pages/image_demo_page.dart';
 import '../pages/list_tile_demo_page.dart';
 import '../pages/load_more_demo_page.dart';
 import '../pages/notice_banner_demo_page.dart';
 import '../pages/page_skeleton_demo_page.dart';
 import '../pages/passcode_keyboard_demo_page.dart';
 import '../pages/picker_demo_page.dart';
+import '../pages/progress_demo_page.dart';
 import '../pages/pull_refresh_demo_page.dart';
 import '../pages/radio_demo_page.dart';
 import '../pages/rate_demo_page.dart';
@@ -36,6 +42,7 @@ import '../pages/switch_demo_page.dart';
 import '../pages/tab_bar_demo_page.dart';
 import '../pages/tabs_demo_page.dart';
 import '../pages/tag_demo_page.dart';
+import '../pages/text_ellipsis_demo_page.dart';
 import '../pages/toast_demo_page.dart';
 import '../pages/travel_booking_flow_page.dart';
 import '../pages/travel_components_demo_page.dart';
@@ -82,6 +89,13 @@ abstract final class AppRoutes {
   static const String listTile = ZShowcaseCatalog.listTile;
   static const String collapse = ZShowcaseCatalog.collapse;
   static const String stepTimeline = ZShowcaseCatalog.stepTimeline;
+  static const String divider = ZShowcaseCatalog.divider;
+  static const String card = ZShowcaseCatalog.card;
+  static const String avatar = ZShowcaseCatalog.avatar;
+  static const String image = ZShowcaseCatalog.image;
+  static const String progress = ZShowcaseCatalog.progress;
+  static const String countDown = ZShowcaseCatalog.countDown;
+  static const String textEllipsis = ZShowcaseCatalog.textEllipsis;
   static const String noticeBanner = ZShowcaseCatalog.noticeBanner;
   static const String emptyState = ZShowcaseCatalog.emptyState;
   static const String skeleton = ZShowcaseCatalog.skeleton;
@@ -135,6 +149,14 @@ abstract final class AppRoutes {
       collapse => (_) => CollapseDemoPage(themeController: themeController),
       stepTimeline => (_) =>
           StepTimelineDemoPage(themeController: themeController),
+      divider => (_) => DividerDemoPage(themeController: themeController),
+      card => (_) => CardDemoPage(themeController: themeController),
+      avatar => (_) => AvatarDemoPage(themeController: themeController),
+      image => (_) => ImageDemoPage(themeController: themeController),
+      progress => (_) => ProgressDemoPage(themeController: themeController),
+      countDown => (_) => CountDownDemoPage(themeController: themeController),
+      textEllipsis => (_) =>
+          TextEllipsisDemoPage(themeController: themeController),
       noticeBanner => (_) =>
           NoticeBannerDemoPage(themeController: themeController),
       emptyState => (_) => EmptyStateDemoPage(themeController: themeController),

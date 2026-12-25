@@ -183,6 +183,9 @@ class ZLocalizationsZh extends ZLocalizations {
   String get fieldRequired => '必填';
 
   @override
+  String get imageLoadFailed => '图片加载失败';
+
+  @override
   String get journeyDirect => '直达';
 
   @override
@@ -324,6 +327,12 @@ class ZLocalizationsZh extends ZLocalizations {
 
   @override
   String get tagWarning => '待审批';
+
+  @override
+  String get textEllipsisCollapse => '收起';
+
+  @override
+  String get textEllipsisExpand => '展开';
 
   @override
   String get themeSection => '主题切换';

@@ -763,6 +763,90 @@ class ZuiWidgetbookApp extends StatelessWidget {
               ],
             ),
             WidgetbookComponent(
+              name: 'ZDivider',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Solid, Dashed & Vertical',
+                  builder: (context) => const SingleChildScrollView(
+                    padding: EdgeInsets.all(ZSpacing.s4),
+                    child: ZDividerShowcase(),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZCard',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Variants & Slots',
+                  builder: (context) => const SingleChildScrollView(
+                    padding: EdgeInsets.all(ZSpacing.s4),
+                    child: ZCardShowcase(),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZAvatar',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Sizes, Fallback & Group',
+                  builder: (context) => const SingleChildScrollView(
+                    padding: EdgeInsets.all(ZSpacing.s4),
+                    child: ZAvatarShowcase(),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZImage',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Shapes & Fallback',
+                  builder: (context) => const SingleChildScrollView(
+                    padding: EdgeInsets.all(ZSpacing.s4),
+                    child: ZImageShowcase(),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZProgress',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Linear & Circular',
+                  builder: (context) => const SingleChildScrollView(
+                    padding: EdgeInsets.all(ZSpacing.s4),
+                    child: ZProgressShowcase(),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZCountDown',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Formats & Controller',
+                  builder: (context) => const SingleChildScrollView(
+                    padding: EdgeInsets.all(ZSpacing.s4),
+                    child: ZCountDownShowcase(),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZTextEllipsis',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Collapse & Expand',
+                  builder: (context) => const SingleChildScrollView(
+                    padding: EdgeInsets.all(ZSpacing.s4),
+                    child: ZTextEllipsisShowcase(),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
               name: ZShowcaseCatalog.travelPageSkeletonTitleEn,
               useCases: [
                 WidgetbookUseCase(

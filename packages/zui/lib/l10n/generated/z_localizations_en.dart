@@ -183,6 +183,9 @@ class ZLocalizationsEn extends ZLocalizations {
   String get fieldRequired => 'Required';
 
   @override
+  String get imageLoadFailed => 'Image failed to load';
+
+  @override
   String get journeyDirect => 'Direct';
 
   @override
@@ -324,6 +327,12 @@ class ZLocalizationsEn extends ZLocalizations {
 
   @override
   String get tagWarning => 'Pending';
+
+  @override
+  String get textEllipsisCollapse => 'Collapse';
+
+  @override
+  String get textEllipsisExpand => 'Expand';
 
   @override
   String get themeSection => 'Theme';

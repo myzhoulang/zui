@@ -446,6 +446,12 @@ abstract class ZLocalizations {
   /// **'必填'**
   String get fieldRequired;
 
+  /// No description provided for @imageLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'图片加载失败'**
+  String get imageLoadFailed;
+
   /// No description provided for @journeyDirect.
   ///
   /// In zh, this message translates to:
@@ -727,6 +733,18 @@ abstract class ZLocalizations {
   /// In zh, this message translates to:
   /// **'待审批'**
   String get tagWarning;
+
+  /// No description provided for @textEllipsisCollapse.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起'**
+  String get textEllipsisCollapse;
+
+  /// No description provided for @textEllipsisExpand.
+  ///
+  /// In zh, this message translates to:
+  /// **'展开'**
+  String get textEllipsisExpand;
 
   /// No description provided for @themeSection.
   ///

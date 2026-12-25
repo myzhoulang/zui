@@ -40,7 +40,7 @@ zui/
 - **基础（`basic/`）**：`ZBadge`、`ZBaseButton`、`ZTag`
 - **表单（`form/`）**：`ZCalendarSheet`、`ZCascaderSheet`、`ZCheckbox` / `ZCheckboxGroup(max)`、`ZDateTimePickerSheet`、`ZFilterChip` / `ZFilterChipGroup`、`ZForm` / `ZFormGroup` / `ZFormField`、`ZFormRow`、`ZNumberKeyboard`、`ZPasscodeInput`、`ZPicker` / `ZPickerSheet`、`ZRadio` / `ZRadioGroup`、`ZRate`、`ZSearchBar`、`ZSlider` / `ZRangeSlider`、`ZStepper`、`ZSwitch`、`ZUploader`
 - **导航（`navigation/`）**：`ZAppBar`、`ZBottomBar`、`ZDropdownMenu`、`ZTabBar`、`ZTabs`
-- **展示（`display/`）**：`ZCollapse`、`ZListTile`、`ZStepTimeline`
+- **展示（`display/`）**：`ZAvatar` / `ZAvatarGroup`、`ZCard`、`ZCollapse`、`ZCountDown`、`ZDivider`、`ZImage`、`ZListTile`、`ZProgress`、`ZStepTimeline`、`ZTextEllipsis`
 - **反馈（`feedback/`）**：`ZBottomSheet`、`ZDialog`、`ZEmptyState`、`ZLoadMore`、`ZNoticeBanner`、`ZPullRefresh`、`ZSkeleton`、`ZSwipeCell`、`ZToast`
 
 ### 业务特性组件（`packages/zui/lib/src/features/`）

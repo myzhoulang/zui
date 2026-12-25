@@ -30,6 +30,13 @@ abstract final class ZShowcaseCatalog {
   static const String listTile = '/components/list-tile';
   static const String collapse = '/components/collapse';
   static const String stepTimeline = '/components/step-timeline';
+  static const String divider = '/components/divider';
+  static const String card = '/components/card';
+  static const String avatar = '/components/avatar';
+  static const String image = '/components/image';
+  static const String progress = '/components/progress';
+  static const String countDown = '/components/count-down';
+  static const String textEllipsis = '/components/text-ellipsis';
   static const String noticeBanner = '/components/notice-banner';
   static const String emptyState = '/components/empty-state';
   static const String skeleton = '/components/skeleton';
@@ -201,6 +208,41 @@ abstract final class ZShowcaseCatalog {
           route: stepTimeline,
           labelZh: 'StepTimeline 步骤时间轴',
           labelEn: 'StepTimeline',
+        ),
+        ZShowcaseEntry(
+          route: divider,
+          labelZh: 'Divider 分割线',
+          labelEn: 'Divider',
+        ),
+        ZShowcaseEntry(
+          route: card,
+          labelZh: 'Card 卡片',
+          labelEn: 'Card',
+        ),
+        ZShowcaseEntry(
+          route: avatar,
+          labelZh: 'Avatar 头像',
+          labelEn: 'Avatar',
+        ),
+        ZShowcaseEntry(
+          route: image,
+          labelZh: 'Image 图片',
+          labelEn: 'Image',
+        ),
+        ZShowcaseEntry(
+          route: progress,
+          labelZh: 'Progress 进度条',
+          labelEn: 'Progress',
+        ),
+        ZShowcaseEntry(
+          route: countDown,
+          labelZh: 'CountDown 倒计时',
+          labelEn: 'CountDown',
+        ),
+        ZShowcaseEntry(
+          route: textEllipsis,
+          labelZh: 'TextEllipsis 文本折叠',
+          labelEn: 'TextEllipsis',
         ),
       ],
     ),

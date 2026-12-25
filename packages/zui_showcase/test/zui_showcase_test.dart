@@ -357,4 +357,61 @@ void main() {
       expect(find.text('Driver is 1.1 km away · ETA 3 min'), findsOneWidget);
     });
   });
+
+  group('Wave 6 display showcases', () {
+    testWidgets('renders all 7 display showcases in Chinese and English',
+        (tester) async {
+      final showcases = <(Widget, String, String)>[
+        (const ZDividerShowcase(), '基础实线与虚线', 'Solid & Dashed'),
+        (const ZCardShowcase(), '三种表面形态', 'Surface Variants'),
+        (const ZAvatarShowcase(), '五档预设尺寸', 'Preset Sizes'),
+        (const ZImageShowcase(), '裁切形态', 'Shapes'),
+        (const ZProgressShowcase(), '线性进度与语义状态', 'Linear & Status'),
+        (const ZCountDownShowcase(), '基础格式与色块样式', 'Formats & Block Variant'),
+        (
+          const ZTextEllipsisShowcase(),
+          '默认 2 行折叠与展开',
+          '2-Line Collapse & Expand',
+        ),
+      ];
+
+      for (final (widget, zhText, enText) in showcases) {
+        await tester.pumpWidget(_wrapApp(child: widget));
+        await tester.pumpAndSettle();
+        expect(find.text(zhText), findsOneWidget);
+
+        await tester.pumpWidget(
+          _wrapApp(locale: ZLocaleController.enUS, child: widget),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(enText), findsOneWidget);
+      }
+    });
+
+    testWidgets('ZCardShowcase and ZProgressShowcase respond to taps',
+        (tester) async {
+      await tester.pumpWidget(_wrapApp(child: const ZCardShowcase()));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('已点击 0 次'),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('已点击 0 次'));
+      await tester.pumpAndSettle();
+      expect(find.text('已点击 1 次'), findsOneWidget);
+
+      await tester.pumpWidget(_wrapApp(child: const ZProgressShowcase()));
+      await tester.pumpAndSettle();
+      expect(find.text('60%'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('+15%'),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('+15%'));
+      await tester.pumpAndSettle();
+      expect(find.text('75%'), findsOneWidget);
+    });
+  });
 }

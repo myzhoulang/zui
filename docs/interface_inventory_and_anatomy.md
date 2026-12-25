@@ -55,15 +55,15 @@
 
 #### A. 展示与排版原语（11 项）
 
-| 拟建组件 | 对标三方（Vant 4 / TDesign / AntD Mobile） | 冻结 `ZTokens` 映射（不新增主题字段） | 是否需独立 `*Tokens` | 建议归属目录 |
+| 拟建组件 | 对标三方（Vant 4 / TDesign / AntD Mobile） | 冻结 `ZTokens` 映射（不新增主题字段） | 是否需独立 `*Tokens` | 建议归属目录 / 状态 |
 | :--- | :--- | :--- | :--- | :--- |
-| `ZDivider` | `Divider` / `TDivider` / `Divider` | `border`、`textTertiary` | 否（直连 `ZTokens`） | `components/display/` |
-| `ZCard` | `Card`（Slot 化） / — / `Card` | `surface`、`border`、`textPrimary`、`textSecondary` | 否（直连 `ZTokens`） | `components/display/` |
-| `ZAvatar` | — / `TAvatar` / `Avatar` | `primarySoft`、`primary`、`bgPage`、`textSecondary`、`onPrimary` | 否（直连 `ZTokens`） | `components/display/` |
-| `ZImage` | `Image` / `TImage` / `Image` | `bgPage`、`border`、`textTertiary`、`skeleton` | 否（直连 `ZTokens`） | `components/display/` |
-| `ZProgress` | `Progress` + `Circle` / `TProgress` / `ProgressBar` | `primary`、`border`、`success`、`warning`、`danger`、`textSecondary` | 否（仅当多态对比度需派生时按需新增） | `components/display/` |
-| `ZCountDown` | `CountDown` / `TCountDown` / — | `textPrimary`、`textSecondary`、`primary`、`dangerSoft`、`danger` | 否（直连 `ZTokens`） | `components/display/` |
-| `ZTextEllipsis` | `TextEllipsis` / — / `Ellipsis` | `textPrimary`、`textSecondary`、`primary`（展开/收起链接） | 否（直连 `ZTokens`） | `components/display/` |
+| `ZDivider` | `Divider` / `TDivider` / `Divider` | `border`、`textTertiary` | 否（直连 `ZTokens`） | `components/display/`（**Wave 6 已落地**） |
+| `ZCard` | `Card`（Slot 化） / — / `Card` | `surface`、`border`、`textPrimary`、`textSecondary` | 否（直连 `ZTokens`） | `components/display/`（**Wave 6 已落地**） |
+| `ZAvatar` | — / `TAvatar` / `Avatar` | `primarySoft`、`primary`、`bgPage`、`textSecondary`、`onPrimary` | 否（直连 `ZTokens`） | `components/display/`（**Wave 6 已落地**） |
+| `ZImage` | `Image` / `TImage` / `Image` | `bgPage`、`border`、`textTertiary`、`skeleton` | 否（直连 `ZTokens`） | `components/display/`（**Wave 6 已落地**） |
+| `ZProgress` | `Progress` + `Circle` / `TProgress` / `ProgressBar` | `primary`、`border`、`success`、`warning`、`danger`、`textSecondary` | 否（直连 `ZTokens`） | `components/display/`（**Wave 6 已落地**） |
+| `ZCountDown` | `CountDown` / `TCountDown` / — | `textPrimary`、`textSecondary`、`primary`、`dangerSoft`、`danger` | 否（直连 `ZTokens`） | `components/display/`（**Wave 6 已落地**） |
+| `ZTextEllipsis` | `TextEllipsis` / — / `Ellipsis` | `textPrimary`、`textSecondary`、`primary`（展开/收起链接） | 否（直连 `ZTokens`） | `components/display/`（**Wave 6 已落地**） |
 | `ZGrid` | `Grid` / `TGrid` / `Grid` | `surface`、`border`、`textPrimary`、`textSecondary`、`primarySoft` | 否（直连 `ZTokens`） | `components/display/` |
 | `ZSwiper` | `Swipe` / `TSwiper` / `Swiper` | `surface`、`primary`、`border`、`onPrimary` | 否（直连 `ZTokens`） | `components/display/` |
 | `ZResult` | `Empty` 变体 / `TResult` / `Result` | `success`、`warning`、`danger`、`primary` 及对应 `*Soft`、`textPrimary`、`textSecondary` | 否（直连 `ZTokens`） | `components/feedback/` |

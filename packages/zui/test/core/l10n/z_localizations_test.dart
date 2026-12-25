@@ -40,6 +40,9 @@ void main() {
       expect(l10n.cityPickerTitle, '选择城市');
       expect(l10n.travelBusinessTrip, '因公出行');
       expect(l10n.privacyAgree, '同意并继续');
+      expect(l10n.imageLoadFailed, '图片加载失败');
+      expect(l10n.textEllipsisExpand, '展开');
+      expect(l10n.textEllipsisCollapse, '收起');
     });
 
     testWidgets('loads English strings for en_US', (tester) async {
@@ -78,6 +81,9 @@ void main() {
       expect(l10n.cityPickerTitle, 'Select City');
       expect(l10n.travelBusinessTrip, 'Business');
       expect(l10n.privacyAgree, 'Agree & Continue');
+      expect(l10n.imageLoadFailed, 'Image failed to load');
+      expect(l10n.textEllipsisExpand, 'Expand');
+      expect(l10n.textEllipsisCollapse, 'Collapse');
     });
 
     testWidgets('context.zL10n falls back to Chinese when no delegate mounted',
