@@ -12,6 +12,7 @@ dependencies:
   flutter:
     sdk: flutter
   zui: ^0.1.0
+  zui_showcase: ^0.1.0
 
 dev_dependencies:
   flutter_test:
