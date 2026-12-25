@@ -62,6 +62,7 @@ class ZPressable extends StatefulWidget {
 }
 
 class _ZPressableState extends State<ZPressable> {
+  final GlobalKey _childKey = GlobalKey();
   bool _pressed = false;
   bool _hovered = false;
 
@@ -111,9 +112,18 @@ class _ZPressableState extends State<ZPressable> {
       bgColor = widget.normalColor;
     }
 
-    final hasBoxDecoration = bgColor != null;
+    final hasOpacityTransition = enabled && widget.pressedOpacity < 1.0;
+    final hasColorTransition = enabled &&
+        ((widget.pressedColor != null &&
+                widget.pressedColor != widget.normalColor) ||
+            (widget.hoverColor != null &&
+                widget.hoverColor != widget.normalColor));
+    final hasBoxDecoration = bgColor != null || widget.borderRadius != null;
 
-    Widget inner = widget.child;
+    Widget inner = KeyedSubtree(
+      key: _childKey,
+      child: widget.child,
+    );
     if (widget.minWidth != null || widget.minHeight != null) {
       inner = ConstrainedBox(
         constraints: BoxConstraints(
@@ -124,19 +134,27 @@ class _ZPressableState extends State<ZPressable> {
       );
     }
 
-    if (widget.pressedOpacity < 1.0) {
+    if (hasOpacityTransition) {
       inner = AnimatedOpacity(
-        opacity: _pressed && enabled ? widget.pressedOpacity : 1.0,
+        opacity: _pressed ? widget.pressedOpacity : 1.0,
         duration: ZMotion.fast,
         curve: Curves.easeOutCubic,
         child: inner,
       );
     }
 
-    if (hasBoxDecoration) {
+    if (hasColorTransition) {
       inner = AnimatedContainer(
         duration: ZMotion.fast,
         curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: widget.borderRadius,
+        ),
+        child: inner,
+      );
+    } else if (hasBoxDecoration) {
+      inner = DecoratedBox(
         decoration: BoxDecoration(
           color: bgColor,
           borderRadius: widget.borderRadius,
