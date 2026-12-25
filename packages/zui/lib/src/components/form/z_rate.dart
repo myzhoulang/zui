@@ -85,9 +85,8 @@ class _ZRateState extends State<ZRate> {
     bool isTap = false,
   }) {
     final clamped = next.clamp(0.0, widget.count.toDouble()).toDouble();
-    final finalVal = (isTap && widget.allowClear && clamped == widget.value)
-        ? 0.0
-        : clamped;
+    final finalVal =
+        (isTap && widget.allowClear && clamped == widget.value) ? 0.0 : clamped;
     widget.onChanged?.call(finalVal);
     field?.didChange(finalVal);
   }
@@ -95,8 +94,7 @@ class _ZRateState extends State<ZRate> {
   Widget _buildBody(BuildContext context, ZFormFieldState<double>? field) {
     final t = context.zTokens.rate;
     final l10n = context.zL10n;
-    final effectiveDisabled =
-        widget.disabled || (field?.isDisabled ?? false);
+    final effectiveDisabled = widget.disabled || (field?.isDisabled ?? false);
     final interactive = !effectiveDisabled &&
         !widget.readonly &&
         !(field?.isReadOnly ?? false) &&
@@ -104,14 +102,17 @@ class _ZRateState extends State<ZRate> {
 
     final starSize = widget.size ?? t.iconSize;
     final gutter = widget.gutter ?? t.gutter;
-    final activeColor = effectiveDisabled ? t.disabledActiveColor : t.activeColor;
+    final activeColor =
+        effectiveDisabled ? t.disabledActiveColor : t.activeColor;
     final voidColor = effectiveDisabled ? t.disabledVoidColor : t.voidColor;
     final valueStr = widget.value == widget.value.roundToDouble()
         ? widget.value.round().toString()
         : widget.value.toStringAsFixed(1);
     String fmtRate(double v) {
       final c = v.clamp(0.0, widget.count.toDouble()).toDouble();
-      return c == c.roundToDouble() ? c.round().toString() : c.toStringAsFixed(1);
+      return c == c.roundToDouble()
+          ? c.round().toString()
+          : c.toStringAsFixed(1);
     }
 
     final row = Row(

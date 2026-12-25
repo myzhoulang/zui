@@ -54,7 +54,8 @@ void main() {
 
     final focusFinder = find.descendant(
       of: find.byType(ZRate),
-      matching: find.byWidgetPredicate((w) => w is Focus && w.focusNode != null),
+      matching:
+          find.byWidgetPredicate((w) => w is Focus && w.focusNode != null),
     );
     tester.widget<Focus>(focusFinder.first).focusNode!.requestFocus();
     await tester.pump();

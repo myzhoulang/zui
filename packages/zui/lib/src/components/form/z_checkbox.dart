@@ -204,8 +204,9 @@ class ZCheckboxGroup<T> extends StatelessWidget {
     BuildContext context,
     ZFormFieldState<Set<T>>? field,
   ) {
-    final effectiveDisabled =
-        disabled || (field?.isDisabled ?? false) || (field?.isReadOnly ?? false);
+    final effectiveDisabled = disabled ||
+        (field?.isDisabled ?? false) ||
+        (field?.isReadOnly ?? false);
     final atMax = max != null && values.length >= max!;
 
     final items = [

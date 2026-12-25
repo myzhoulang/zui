@@ -103,7 +103,11 @@ void main() {
                   ZPickerColumn<String>(
                     options: [
                       ZPickerOption(value: 'a', label: '选项 A'),
-                      ZPickerOption(value: 'b', label: '选项 B（禁用）', disabled: true),
+                      ZPickerOption(
+                        value: 'b',
+                        label: '选项 B（禁用）',
+                        disabled: true,
+                      ),
                       ZPickerOption(value: 'c', label: '选项 C'),
                       ZPickerOption(value: 'd', label: '选项 D'),
                     ],
@@ -165,7 +169,8 @@ void main() {
   });
 
   group('ZPickerSheet', () {
-    testWidgets('showSingle returns selected value on confirm and null on cancel',
+    testWidgets(
+        'showSingle returns selected value on confirm and null on cancel',
         (tester) async {
       String? picked;
       final focusNodes = [FocusNode()];

@@ -236,9 +236,8 @@ class _PickerDemoPageState extends State<PickerDemoPage> {
           ),
           DemoSection(
             title: isZh ? '内联滚轮（ZPicker）' : 'Inline Wheel Picker',
-            description: isZh
-                ? '当前选中：$_inlineLabel'
-                : 'Selected: $_inlineLabel',
+            description:
+                isZh ? '当前选中：$_inlineLabel' : 'Selected: $_inlineLabel',
             child: ClipRRect(
               borderRadius: const BorderRadius.all(Radius.circular(ZRadius.lg)),
               child: ZPicker<String>(
@@ -248,7 +247,8 @@ class _PickerDemoPageState extends State<PickerDemoPage> {
                 onChanged: (indices) {
                   if (indices.isNotEmpty) {
                     setState(
-                      () => _inlineLabel = _transportOptions[indices.first].label,
+                      () =>
+                          _inlineLabel = _transportOptions[indices.first].label,
                     );
                   }
                 },

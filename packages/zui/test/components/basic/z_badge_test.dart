@@ -14,7 +14,8 @@ void main() {
     );
   }
 
-  testWidgets('formats count, max+, dot, showZero, and content', (tester) async {
+  testWidgets('formats count, max+, dot, showZero, and content',
+      (tester) async {
     await tester.pumpWidget(
       wrap(
         const Wrap(

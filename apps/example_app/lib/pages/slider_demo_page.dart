@@ -39,8 +39,7 @@ class _SliderDemoPageState extends State<SliderDemoPage> {
     );
   }
 
-  String _formatHour(double v) =>
-      '${v.round().toString().padLeft(2, '0')}:00';
+  String _formatHour(double v) => '${v.round().toString().padLeft(2, '0')}:00';
 
   @override
   Widget build(BuildContext context) {

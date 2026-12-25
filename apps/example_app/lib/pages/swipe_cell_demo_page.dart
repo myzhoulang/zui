@@ -94,9 +94,8 @@ class _SwipeCellDemoPageState extends State<SwipeCellDemoPage> {
                           ],
                           child: ZListTile(
                             title: _items[i],
-                            subtitle: isZh
-                                ? '向左滑动查看更多操作'
-                                : 'Swipe left for actions',
+                            subtitle:
+                                isZh ? '向左滑动查看更多操作' : 'Swipe left for actions',
                             showDivider: i < _items.length - 1,
                           ),
                         ),

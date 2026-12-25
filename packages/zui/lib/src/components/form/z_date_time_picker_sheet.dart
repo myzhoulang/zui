@@ -316,9 +316,8 @@ class _ZDateTimePickerSheetState extends State<ZDateTimePickerSheet> {
     if (_maxDate.isBefore(_minDate)) {
       _maxDate = _minDate;
     }
-    final seed = resetCurrent
-        ? (widget.initialDateTime ?? DateTime.now())
-        : _current;
+    final seed =
+        resetCurrent ? (widget.initialDateTime ?? DateTime.now()) : _current;
     _current = _clampDateTime(
       widget.mode == ZDateTimePickerMode.date
           ? _stripTime(seed)
@@ -341,9 +340,8 @@ class _ZDateTimePickerSheetState extends State<ZDateTimePickerSheet> {
 
   List<int> _days(int year, int month) {
     final maxInMonth = DateUtils.getDaysInMonth(year, month);
-    final start = (year == _minDate.year && month == _minDate.month)
-        ? _minDate.day
-        : 1;
+    final start =
+        (year == _minDate.year && month == _minDate.month) ? _minDate.day : 1;
     final end = (year == _maxDate.year && month == _maxDate.month)
         ? _maxDate.day.clamp(1, maxInMonth)
         : maxInMonth;
@@ -452,7 +450,8 @@ class _ZDateTimePickerSheetState extends State<ZDateTimePickerSheet> {
           ],
         ),
       );
-      selectedIndices.add(years.indexOf(_current.year).clamp(0, years.length - 1));
+      selectedIndices
+          .add(years.indexOf(_current.year).clamp(0, years.length - 1));
 
       columns.add(
         ZPickerColumn<int>(

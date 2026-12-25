@@ -144,12 +144,10 @@ class _ZPriceBreakdownBody extends StatelessWidget {
                       item.amountText,
                       textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
                       style: ZTextStyles.body.copyWith(
-                        color: item.highlight
-                            ? t.highlightColor
-                            : t.amountColor,
-                        fontWeight: item.highlight
-                            ? FontWeight.w600
-                            : FontWeight.w400,
+                        color:
+                            item.highlight ? t.highlightColor : t.amountColor,
+                        fontWeight:
+                            item.highlight ? FontWeight.w600 : FontWeight.w400,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),

@@ -152,8 +152,7 @@ class _ZPullRefreshState extends State<ZPullRefresh> {
   Widget _buildDefaultHeader(BuildContext context) {
     final t = context.zTokens.pullRefresh;
     final l10n = context.zL10n;
-    final progress =
-        (_pullDistance / widget.triggerDistance).clamp(0.0, 1.0);
+    final progress = (_pullDistance / widget.triggerDistance).clamp(0.0, 1.0);
 
     final (IconData? icon, String text, Color color) = switch (_state) {
       ZPullRefreshState.pulling => (
@@ -231,8 +230,7 @@ class _ZPullRefreshState extends State<ZPullRefresh> {
   Widget build(BuildContext context) {
     final t = context.zTokens.pullRefresh;
     final headerH = _pullDistance.clamp(0.0, t.headerHeight);
-    final progress =
-        (_pullDistance / widget.triggerDistance).clamp(0.0, 1.0);
+    final progress = (_pullDistance / widget.triggerDistance).clamp(0.0, 1.0);
 
     return ScrollConfiguration(
       behavior: ScrollConfiguration.of(context).copyWith(

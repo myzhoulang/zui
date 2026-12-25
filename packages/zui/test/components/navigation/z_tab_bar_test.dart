@@ -9,7 +9,11 @@ void main() {
     ZTabBarItem(label: '首页', icon: Icons.home_outlined, activeIcon: Icons.home),
     ZTabBarItem(label: '行程', icon: Icons.route_outlined, dot: true),
     ZTabBarItem(label: '审批', icon: Icons.fact_check_outlined, badgeCount: 12),
-    ZTabBarItem(label: '消息', icon: Icons.chat_bubble_outline, badgeContent: '新'),
+    ZTabBarItem(
+      label: '消息',
+      icon: Icons.chat_bubble_outline,
+      badgeContent: '新',
+    ),
     ZTabBarItem(label: '我的', icon: Icons.person_outline),
   ];
 
@@ -24,7 +28,8 @@ void main() {
     );
   }
 
-  testWidgets('switches tab index and exposes selected semantics', (tester) async {
+  testWidgets('switches tab index and exposes selected semantics',
+      (tester) async {
     var index = 0;
     await tester.pumpWidget(
       StatefulBuilder(

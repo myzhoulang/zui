@@ -136,10 +136,9 @@ class _FormDemoPageState extends State<FormDemoPage> {
                             clearable: true,
                             controller: _nameCtrl,
                             placeholder: '请输入真实姓名',
-                            validator: (v) =>
-                                (v == null || v.trim().isEmpty)
-                                    ? '请输入申请人姓名'
-                                    : null,
+                            validator: (v) => (v == null || v.trim().isEmpty)
+                                ? '请输入申请人姓名'
+                                : null,
                           ),
                           ZFormRow(
                             name: 'phone',

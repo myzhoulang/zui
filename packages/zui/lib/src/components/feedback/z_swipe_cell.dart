@@ -181,7 +181,8 @@ class _ZSwipeCellState extends State<ZSwipeCell>
 
   void _handleTick() {
     setState(() {
-      _offset = _snapFrom + (_snapTo - _snapFrom) * Curves.easeOutCubic.transform(_anim.value);
+      _offset = _snapFrom +
+          (_snapTo - _snapFrom) * Curves.easeOutCubic.transform(_anim.value);
     });
   }
 
@@ -342,7 +343,8 @@ class _ZSwipeCellState extends State<ZSwipeCell>
                     ? null
                     : (d) {
                         setState(() {
-                          _offset = (_offset + d.delta.dx).clamp(-rightW, leftW);
+                          _offset =
+                              (_offset + d.delta.dx).clamp(-rightW, leftW);
                         });
                       },
                 onHorizontalDragEnd: widget.disabled || !hasAny

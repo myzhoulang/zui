@@ -278,9 +278,8 @@ class _FormRowDemoPageState extends State<FormRowDemoPage> {
                         controller: _applicantCtrl,
                         placeholder: '请输入真实姓名',
                         clearable: true,
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? '请输入申请人姓名'
-                            : null,
+                        validator: (v) =>
+                            (v == null || v.trim().isEmpty) ? '请输入申请人姓名' : null,
                       ),
                       ZFormRow(
                         name: 'phone',

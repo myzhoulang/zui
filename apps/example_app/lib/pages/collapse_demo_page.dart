@@ -228,9 +228,8 @@ class _CollapseDemoPageState extends State<CollapseDemoPage> {
           ),
           DemoSection(
             title: isZh ? '商旅常见问题 FAQ' : 'Travel Policy FAQ',
-            description: isZh
-                ? '典型企业差旅帮助中心布局'
-                : 'Realistic help center accordion list',
+            description:
+                isZh ? '典型企业差旅帮助中心布局' : 'Realistic help center accordion list',
             child: const ZCollapse(
               card: true,
               items: [

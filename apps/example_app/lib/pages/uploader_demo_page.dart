@@ -40,7 +40,11 @@ class _UploaderDemoPageState extends State<UploaderDemoPage> {
   ];
 
   final List<ZUploadFile> _progressFiles = [
-    const ZUploadFile(id: 'p1', name: 'taxi_01.jpg', status: ZUploadStatus.done),
+    const ZUploadFile(
+      id: 'p1',
+      name: 'taxi_01.jpg',
+      status: ZUploadStatus.done,
+    ),
   ];
   final List<ZUploadFile> _limitedFiles = [
     const ZUploadFile(
@@ -49,7 +53,11 @@ class _UploaderDemoPageState extends State<UploaderDemoPage> {
       status: ZUploadStatus.done,
       deletable: false,
     ),
-    const ZUploadFile(id: 'l2', name: 'receipt.png', status: ZUploadStatus.done),
+    const ZUploadFile(
+      id: 'l2',
+      name: 'receipt.png',
+      status: ZUploadStatus.done,
+    ),
   ];
   final List<ZUploadFile> _formFiles = [];
   final ZFormController _formController = ZFormController();
@@ -115,7 +123,8 @@ class _UploaderDemoPageState extends State<UploaderDemoPage> {
         });
       } else {
         setState(() {
-          _progressFiles[idx] = _progressFiles[idx].copyWith(progress: progress);
+          _progressFiles[idx] =
+              _progressFiles[idx].copyWith(progress: progress);
         });
       }
     });
@@ -135,7 +144,12 @@ class _UploaderDemoPageState extends State<UploaderDemoPage> {
     );
   }
 
-  Widget _previewCard(BuildContext context, IconData icon, String label, Color color) {
+  Widget _previewCard(
+    BuildContext context,
+    IconData icon,
+    String label,
+    Color color,
+  ) {
     return ColoredBox(
       color: color.withValues(alpha: 0.12),
       child: Column(
@@ -238,7 +252,8 @@ class _UploaderDemoPageState extends State<UploaderDemoPage> {
             ),
           ),
           DemoSection(
-            title: isZh ? '自定义缩略图插槽（previewBuilder）' : 'Custom Preview Builders',
+            title:
+                isZh ? '自定义缩略图插槽（previewBuilder）' : 'Custom Preview Builders',
             description: isZh
                 ? '通过 previewBuilder 渲染发票、登机牌、行程单等业务缩略图卡片'
                 : 'Render custom receipt, boarding pass, or PDF thumbnails',

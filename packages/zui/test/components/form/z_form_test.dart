@@ -132,8 +132,9 @@ void main() {
                           required: true,
                           clearable: true,
                           placeholder: '请输入姓名',
-                          validator: (v) =>
-                              (v == null || v.trim().isEmpty) ? '申请人不能为空' : null,
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? '申请人不能为空'
+                              : null,
                         ),
                         for (var i = 0; i < 20; i++)
                           ZFormRow(
@@ -399,8 +400,7 @@ void main() {
                     label: '事由',
                     initialValue: '默认事由',
                     controller: reasonCtrl,
-                    validator: (v) =>
-                        (v == null || v.isEmpty) ? '请填写事由' : null,
+                    validator: (v) => (v == null || v.isEmpty) ? '请填写事由' : null,
                     onSaved: (v) => savedReason = v,
                   ),
                   ZFormField<bool>(

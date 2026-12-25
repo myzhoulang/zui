@@ -24,7 +24,8 @@ void main() {
     );
   }
 
-  testWidgets('ZSlider supports step snapping, keyboard arrows, Semantics, ZForm',
+  testWidgets(
+      'ZSlider supports step snapping, keyboard arrows, Semantics, ZForm',
       (tester) async {
     double val = 20;
     final formController = ZFormController();
@@ -60,7 +61,8 @@ void main() {
 
     final focusFinder = find.descendant(
       of: find.byType(ZSlider),
-      matching: find.byWidgetPredicate((w) => w is Focus && w.focusNode != null),
+      matching:
+          find.byWidgetPredicate((w) => w is Focus && w.focusNode != null),
     );
     tester.widget<Focus>(focusFinder.first).focusNode!.requestFocus();
     await tester.pump();
@@ -71,7 +73,8 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('ZRangeSlider resolves overlapping thumbs by first drag direction',
+  testWidgets(
+      'ZRangeSlider resolves overlapping thumbs by first drag direction',
       (tester) async {
     var range = const RangeValues(50, 50);
     await tester.pumpWidget(

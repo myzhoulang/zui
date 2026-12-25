@@ -282,7 +282,10 @@ class ZJourneyCard extends StatelessWidget {
 }
 
 /// 便捷状态标签构造函数供业务列表复用（不绑定具体业务文案）。
-Widget buildZJourneyStatusTag(String label, {ZTagColor color = ZTagColor.primary}) {
+Widget buildZJourneyStatusTag(
+  String label, {
+  ZTagColor color = ZTagColor.primary,
+}) {
   return ZTag(
     label: label,
     color: color,

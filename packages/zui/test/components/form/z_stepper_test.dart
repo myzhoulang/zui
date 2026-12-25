@@ -103,7 +103,8 @@ void main() {
     final handle = tester.ensureSemantics();
     final focusFinder = find.descendant(
       of: find.byType(ZStepper),
-      matching: find.byWidgetPredicate((w) => w is Focus && w.focusNode != null),
+      matching:
+          find.byWidgetPredicate((w) => w is Focus && w.focusNode != null),
     );
     final focusNode = tester.widget<Focus>(focusFinder.first).focusNode!;
     focusNode.requestFocus();
@@ -166,8 +167,10 @@ void main() {
         await tester.pump(const Duration(milliseconds: 350));
         expect(tester.takeException(), isNull);
 
-        final minusSize = tester.getSize(find.byKey(ZStepper.minusButtonKey).first);
-        final plusSize = tester.getSize(find.byKey(ZStepper.plusButtonKey).first);
+        final minusSize =
+            tester.getSize(find.byKey(ZStepper.minusButtonKey).first);
+        final plusSize =
+            tester.getSize(find.byKey(ZStepper.plusButtonKey).first);
         expect(minusSize.width, greaterThanOrEqualTo(44));
         expect(minusSize.height, greaterThanOrEqualTo(44));
         expect(plusSize.width, greaterThanOrEqualTo(44));

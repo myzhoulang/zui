@@ -349,7 +349,10 @@ class _TravelComponentsDemoPageState extends State<TravelComponentsDemoPage> {
                       ZPriceBreakdownGroup(
                         title: '高铁票价',
                         items: [
-                          ZPriceBreakdownItem(label: '二等座票价', amountText: '¥538'),
+                          ZPriceBreakdownItem(
+                            label: '二等座票价',
+                            amountText: '¥538',
+                          ),
                           ZPriceBreakdownItem(label: '平台服务费', amountText: '¥0'),
                         ],
                       ),
@@ -369,8 +372,14 @@ class _TravelComponentsDemoPageState extends State<TravelComponentsDemoPage> {
                       ZPriceBreakdownGroup(
                         title: '机票费用',
                         items: [
-                          ZPriceBreakdownItem(label: '成人票价', amountText: '¥1,100'),
-                          ZPriceBreakdownItem(label: '机建燃油费', amountText: '¥120'),
+                          ZPriceBreakdownItem(
+                            label: '成人票价',
+                            amountText: '¥1,100',
+                          ),
+                          ZPriceBreakdownItem(
+                            label: '机建燃油费',
+                            amountText: '¥120',
+                          ),
                         ],
                       ),
                       ZPriceBreakdownGroup(
@@ -454,16 +463,14 @@ class _TravelComponentsDemoPageState extends State<TravelComponentsDemoPage> {
                         ZPermissionItem(
                           icon: Icons.camera_alt_outlined,
                           title: isZh ? '相机与相册' : 'Camera & Photos',
-                          description: isZh
-                              ? '用于拍摄或选取差旅报销票据'
-                              : 'Upload travel receipts',
+                          description:
+                              isZh ? '用于拍摄或选取差旅报销票据' : 'Upload travel receipts',
                         ),
                         ZPermissionItem(
                           icon: Icons.calendar_today_outlined,
                           title: isZh ? '日历权限' : 'Calendar',
-                          description: isZh
-                              ? '用于同步航班与高铁出行日程'
-                              : 'Sync trip itineraries',
+                          description:
+                              isZh ? '用于同步航班与高铁出行日程' : 'Sync trip itineraries',
                         ),
                         ZPermissionItem(
                           icon: Icons.notifications_outlined,

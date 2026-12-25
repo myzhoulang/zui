@@ -135,8 +135,7 @@ class _PasscodeKeyboardDemoPageState extends State<PasscodeKeyboardDemoPage> {
                     ZFilterChip(
                       label: isZh ? '乱序键盘' : 'Shuffle',
                       selected: _randomOrder,
-                      onTap: () =>
-                          setState(() => _randomOrder = !_randomOrder),
+                      onTap: () => setState(() => _randomOrder = !_randomOrder),
                     ),
                     ZFilterChip(
                       label: isZh ? '独立分格' : 'Separated',
