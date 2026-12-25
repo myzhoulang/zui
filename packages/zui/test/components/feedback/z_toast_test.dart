@@ -413,5 +413,212 @@ void main() {
         tester.view.reset();
       },
     );
+
+    testWidgets('renders above an open ZDialog in root Overlay', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () {
+                ZDialog.alert(
+                  context: context,
+                  title: '审批确认',
+                  content: Builder(
+                    builder: (dialogContext) => ElevatedButton(
+                      onPressed: () => showZToast(
+                        dialogContext,
+                        '弹窗上方提示',
+                        closeOnClick: true,
+                        duration: Duration.zero,
+                      ),
+                      child: const Text('TriggerToast'),
+                    ),
+                  ),
+                );
+              },
+              child: const Text('OpenDialog'),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('OpenDialog'));
+      await tester.pumpAndSettle();
+      expect(find.text('审批确认'), findsOneWidget);
+
+      await tester.tap(find.text('TriggerToast'));
+      await tester.pump();
+      await tester.pump(ZMotion.fast);
+
+      expect(find.byKey(ZToast.toastBoxKey), findsOneWidget);
+      expect(find.text('弹窗上方提示'), findsOneWidget);
+
+      // Tapping the toast hits the overlay toast above the dialog barrier.
+      await tester.tap(find.byKey(ZToast.toastBoxKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(ZToast.toastBoxKey), findsNothing);
+      expect(find.text('审批确认'), findsOneWidget);
+    });
+
+    testWidgets('renders above an open ZBottomSheet in root Overlay', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () {
+                showZBottomSheet<void>(
+                  context: context,
+                  title: '选择出行人',
+                  builder: (sheetContext) => ElevatedButton(
+                    onPressed: () => showZToast(
+                      sheetContext,
+                      '底部弹窗上方提示',
+                      closeOnClick: true,
+                      duration: Duration.zero,
+                    ),
+                    child: const Text('SheetToast'),
+                  ),
+                );
+              },
+              child: const Text('OpenSheet'),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('OpenSheet'));
+      await tester.pumpAndSettle();
+      expect(find.text('选择出行人'), findsOneWidget);
+
+      await tester.tap(find.text('SheetToast'));
+      await tester.pump();
+      await tester.pump(ZMotion.fast);
+
+      expect(find.byKey(ZToast.toastBoxKey), findsOneWidget);
+      expect(find.text('底部弹窗上方提示'), findsOneWidget);
+
+      // Tapping the toast hits the overlay toast above the bottom sheet route.
+      await tester.tap(find.byKey(ZToast.toastBoxKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(ZToast.toastBoxKey), findsNothing);
+      expect(find.text('选择出行人'), findsOneWidget);
+    });
+
+    testWidgets(
+      'works outside ScaffoldMessenger when only a bare Overlay exists',
+      (tester) async {
+        late BuildContext ctx;
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Overlay(
+              initialEntries: [
+                OverlayEntry(
+                  builder: (context) {
+                    ctx = context;
+                    return const SizedBox.shrink();
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+
+        final controller = showZToast(ctx, '无 ScaffoldMessenger 提示');
+        await tester.pump();
+        await tester.pump(ZMotion.fast);
+
+        expect(controller.isActive, isTrue);
+        expect(find.byKey(ZToast.toastBoxKey), findsOneWidget);
+        expect(find.text('无 ScaffoldMessenger 提示'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        controller.close(immediate: true);
+        await tester.pump();
+        expect(find.byKey(ZToast.toastBoxKey), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'falls back to ScaffoldMessenger when no Overlay ancestor exists',
+      (tester) async {
+        late BuildContext ctx;
+        final tokens = _themes.first.$2;
+        var closedCount = 0;
+
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: MediaQuery(
+              data: const MediaQueryData(size: Size(375, 812)),
+              child: Theme(
+                data: tokens.toMaterialTheme(),
+                child: ScaffoldMessenger(
+                  child: Scaffold(
+                    body: Builder(
+                      builder: (context) {
+                        ctx = context;
+                        return const SizedBox.shrink();
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final controller = showZToast(
+          ctx,
+          '降级提示',
+          onClose: () => closedCount += 1,
+        );
+        await tester.pump();
+        await tester.pump(ZMotion.fast);
+
+        expect(controller.isActive, isTrue);
+        expect(find.byType(SnackBar), findsOneWidget);
+        expect(find.text('降级提示'), findsOneWidget);
+        final snackBar = tester.widget<SnackBar>(find.byType(SnackBar));
+        expect(snackBar.backgroundColor, tokens.toast.bg);
+
+        controller.close(immediate: true);
+        await tester.pumpAndSettle();
+        expect(controller.isActive, isFalse);
+        expect(closedCount, 1);
+      },
+    );
+
+    testWidgets(
+      'returns safely without throwing when neither Overlay nor ScaffoldMessenger exists',
+      (tester) async {
+        late BuildContext ctx;
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Builder(
+              builder: (context) {
+                ctx = context;
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        );
+
+        final controller = showZToast(ctx, '安全降级');
+        await tester.pump();
+
+        expect(controller.isActive, isFalse);
+        expect(find.byKey(ZToast.toastBoxKey), findsNothing);
+        expect(find.byType(SnackBar), findsNothing);
+        expect(() => controller.update(message: '更新'), returnsNormally);
+        expect(controller.close, returnsNormally);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }
