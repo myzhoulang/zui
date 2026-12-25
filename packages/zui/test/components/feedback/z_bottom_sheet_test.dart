@@ -168,6 +168,67 @@ void main() {
       expect(find.text('可拖拽标题'), findsNothing);
     });
 
+    testWidgets('drag and snap-back do not rebuild caller content subtree',
+        (tester) async {
+      var buildCount = 0;
+
+      await tester.pumpWidget(
+        _wrapApp(
+          homeBuilder: (context) => Center(
+            child: ZBaseButton(
+              label: '打开',
+              autoInsertSpace: false,
+              onPressed: () => ZBottomSheet.show<void>(
+                context: context,
+                title: '性能拖拽测试',
+                builder: (_) {
+                  buildCount += 1;
+                  return const SizedBox(
+                    height: 240,
+                    child: Center(child: Text('内容主体')),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('打开'));
+      await tester.pumpAndSettle();
+
+      final initialBuildCount = buildCount;
+      expect(initialBuildCount, 1);
+
+      final initialTop = tester.getTopLeft(find.text('性能拖拽测试')).dy;
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('性能拖拽测试')),
+      );
+      for (var i = 0; i < 10; i++) {
+        await gesture.moveBy(const Offset(0, 5));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+
+      final draggedTop = tester.getTopLeft(find.text('性能拖拽测试')).dy;
+      expect(draggedTop, greaterThan(initialTop));
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      // Caller content builder must not be re-invoked during drag or snap-back.
+      expect(buildCount - initialBuildCount, 0);
+      expect(find.text('性能拖拽测试'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('性能拖拽测试')).dy,
+        closeTo(initialTop, 1.0),
+      );
+
+      // Large drag still dismisses the sheet as expected.
+      await tester.drag(find.text('性能拖拽测试'), const Offset(0, 200));
+      await tester.pumpAndSettle();
+      expect(find.text('性能拖拽测试'), findsNothing);
+    });
+
     testWidgets(
         'showActions supports selection, danger, disabled, loading, l10n',
         (tester) async {
