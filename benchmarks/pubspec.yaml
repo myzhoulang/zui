@@ -1,0 +1,23 @@
+name: zui_benchmarks
+description: ZUI performance analysis harness (structural snapshots, micro-benchmarks, and before/after diffing).
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  zui: ^0.1.0
+  zui_example_app: ^0.1.0
+  zui_showcase: ^0.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

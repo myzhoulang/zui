@@ -10,6 +10,7 @@ workspace:
   - packages/zui_showcase
   - apps/example_app
   - apps/widgetbook
+  - benchmarks
 
 dev_dependencies:
   melos: ^7.3.0
@@ -73,3 +74,23 @@ melos:
     widgetbook:
       description: 在 Chrome 启动 Widgetbook 组件预览台
       run: cd apps/widgetbook && flutter run -d chrome
+
+    perf:structural:
+      description: 运行第一层零噪声结构与 Demo 页面性能巡检
+      run: dart run benchmarks/bin/perf_run.dart --layer structural
+
+    perf:micro:
+      description: 运行第二层纯 Dart/Flutter CPU 微基准
+      run: dart run benchmarks/bin/perf_run.dart --layer micro
+
+    perf:baseline:
+      description: 重新生成并更新 Layer 1 结构基线 benchmarks/baseline.json
+      run: dart run benchmarks/bin/perf_run.dart --layer structural --out benchmarks/baseline.json
+
+    perf:diff:
+      description: 将当前代码与 benchmarks/baseline.json 做零噪声前后对比
+      run: dart run benchmarks/bin/perf_run.dart --layer structural --out /tmp/zui_perf_current.json && dart run benchmarks/bin/perf_diff.dart --before benchmarks/baseline.json --after /tmp/zui_perf_current.json
+
+    perf:compare:
+      description: 通过临时 git worktree 与 HEAD~1 做完整 A/B 性能前后对比
+      run: dart run benchmarks/bin/perf_compare.dart --base HEAD~1

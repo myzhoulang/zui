@@ -1,0 +1,528 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-25T08:02:03.150243Z",
+  "gitCommit": "9d7f9e5",
+  "gitDirty": true,
+  "structural": {
+    "component/z_base_button_grid_50": {
+      "elements": 1821,
+      "renderObjects": 710,
+      "statefulElements": 504,
+      "animatedWidgets": 151,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 151,
+      "darkModeToggleRebuilds": 1,
+      "singleTapRebuilds": 2770
+    },
+    "component/z_bottom_bar_media_query": {
+      "elements": 200,
+      "renderObjects": 97,
+      "statefulElements": 36,
+      "animatedWidgets": 8,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "viewInsetsChangeRebuilds": 0,
+      "viewPaddingChangeRebuilds": 1
+    },
+    "component/z_filter_chip_group_40": {
+      "elements": 1588,
+      "renderObjects": 693,
+      "statefulElements": 325,
+      "animatedWidgets": 41,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "singleSelectionRebuilds": 895,
+      "themeSwitchRebuilds": 121
+    },
+    "component/z_form_controls_30": {
+      "elements": 1513,
+      "renderObjects": 751,
+      "statefulElements": 297,
+      "animatedWidgets": 67,
+      "repaintBoundaries": 24,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "singleToggleRebuilds": 770,
+      "themeSwitchRebuilds": 73
+    },
+    "component/z_list_tile_list_50": {
+      "elements": 1287,
+      "renderObjects": 715,
+      "statefulElements": 164,
+      "animatedWidgets": 17,
+      "repaintBoundaries": 16,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "scrollRebuilds": 315,
+      "themeSwitchRebuilds": 106
+    },
+    "component/z_notice_banner_static_vs_marquee": {
+      "elements": 37,
+      "renderObjects": 26,
+      "statefulElements": 2,
+      "animatedWidgets": 0,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0
+    },
+    "component/z_skeleton_group_list": {
+      "elements": 172,
+      "renderObjects": 129,
+      "statefulElements": 29,
+      "animatedWidgets": 1,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0
+    },
+    "component/z_swipe_cell_list_20": {
+      "elements": 1847,
+      "renderObjects": 939,
+      "statefulElements": 324,
+      "animatedWidgets": 33,
+      "repaintBoundaries": 16,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 129
+    },
+    "component/z_tabs_and_tab_bar": {
+      "elements": 556,
+      "renderObjects": 261,
+      "statefulElements": 103,
+      "animatedWidgets": 13,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "tabSwitchRebuilds": 458,
+      "themeSwitchRebuilds": 37
+    },
+    "component/z_tag_grid_50": {
+      "elements": 841,
+      "renderObjects": 480,
+      "statefulElements": 84,
+      "animatedWidgets": 11,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 71
+    },
+    "component/z_travel_cards_20": {
+      "elements": 740,
+      "renderObjects": 371,
+      "statefulElements": 112,
+      "animatedWidgets": 22,
+      "repaintBoundaries": 6,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "scrollRebuilds": 238,
+      "themeSwitchRebuilds": 120
+    },
+    "demo/business_gallery": {
+      "elements": 763,
+      "renderObjects": 342,
+      "statefulElements": 145,
+      "animatedWidgets": 25,
+      "repaintBoundaries": 11,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 415,
+      "scrollRebuilds": 421
+    },
+    "demo/components/app-bar": {
+      "elements": 1252,
+      "renderObjects": 605,
+      "statefulElements": 199,
+      "animatedWidgets": 33,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 556
+    },
+    "demo/components/badge": {
+      "elements": 918,
+      "renderObjects": 523,
+      "statefulElements": 115,
+      "animatedWidgets": 35,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 371
+    },
+    "demo/components/bottom-bar": {
+      "elements": 940,
+      "renderObjects": 453,
+      "statefulElements": 168,
+      "animatedWidgets": 42,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 485
+    },
+    "demo/components/bottom-sheet": {
+      "elements": 497,
+      "renderObjects": 231,
+      "statefulElements": 81,
+      "animatedWidgets": 25,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 266
+    },
+    "demo/components/button": {
+      "elements": 1729,
+      "renderObjects": 722,
+      "statefulElements": 429,
+      "animatedWidgets": 130,
+      "repaintBoundaries": 0,
+      "activeTickers": 2,
+      "hasScheduledFrame": 1,
+      "themeSwitchRebuilds": 96
+    },
+    "demo/components/calendar-sheet": {
+      "elements": 2805,
+      "renderObjects": 1214,
+      "statefulElements": 578,
+      "animatedWidgets": 87,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 1591
+    },
+    "demo/components/cascader": {
+      "elements": 805,
+      "renderObjects": 425,
+      "statefulElements": 126,
+      "animatedWidgets": 24,
+      "repaintBoundaries": 3,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 380
+    },
+    "demo/components/checkbox": {
+      "elements": 1410,
+      "renderObjects": 681,
+      "statefulElements": 250,
+      "animatedWidgets": 55,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 94
+    },
+    "demo/components/collapse": {
+      "elements": 1314,
+      "renderObjects": 670,
+      "statefulElements": 241,
+      "animatedWidgets": 63,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 410
+    },
+    "demo/components/dialog": {
+      "elements": 540,
+      "renderObjects": 252,
+      "statefulElements": 88,
+      "animatedWidgets": 27,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 288
+    },
+    "demo/components/dropdown-menu": {
+      "elements": 803,
+      "renderObjects": 372,
+      "statefulElements": 164,
+      "animatedWidgets": 47,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 431
+    },
+    "demo/components/empty-state": {
+      "elements": 785,
+      "renderObjects": 401,
+      "statefulElements": 134,
+      "animatedWidgets": 36,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 384
+    },
+    "demo/components/filter-chip": {
+      "elements": 1209,
+      "renderObjects": 547,
+      "statefulElements": 226,
+      "animatedWidgets": 36,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 658
+    },
+    "demo/components/form": {
+      "elements": 793,
+      "renderObjects": 393,
+      "statefulElements": 177,
+      "animatedWidgets": 37,
+      "repaintBoundaries": 4,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 399
+    },
+    "demo/components/form-row": {
+      "elements": 1295,
+      "renderObjects": 735,
+      "statefulElements": 239,
+      "animatedWidgets": 42,
+      "repaintBoundaries": 8,
+      "activeTickers": 1,
+      "hasScheduledFrame": 1,
+      "themeSwitchRebuilds": 437
+    },
+    "demo/components/list-tile": {
+      "elements": 1020,
+      "renderObjects": 548,
+      "statefulElements": 138,
+      "animatedWidgets": 25,
+      "repaintBoundaries": 0,
+      "activeTickers": 1,
+      "hasScheduledFrame": 1,
+      "themeSwitchRebuilds": 456
+    },
+    "demo/components/load-more": {
+      "elements": 771,
+      "renderObjects": 393,
+      "statefulElements": 114,
+      "animatedWidgets": 22,
+      "repaintBoundaries": 0,
+      "activeTickers": 1,
+      "hasScheduledFrame": 1,
+      "themeSwitchRebuilds": 95
+    },
+    "demo/components/notice-banner": {
+      "elements": 630,
+      "renderObjects": 359,
+      "statefulElements": 82,
+      "animatedWidgets": 16,
+      "repaintBoundaries": 1,
+      "activeTickers": 1,
+      "hasScheduledFrame": 1,
+      "themeSwitchRebuilds": 206
+    },
+    "demo/components/page-skeleton": {
+      "elements": 617,
+      "renderObjects": 320,
+      "statefulElements": 104,
+      "animatedWidgets": 19,
+      "repaintBoundaries": 5,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 272
+    },
+    "demo/components/passcode-keyboard": {
+      "elements": 651,
+      "renderObjects": 316,
+      "statefulElements": 129,
+      "animatedWidgets": 36,
+      "repaintBoundaries": 1,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 335
+    },
+    "demo/components/picker": {
+      "elements": 611,
+      "renderObjects": 324,
+      "statefulElements": 95,
+      "animatedWidgets": 19,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 287
+    },
+    "demo/components/pull-refresh": {
+      "elements": 742,
+      "renderObjects": 404,
+      "statefulElements": 98,
+      "animatedWidgets": 22,
+      "repaintBoundaries": 1,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 338
+    },
+    "demo/components/radio": {
+      "elements": 1154,
+      "renderObjects": 552,
+      "statefulElements": 235,
+      "animatedWidgets": 77,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 94
+    },
+    "demo/components/rate": {
+      "elements": 1016,
+      "renderObjects": 656,
+      "statefulElements": 91,
+      "animatedWidgets": 14,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 306
+    },
+    "demo/components/search-bar": {
+      "elements": 1324,
+      "renderObjects": 698,
+      "statefulElements": 270,
+      "animatedWidgets": 55,
+      "repaintBoundaries": 8,
+      "activeTickers": 1,
+      "hasScheduledFrame": 1,
+      "themeSwitchRebuilds": 554
+    },
+    "demo/components/skeleton": {
+      "elements": 504,
+      "renderObjects": 286,
+      "statefulElements": 87,
+      "animatedWidgets": 19,
+      "repaintBoundaries": 0,
+      "activeTickers": 9,
+      "hasScheduledFrame": 1,
+      "themeSwitchRebuilds": 216
+    },
+    "demo/components/slider": {
+      "elements": 760,
+      "renderObjects": 397,
+      "statefulElements": 120,
+      "animatedWidgets": 26,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 349
+    },
+    "demo/components/step-timeline": {
+      "elements": 1300,
+      "renderObjects": 762,
+      "statefulElements": 154,
+      "animatedWidgets": 32,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 475
+    },
+    "demo/components/stepper": {
+      "elements": 1817,
+      "renderObjects": 984,
+      "statefulElements": 345,
+      "animatedWidgets": 48,
+      "repaintBoundaries": 6,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 784
+    },
+    "demo/components/swipe-cell": {
+      "elements": 1226,
+      "renderObjects": 621,
+      "statefulElements": 206,
+      "animatedWidgets": 36,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 529
+    },
+    "demo/components/switch": {
+      "elements": 938,
+      "renderObjects": 493,
+      "statefulElements": 160,
+      "animatedWidgets": 47,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 94
+    },
+    "demo/components/tab-bar": {
+      "elements": 1393,
+      "renderObjects": 668,
+      "statefulElements": 243,
+      "animatedWidgets": 40,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 720
+    },
+    "demo/components/tabs": {
+      "elements": 2157,
+      "renderObjects": 1000,
+      "statefulElements": 416,
+      "animatedWidgets": 66,
+      "repaintBoundaries": 1,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 1157
+    },
+    "demo/components/tag": {
+      "elements": 1110,
+      "renderObjects": 578,
+      "statefulElements": 152,
+      "animatedWidgets": 26,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 502
+    },
+    "demo/components/toast": {
+      "elements": 806,
+      "renderObjects": 367,
+      "statefulElements": 146,
+      "animatedWidgets": 44,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 439
+    },
+    "demo/components/uploader": {
+      "elements": 1509,
+      "renderObjects": 776,
+      "statefulElements": 259,
+      "animatedWidgets": 44,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 664
+    },
+    "demo/features/travel-components": {
+      "elements": 1530,
+      "renderObjects": 733,
+      "statefulElements": 275,
+      "animatedWidgets": 61,
+      "repaintBoundaries": 0,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 767
+    },
+    "demo/flows/travel-booking": {
+      "elements": 1233,
+      "renderObjects": 600,
+      "statefulElements": 240,
+      "animatedWidgets": 46,
+      "repaintBoundaries": 9,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 632,
+      "scrollRebuilds": 635
+    },
+    "demo/home_catalog": {
+      "elements": 1143,
+      "renderObjects": 508,
+      "statefulElements": 216,
+      "animatedWidgets": 50,
+      "repaintBoundaries": 6,
+      "activeTickers": 0,
+      "hasScheduledFrame": 0,
+      "themeSwitchRebuilds": 636,
+      "scrollRebuilds": 845
+    }
+  },
+  "micro": {}
+}
