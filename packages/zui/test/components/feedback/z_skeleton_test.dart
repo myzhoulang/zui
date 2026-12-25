@@ -360,5 +360,55 @@ void main() {
       expect(reduced, isTrue);
       expect(resolved, Duration.zero);
     });
+
+    testWidgets(
+        'ZSkeleton and ZSkeletonGroup toggle shimmer tickers dynamically with disableAnimations',
+        (tester) async {
+      final disableAnimationsNotifier = ValueNotifier<bool>(true);
+      addTearDown(disableAnimationsNotifier.dispose);
+
+      await tester.pumpWidget(
+        ValueListenableBuilder<bool>(
+          valueListenable: disableAnimationsNotifier,
+          builder: (context, disableAnimations, _) => _wrap(
+            const Column(
+              children: [
+                ZSkeleton(
+                  loading: true,
+                  animate: true,
+                  width: 120,
+                  height: 20,
+                ),
+                SizedBox(height: ZSpacing.s3),
+                ZSkeletonGroup(
+                  loading: true,
+                  preset: ZSkeletonPreset.card,
+                  count: 2,
+                  animate: true,
+                ),
+              ],
+            ),
+            disableAnimations: disableAnimations,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(SchedulerBinding.instance.transientCallbackCount, 0);
+      expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+
+      // Turning reduced motion off starts shimmer tickers (1 standalone + 1 shared group).
+      disableAnimationsNotifier.value = false;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(SchedulerBinding.instance.transientCallbackCount, 2);
+      expect(SchedulerBinding.instance.hasScheduledFrame, isTrue);
+
+      // Turning reduced motion back on stops all repeating tickers cleanly.
+      disableAnimationsNotifier.value = true;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(SchedulerBinding.instance.transientCallbackCount, 0);
+      expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+    });
   });
 }
