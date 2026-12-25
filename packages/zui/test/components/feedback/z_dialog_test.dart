@@ -159,6 +159,386 @@ void main() {
       expect(find.text('确认提交'), findsNothing);
     });
 
+    testWidgets(
+        'onBeforeConfirm catches thrown error, shows fallback inline error, and allows retry',
+        (tester) async {
+      var attempts = 0;
+      Completer<bool>? secondAttempt;
+      bool? result;
+      final tokens = _themes.first.$2;
+
+      await tester.pumpWidget(
+        _wrapApp(
+          tokens: tokens,
+          homeBuilder: (context) => Center(
+            child: ZBaseButton(
+              label: '提交',
+              autoInsertSpace: false,
+              onPressed: () async {
+                result = await ZDialog.confirm(
+                  context: context,
+                  title: '确认提交',
+                  message: '提交后不可撤销',
+                  onBeforeConfirm: () async {
+                    attempts++;
+                    if (attempts == 1) {
+                      throw StateError('network timeout');
+                    }
+                    secondAttempt = Completer<bool>();
+                    return secondAttempt!.future;
+                  },
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('提交'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(ZDialog.confirmButtonKey));
+      await tester.pumpAndSettle();
+
+      // Error must be caught rather than escaping to the test zone.
+      expect(tester.takeException(), isNull);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('确认提交'), findsOneWidget);
+      expect(find.byKey(ZDialog.errorTextKey), findsOneWidget);
+
+      final errorWidget = tester.widget<Text>(find.byKey(ZDialog.errorTextKey));
+      expect(errorWidget.data, isNotEmpty);
+      expect(errorWidget.style?.color, tokens.dialog.dangerTextColor);
+
+      // Retrying clears the inline error while loading and closes on success.
+      await tester.tap(find.byKey(ZDialog.confirmButtonKey));
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byKey(ZDialog.errorTextKey), findsNothing);
+
+      secondAttempt!.complete(true);
+      await tester.pumpAndSettle();
+      expect(result, isTrue);
+      expect(find.text('确认提交'), findsNothing);
+    });
+
+    testWidgets(
+        'onConfirmError formats inline error and omits slot when returning null or empty',
+        (tester) async {
+      Object? capturedError;
+      StackTrace? capturedStack;
+      String? callbackReturn = '提交失败：网络异常';
+
+      await tester.pumpWidget(
+        _wrapApp(
+          homeBuilder: (context) => Center(
+            child: ZBaseButton(
+              label: '提交',
+              autoInsertSpace: false,
+              onPressed: () async {
+                await ZDialog.confirm(
+                  context: context,
+                  title: '确认提交',
+                  onBeforeConfirm: () async {
+                    throw StateError('boom');
+                  },
+                  onConfirmError: (error, stackTrace) {
+                    capturedError = error;
+                    capturedStack = stackTrace;
+                    return callbackReturn;
+                  },
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('提交'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(ZDialog.confirmButtonKey));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(capturedError, isA<StateError>());
+      expect(capturedStack, isNotNull);
+      expect(find.byKey(ZDialog.errorTextKey), findsOneWidget);
+      expect(find.text('提交失败：网络异常'), findsOneWidget);
+
+      // Returning null (e.g. caller displays a toast) omits the inline slot.
+      callbackReturn = null;
+      await tester.tap(find.byKey(ZDialog.confirmButtonKey));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(ZDialog.errorTextKey), findsNothing);
+      expect(find.text('确认提交'), findsOneWidget);
+
+      // Returning empty string also omits the inline slot.
+      callbackReturn = '';
+      await tester.tap(find.byKey(ZDialog.confirmButtonKey));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(ZDialog.errorTextKey), findsNothing);
+      expect(find.text('确认提交'), findsOneWidget);
+    });
+
+    testWidgets(
+        'onBeforeConfirm returning false keeps dialog open without error',
+        (tester) async {
+      bool? result;
+
+      await tester.pumpWidget(
+        _wrapApp(
+          homeBuilder: (context) => Center(
+            child: ZBaseButton(
+              label: '提交',
+              autoInsertSpace: false,
+              onPressed: () async {
+                result = await ZDialog.confirm(
+                  context: context,
+                  title: '确认提交',
+                  onBeforeConfirm: () async => false,
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('提交'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(ZDialog.confirmButtonKey));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byKey(ZDialog.errorTextKey), findsNothing);
+      expect(find.text('确认提交'), findsOneWidget);
+      expect(result, isNull);
+
+      await tester.tap(find.byKey(ZDialog.cancelButtonKey));
+      await tester.pumpAndSettle();
+      expect(result, isFalse);
+    });
+
+    testWidgets(
+        'onBeforeConfirm handles unmount before completion or error safely',
+        (tester) async {
+      final completer = Completer<bool>();
+      late NavigatorState navigator;
+
+      await tester.pumpWidget(
+        _wrapApp(
+          homeBuilder: (context) {
+            navigator = Navigator.of(context);
+            return Center(
+              child: ZBaseButton(
+                label: '提交',
+                autoInsertSpace: false,
+                onPressed: () => ZDialog.confirm(
+                  context: context,
+                  title: '确认提交',
+                  onBeforeConfirm: () => completer.future,
+                ),
+              ),
+            );
+          },
+        ),
+      );
+
+      await tester.tap(find.text('提交'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(ZDialog.confirmButtonKey));
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      // Force-pop dialog while async confirmation is still in flight.
+      navigator.pop(false);
+      await tester.pumpAndSettle();
+      expect(find.text('确认提交'), findsNothing);
+
+      completer.completeError(StateError('late failure'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'scrim taps do not dismiss danger or async confirm dialogs by default',
+        (tester) async {
+      final completer = Completer<bool>();
+      bool? dangerResult;
+      bool? asyncResult;
+      bool? simpleResult;
+
+      await tester.pumpWidget(
+        _wrapApp(
+          homeBuilder: (context) => Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ZBaseButton(
+                label: 'Danger',
+                onPressed: () async {
+                  dangerResult = await ZDialog.confirm(
+                    context: context,
+                    title: '危险操作',
+                    danger: true,
+                  );
+                },
+              ),
+              ZBaseButton(
+                label: 'Async',
+                onPressed: () async {
+                  asyncResult = await ZDialog.confirm(
+                    context: context,
+                    title: '异步确认',
+                    onBeforeConfirm: () => completer.future,
+                  );
+                },
+              ),
+              ZBaseButton(
+                label: 'Simple',
+                onPressed: () async {
+                  simpleResult = await ZDialog.confirm(
+                    context: context,
+                    title: '普通确认',
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+
+      // 1. danger: true blocks idle scrim tap by default.
+      await tester.tap(find.text('Danger'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.text('危险操作'), findsOneWidget);
+      expect(dangerResult, isNull);
+
+      await tester.tap(find.byKey(ZDialog.cancelButtonKey));
+      await tester.pumpAndSettle();
+      expect(dangerResult, isFalse);
+
+      // 2. onBeforeConfirm blocks scrim tap while idle and while loading.
+      await tester.tap(find.text('Async'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.text('异步确认'), findsOneWidget);
+
+      await tester.tap(find.byKey(ZDialog.confirmButtonKey));
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pump();
+      expect(find.text('异步确认'), findsOneWidget);
+      expect(asyncResult, isNull);
+
+      completer.complete(true);
+      await tester.pumpAndSettle();
+      expect(asyncResult, isTrue);
+
+      // 3. Simple sync non-danger confirm still allows scrim dismissal.
+      await tester.tap(find.text('Simple'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.text('普通确认'), findsNothing);
+      expect(simpleResult, isFalse);
+    });
+
+    testWidgets(
+        'explicit barrierDismissible: true allows idle scrim tap but blocks while loading',
+        (tester) async {
+      final completer = Completer<bool>();
+      bool? result;
+
+      await tester.pumpWidget(
+        _wrapApp(
+          homeBuilder: (context) => Center(
+            child: ZBaseButton(
+              label: 'Open',
+              onPressed: () async {
+                result = await ZDialog.confirm(
+                  context: context,
+                  title: '可点遮罩异步确认',
+                  danger: true,
+                  barrierDismissible: true,
+                  onBeforeConfirm: () => completer.future,
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      // Idle scrim tap dismisses when explicitly enabled.
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.text('可点遮罩异步确认'), findsNothing);
+      expect(result, isFalse);
+
+      // While loading, PopScope still blocks scrim dismissal.
+      result = null;
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ZDialog.confirmButtonKey));
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pump();
+      expect(find.text('可点遮罩异步确认'), findsOneWidget);
+      expect(result, isNull);
+
+      completer.complete(true);
+      await tester.pumpAndSettle();
+      expect(result, isTrue);
+    });
+
+    testWidgets('ZDialog renders errorText cleanly and omits empty errorText',
+        (tester) async {
+      final tokens = _themes.first.$2;
+      await tester.pumpWidget(
+        _wrapApp(
+          width: 360,
+          textScale: 1.3,
+          tokens: tokens,
+          homeBuilder: (_) => const ZDialog(
+            title: '提交失败',
+            message: '请检查网络后重试',
+            errorText: '服务器响应超时，请稍后再试',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(ZDialog.errorTextKey), findsOneWidget);
+      final errorWidget = tester.widget<Text>(find.byKey(ZDialog.errorTextKey));
+      expect(errorWidget.style?.color, tokens.dialog.dangerTextColor);
+
+      await tester.pumpWidget(
+        _wrapApp(
+          tokens: tokens,
+          homeBuilder: (_) => const ZDialog(
+            title: '无错误',
+            errorText: '',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(ZDialog.errorTextKey), findsNothing);
+    });
+
     testWidgets('tracks 3 primaries x light/dark tokens', (tester) async {
       for (final (name, tokens) in _themes) {
         await tester.pumpWidget(

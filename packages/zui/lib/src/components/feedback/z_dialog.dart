@@ -19,6 +19,7 @@ class ZDialog extends StatelessWidget {
     this.title,
     this.message,
     this.content,
+    this.errorText,
     this.icon,
     this.confirmText,
     this.cancelText,
@@ -33,6 +34,7 @@ class ZDialog extends StatelessWidget {
   final String? title;
   final String? message;
   final Widget? content;
+  final String? errorText;
   final Widget? icon;
   final String? confirmText;
   final String? cancelText;
@@ -46,6 +48,7 @@ class ZDialog extends StatelessWidget {
   static const Key confirmButtonKey =
       ValueKey<String>('z_dialog_confirm_button');
   static const Key cancelButtonKey = ValueKey<String>('z_dialog_cancel_button');
+  static const Key errorTextKey = ValueKey<String>('z_dialog_error_text');
 
   /// 弹出单按钮提示框。
   static Future<void> alert({
@@ -79,7 +82,9 @@ class ZDialog extends StatelessWidget {
   }
 
   /// 弹出双按钮确认框；取消或点击遮罩返回 `false`，确认返回 `true`。
-  /// 传入 [onBeforeConfirm] 时自动进入提交加载态，返回 `true` 才关闭对话框。
+  /// 传入 [onBeforeConfirm] 时自动进入提交加载态，返回 `true` 才关闭对话框；
+  /// 若 [onBeforeConfirm] 抛出异常，将交由 [onConfirmError] 处理并在弹窗内展示错误提示。
+  /// 当 [barrierDismissible] 未显式指定时，危险确认或异步确认默认禁止点击遮罩关闭。
   static Future<bool> confirm({
     required BuildContext context,
     String? title,
@@ -89,20 +94,23 @@ class ZDialog extends StatelessWidget {
     String? confirmText,
     String? cancelText,
     bool danger = false,
-    bool barrierDismissible = true,
+    bool? barrierDismissible,
     bool useRootNavigator = false,
     ZDialogButtonLayout buttonLayout = ZDialogButtonLayout.horizontal,
     Future<bool> Function()? onBeforeConfirm,
+    String? Function(Object error, StackTrace stackTrace)? onConfirmError,
   }) async {
     final tokens = context.zTokens;
     final closeLabel = context.zL10n.actionClose;
+    final effectiveBarrierDismissible =
+        barrierDismissible ?? (!danger && onBeforeConfirm == null);
     final result = await Navigator.of(
       context,
       rootNavigator: useRootNavigator,
     ).push<bool>(
       _ZDialogRoute<bool>(
         fallbackTokens: tokens,
-        barrierDismissible: barrierDismissible,
+        barrierDismissible: effectiveBarrierDismissible,
         barrierLabel: closeLabel,
         builder: (_) => _ZDialogConfirmHost(
           title: title,
@@ -114,6 +122,7 @@ class ZDialog extends StatelessWidget {
           danger: danger,
           buttonLayout: buttonLayout,
           onBeforeConfirm: onBeforeConfirm,
+          onConfirmError: onConfirmError,
         ),
       ),
     );
@@ -149,7 +158,9 @@ class ZDialog extends StatelessWidget {
     final effectiveCancelText = cancelText ?? l10n.actionCancel;
     final confirmColor = danger ? t.dangerTextColor : t.confirmTextColor;
 
-    final hasBody = (message != null && message!.isNotEmpty) || content != null;
+    final hasError = errorText != null && errorText!.isNotEmpty;
+    final hasBody =
+        (message != null && message!.isNotEmpty) || content != null || hasError;
 
     final confirmBtn = ZPressable(
       key: confirmButtonKey,
@@ -331,6 +342,24 @@ class ZDialog extends StatelessWidget {
                               const SizedBox(height: ZSpacing.s3),
                             content!,
                           ],
+                          if (hasError) ...[
+                            if ((message != null && message!.isNotEmpty) ||
+                                content != null)
+                              const SizedBox(height: ZSpacing.s2),
+                            Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                errorText!,
+                                key: errorTextKey,
+                                textAlign: TextAlign.center,
+                                textHeightBehavior:
+                                    ZTextStyles.defaultTextHeightBehavior,
+                                style: ZTextStyles.caption.copyWith(
+                                  color: t.dangerTextColor,
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -361,6 +390,7 @@ class _ZDialogConfirmHost extends StatefulWidget {
     this.danger = false,
     this.buttonLayout = ZDialogButtonLayout.horizontal,
     this.onBeforeConfirm,
+    this.onConfirmError,
   });
 
   final String? title;
@@ -372,6 +402,7 @@ class _ZDialogConfirmHost extends StatefulWidget {
   final bool danger;
   final ZDialogButtonLayout buttonLayout;
   final Future<bool> Function()? onBeforeConfirm;
+  final String? Function(Object error, StackTrace stackTrace)? onConfirmError;
 
   @override
   State<_ZDialogConfirmHost> createState() => _ZDialogConfirmHostState();
@@ -379,6 +410,13 @@ class _ZDialogConfirmHost extends StatefulWidget {
 
 class _ZDialogConfirmHostState extends State<_ZDialogConfirmHost> {
   bool _loading = false;
+  String? _errorText;
+
+  String _defaultConfirmErrorText(BuildContext context) {
+    return context.zL10n.localeName.startsWith('en')
+        ? 'Operation failed, please try again'
+        : '操作失败，请重试';
+  }
 
   Future<void> _handleConfirm() async {
     if (_loading) return;
@@ -388,13 +426,28 @@ class _ZDialogConfirmHostState extends State<_ZDialogConfirmHost> {
       return;
     }
 
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _errorText = null;
+    });
     var shouldClose = false;
+    String? nextError;
     try {
       shouldClose = await guard();
+    } catch (error, stackTrace) {
+      final onConfirmError = widget.onConfirmError;
+      if (onConfirmError != null) {
+        final message = onConfirmError(error, stackTrace);
+        nextError = (message != null && message.isNotEmpty) ? message : null;
+      } else if (mounted) {
+        nextError = _defaultConfirmErrorText(context);
+      }
     } finally {
       if (mounted && !shouldClose) {
-        setState(() => _loading = false);
+        setState(() {
+          _loading = false;
+          _errorText = nextError;
+        });
       }
     }
     if (mounted && shouldClose) {
@@ -410,6 +463,7 @@ class _ZDialogConfirmHostState extends State<_ZDialogConfirmHost> {
         title: widget.title,
         message: widget.message,
         content: widget.content,
+        errorText: _errorText,
         icon: widget.icon,
         confirmText: widget.confirmText,
         cancelText: widget.cancelText,
