@@ -47,6 +47,7 @@ class ZBottomSheet extends StatelessWidget {
     this.confirmText,
     this.showDragHandle = true,
     this.showCloseButton = true,
+    this.showHeaderDivider = false,
     this.useSafeArea = true,
     this.onCancel,
     this.onConfirm,
@@ -62,6 +63,7 @@ class ZBottomSheet extends StatelessWidget {
   final String? confirmText;
   final bool showDragHandle;
   final bool showCloseButton;
+  final bool showHeaderDivider;
   final bool useSafeArea;
   final VoidCallback? onCancel;
   final VoidCallback? onConfirm;
@@ -88,6 +90,7 @@ class ZBottomSheet extends StatelessWidget {
     VoidCallback? onConfirm,
     bool showDragHandle = true,
     bool showCloseButton = true,
+    bool showHeaderDivider = false,
     bool barrierDismissible = true,
     bool enableDrag = true,
     bool useSafeArea = true,
@@ -107,6 +110,7 @@ class ZBottomSheet extends StatelessWidget {
       onConfirm: onConfirm,
       showDragHandle: showDragHandle,
       showCloseButton: showCloseButton,
+      showHeaderDivider: showHeaderDivider,
       barrierDismissible: barrierDismissible,
       enableDrag: enableDrag,
       useSafeArea: useSafeArea,
@@ -220,6 +224,7 @@ class ZBottomSheet extends StatelessWidget {
       confirmText: confirmText,
       showDragHandle: showDragHandle,
       showCloseButton: showCloseButton,
+      showHeaderDivider: showHeaderDivider,
       useSafeArea: useSafeArea,
       onCancel: onCancel,
       onConfirm: onConfirm,
@@ -243,6 +248,7 @@ Future<T?> showZBottomSheet<T>({
   VoidCallback? onConfirm,
   bool showDragHandle = true,
   bool showCloseButton = true,
+  bool showHeaderDivider = false,
   bool barrierDismissible = true,
   bool enableDrag = true,
   bool useSafeArea = true,
@@ -266,6 +272,7 @@ Future<T?> showZBottomSheet<T>({
       onConfirm: onConfirm,
       showDragHandle: showDragHandle,
       showCloseButton: showCloseButton,
+      showHeaderDivider: showHeaderDivider,
       barrierDismissible: barrierDismissible,
       enableDrag: enableDrag,
       useSafeArea: useSafeArea,
@@ -285,6 +292,7 @@ class _ZBottomSheetScaffold extends StatelessWidget {
     this.confirmText,
     this.showDragHandle = true,
     this.showCloseButton = true,
+    this.showHeaderDivider = false,
     this.useSafeArea = true,
     this.onCancel,
     this.onConfirm,
@@ -301,6 +309,7 @@ class _ZBottomSheetScaffold extends StatelessWidget {
   final String? confirmText;
   final bool showDragHandle;
   final bool showCloseButton;
+  final bool showHeaderDivider;
   final bool useSafeArea;
   final VoidCallback? onCancel;
   final VoidCallback? onConfirm;
@@ -422,7 +431,18 @@ class _ZBottomSheetScaffold extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             headerRegion,
-            Flexible(child: child),
+            if (hasHeader && showHeaderDivider)
+              SizedBox(
+                height: 0.5,
+                child: ColoredBox(color: t.dividerColor),
+              ),
+            Flexible(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: child,
+              ),
+            ),
             if (footer != null) footer!,
           ],
         ),
@@ -647,6 +667,7 @@ class _ZBottomSheetRoute<T> extends PopupRoute<T> {
     this.onConfirm,
     this.showDragHandle = true,
     this.showCloseButton = true,
+    this.showHeaderDivider = false,
     this.barrierDismissible = true,
     this.enableDrag = true,
     this.useSafeArea = true,
@@ -666,6 +687,7 @@ class _ZBottomSheetRoute<T> extends PopupRoute<T> {
   final VoidCallback? onConfirm;
   final bool showDragHandle;
   final bool showCloseButton;
+  final bool showHeaderDivider;
   final bool enableDrag;
   final bool useSafeArea;
   final double? maxHeightFactor;
@@ -725,6 +747,7 @@ class _ZBottomSheetRoute<T> extends PopupRoute<T> {
             confirmText: confirmText,
             showDragHandle: showDragHandle,
             showCloseButton: showCloseButton,
+            showHeaderDivider: showHeaderDivider,
             useSafeArea: useSafeArea,
             onCancel: onCancel,
             onConfirm: onConfirm,

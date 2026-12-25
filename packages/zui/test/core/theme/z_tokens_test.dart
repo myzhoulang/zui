@@ -332,7 +332,8 @@ void main() {
           expect(t.bottomBar.badgeText, ZTokens.contrastOn(t.danger));
           expect(t.searchBar.fieldMinHeight, 40);
           expect(t.searchBar.minTouchTarget, greaterThanOrEqualTo(44));
-          expect(t.noticeBanner.minHeight, greaterThanOrEqualTo(44));
+          expect(t.noticeBanner.minHeight, 36);
+          expect(t.noticeBanner.minTouchTarget, greaterThanOrEqualTo(44));
           expect(t.emptyState.iconContainerSize, 72);
           expect(t.skeletonTokens.baseColor, t.skeleton);
           expect(t.listTile.minHeight, 52);

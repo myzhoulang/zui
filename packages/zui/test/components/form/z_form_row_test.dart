@@ -85,7 +85,9 @@ void main() {
       );
 
       expect(find.text('*'), findsOneWidget);
-      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+      final chevronFinder = find.byIcon(Icons.chevron_right_rounded);
+      expect(chevronFinder, findsOneWidget);
+      expect(tester.widget<Icon>(chevronFinder).size, 20.0);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
       final firstRowSize = tester.getSize(find.byType(ZFormRow).first);
@@ -367,6 +369,77 @@ void main() {
       expect(limitCounter.data, '5/5');
       expect(limitCounter.style?.color, tokens.formRow.counterLimitColor);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'aligns label, control, clear button, and arrow on the same center dy axis',
+        (tester) async {
+      for (final textScale in [1.0, 1.3]) {
+        for (final hasSubtext in [false, true]) {
+          for (final mode in ['display', 'picker', 'text']) {
+            final ctrl = TextEditingController(text: '杭州东站');
+            final row = switch (mode) {
+              'display' => ZFormRow(
+                  label: '出发城市',
+                  value: '杭州东站',
+                  isLink: true,
+                  errorText: hasSubtext ? '校验提示文案' : null,
+                ),
+              'picker' => ZFormRow(
+                  label: '出发城市',
+                  value: '杭州东站',
+                  clearable: true,
+                  isLink: true,
+                  onClear: () {},
+                  errorText: hasSubtext ? '校验提示文案' : null,
+                ),
+              _ => ZFormRow(
+                  label: '出发城市',
+                  controller: ctrl,
+                  clearable: true,
+                  isLink: true,
+                  onChanged: (_) {},
+                  errorText: hasSubtext ? '校验提示文案' : null,
+                ),
+            };
+
+            await tester.pumpWidget(
+              _wrap(row, width: 360, textScale: textScale),
+            );
+            await tester.pump();
+
+            final labelDy = tester.getCenter(find.text('出发城市')).dy;
+            final controlFinder =
+                mode == 'text' ? find.byType(TextField) : find.text('杭州东站');
+            final controlDy = tester.getCenter(controlFinder).dy;
+            final arrowFinder = find.byIcon(Icons.chevron_right_rounded);
+            final arrowDy = tester.getCenter(arrowFinder).dy;
+            final clearFinder = find.byKey(ZFormRow.clearButtonKey);
+
+            expect(
+              (controlDy - labelDy).abs(),
+              lessThan(1.0),
+              reason: 'control misaligned: scale=$textScale subtext=$hasSubtext mode=$mode',
+            );
+            expect(
+              (arrowDy - labelDy).abs(),
+              lessThan(1.0),
+              reason: 'arrow misaligned: scale=$textScale subtext=$hasSubtext mode=$mode',
+            );
+            expect(tester.widget<Icon>(arrowFinder).size, 20.0);
+            if (clearFinder.evaluate().isNotEmpty) {
+              final clearDy = tester.getCenter(clearFinder).dy;
+              expect(
+                (clearDy - labelDy).abs(),
+                lessThan(1.0),
+                reason: 'clear misaligned: scale=$textScale subtext=$hasSubtext mode=$mode',
+              );
+            }
+
+            ctrl.dispose();
+          }
+        }
+      }
     });
   });
 }

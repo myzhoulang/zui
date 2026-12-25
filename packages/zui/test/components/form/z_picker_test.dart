@@ -166,6 +166,103 @@ void main() {
         expect(lastIndices, [2]);
       },
     );
+
+    testWidgets(
+      'uses full-width hairline divider indicator with focus ring and multi-stop fade masks',
+      (tester) async {
+        final focusNode = FocusNode();
+        addTearDown(focusNode.dispose);
+        final tokens = _themes.first.$2;
+
+        await tester.pumpWidget(
+          _wrap(
+            Center(
+              child: ZPicker<String>(
+                focusNodes: [focusNode],
+                columns: const [
+                  ZPickerColumn<String>(
+                    options: [
+                      ZPickerOption(value: 'a', label: '二等座'),
+                      ZPickerOption(value: 'b', label: '一等座'),
+                      ZPickerOption(value: 'c', label: '商务座'),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            tokens: tokens,
+          ),
+        );
+        await tester.pump();
+
+        final indicatorUnfocused = tester.widget<AnimatedContainer>(
+          find.byKey(ZPicker.indicatorKey),
+        );
+        final decUnfocused = indicatorUnfocused.decoration! as BoxDecoration;
+        expect(decUnfocused.color, Colors.transparent);
+        expect(
+          decUnfocused.border,
+          Border.symmetric(
+            horizontal: BorderSide(
+              color: tokens.picker.indicatorBorderColor,
+              width: 0.5,
+            ),
+          ),
+        );
+        expect(decUnfocused.borderRadius, isNull);
+        expect(decUnfocused.boxShadow, isNull);
+
+        focusNode.requestFocus();
+        await tester.pumpAndSettle();
+        final indicatorFocused = tester.widget<AnimatedContainer>(
+          find.byKey(ZPicker.indicatorKey),
+        );
+        final decFocused = indicatorFocused.decoration! as BoxDecoration;
+        expect(decFocused.boxShadow, isNotNull);
+        expect(decFocused.boxShadow!.first.color, tokens.picker.focusRingColor);
+
+        for (final key in [ZPicker.topFadeMaskKey, ZPicker.bottomFadeMaskKey]) {
+          final box = tester.widget<DecoratedBox>(find.byKey(key));
+          final dec = box.decoration as BoxDecoration;
+          final gradient = dec.gradient! as LinearGradient;
+          expect(gradient.stops, isNotNull);
+          expect(gradient.stops!.length, greaterThanOrEqualTo(4));
+          expect(gradient.colors.first.a, greaterThanOrEqualTo(0.99));
+          expect(gradient.colors.last.a, closeTo(0.0, 0.001));
+        }
+      },
+    );
+
+    testWidgets(
+      '5-column ZDateTimePickerSheet renders cleanly across 6 themes at 360px and 1.5x textScaler',
+      (tester) async {
+        for (final (name, tokens) in _themes) {
+          await tester.pumpWidget(
+            _wrap(
+              Center(
+                child: ZDateTimePickerSheet(
+                  mode: ZDateTimePickerMode.dateTime,
+                  initialDateTime: DateTime(2026, 12, 24, 14, 30),
+                  minDate: DateTime(2025, 1, 1),
+                  maxDate: DateTime(2028, 12, 31, 23, 59),
+                  minuteStep: 15,
+                ),
+              ),
+              tokens: tokens,
+              width: 360,
+              textScale: 1.5,
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 350));
+
+          expect(tester.takeException(), isNull, reason: 'Failed on $name');
+          final wheel = tester.widget<ListWheelScrollView>(
+            find.byKey(ZPicker.columnWheelKey(0)),
+          );
+          expect(wheel.itemExtent, greaterThanOrEqualTo(66.0));
+        }
+      },
+    );
   });
 
   group('ZPickerSheet', () {

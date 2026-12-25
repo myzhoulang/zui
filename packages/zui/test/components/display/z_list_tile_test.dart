@@ -83,6 +83,9 @@ void main() {
         tester.getSize(find.byType(ZListTile).first).height,
         greaterThanOrEqualTo(52),
       );
+      final chevronFinder = find.byIcon(Icons.chevron_right_rounded);
+      expect(chevronFinder, findsOneWidget);
+      expect(tester.widget<Icon>(chevronFinder).size, 20.0);
       expect(
         tester.getSize(find.byType(ZListTile).at(1)).height,
         greaterThanOrEqualTo(64),
@@ -139,6 +142,41 @@ void main() {
         );
         expect(tester.takeException(), isNull);
       }
+    });
+
+    testWidgets(
+        'uses clean surface background for selected and disabled tiles with 0.5px hairline divider',
+        (tester) async {
+      final tokens = _themes.first.$2;
+      await tester.pumpWidget(
+        _wrap(
+          const Column(
+            children: [
+              ZListTile(title: '已选中项', selected: true),
+              ZListTile(title: '禁用项', disabled: true, showDivider: false),
+            ],
+          ),
+          tokens: tokens,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final selectedTitle = tester.widget<Text>(find.text('已选中项'));
+      expect(selectedTitle.style?.color, tokens.primary);
+      expect(selectedTitle.style?.fontWeight, FontWeight.w600);
+
+      final disabledTitle = tester.widget<Text>(find.text('禁用项'));
+      expect(disabledTitle.style?.color, tokens.disabledText);
+
+      final tileColors = tester
+          .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+          .map((d) => d.decoration)
+          .whereType<BoxDecoration>()
+          .map((b) => b.color)
+          .toList();
+      expect(tileColors, isNot(contains(tokens.primarySoft)));
+      expect(tileColors, isNot(contains(tokens.disabledBg)));
+      expect(tokens.listTile.dividerHeight, 0.5);
     });
   });
 }
