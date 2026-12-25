@@ -57,38 +57,48 @@ class ZNoticeBanner extends StatefulWidget {
 
 class _ZNoticeBannerState extends State<ZNoticeBanner>
     with SingleTickerProviderStateMixin {
+  static const double _marqueeGap = ZSpacing.s6;
+  static const double _marqueeVelocityPxPerSecond = 48.0;
+
   AnimationController? _marqueeController;
   final ScrollController _scrollController = ScrollController();
   bool _marqueeSyncScheduled = false;
+  bool _shouldScroll = false;
+  double _loopDistance = 0;
 
   @override
-  void initState() {
-    super.initState();
-    _syncMarquee();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.mode != ZNoticeBannerMode.marquee ||
+        ZMotion.isReduced(context)) {
+      _disposeMarqueeController();
+      _shouldScroll = false;
+      _loopDistance = 0;
+    }
   }
 
   @override
   void didUpdateWidget(ZNoticeBanner oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.mode != oldWidget.mode || widget.text != oldWidget.text) {
-      _syncMarquee();
+    if (widget.mode != ZNoticeBannerMode.marquee) {
+      _disposeMarqueeController();
+      _shouldScroll = false;
+      _loopDistance = 0;
     }
   }
 
-  void _syncMarquee() {
-    if (widget.mode == ZNoticeBannerMode.marquee) {
-      _marqueeController ??= AnimationController(
-        vsync: this,
-        duration: const Duration(seconds: 10),
-      )..addListener(_onMarqueeTick);
+  void _updateMarqueeMetrics({
+    required bool shouldScroll,
+    required double loopDistance,
+  }) {
+    final changed = shouldScroll != _shouldScroll ||
+        (loopDistance - _loopDistance).abs() > 0.5 ||
+        (shouldScroll && _marqueeController == null) ||
+        (!shouldScroll && _marqueeController != null);
+    _shouldScroll = shouldScroll;
+    _loopDistance = shouldScroll ? loopDistance : 0;
+    if (changed) {
       _scheduleMarqueeSync();
-    } else {
-      _marqueeController?.stop();
-      _marqueeController?.dispose();
-      _marqueeController = null;
-      if (_scrollController.hasClients && _scrollController.offset != 0) {
-        _scrollController.jumpTo(0);
-      }
     }
   }
 
@@ -97,37 +107,59 @@ class _ZNoticeBannerState extends State<ZNoticeBanner>
     _marqueeSyncScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _marqueeSyncScheduled = false;
-      if (!mounted ||
-          widget.mode != ZNoticeBannerMode.marquee ||
-          !_scrollController.hasClients) {
-        return;
-      }
-      _updateMarqueePlayback(_scrollController.position.maxScrollExtent);
+      if (!mounted) return;
+      _syncMarqueeController();
     });
   }
 
-  void _updateMarqueePlayback(double maxExtent) {
-    if (!mounted || widget.mode != ZNoticeBannerMode.marquee) return;
+  void _syncMarqueeController() {
+    if (!mounted ||
+        widget.mode != ZNoticeBannerMode.marquee ||
+        !_shouldScroll ||
+        _loopDistance <= 0 ||
+        ZMotion.isReduced(context)) {
+      _disposeMarqueeController();
+      return;
+    }
+
+    final durationMs = ((_loopDistance / _marqueeVelocityPxPerSecond) * 1000)
+        .round()
+        .clamp(1, 1 << 30);
+    final duration = Duration(milliseconds: durationMs);
+
     final controller = _marqueeController;
-    if (controller == null) return;
-    if (maxExtent > 0) {
-      if (!controller.isAnimating) {
-        controller.repeat();
-      }
-    } else {
-      _stopMarquee();
+    if (controller == null) {
+      _marqueeController = AnimationController(
+        vsync: this,
+        duration: duration,
+      )
+        ..addListener(_onMarqueeTick)
+        ..repeat();
+      return;
+    }
+
+    if (controller.duration != duration) {
+      final currentOffset = _scrollController.hasClients
+          ? (_scrollController.offset % _loopDistance)
+          : 0.0;
+      final progress = (currentOffset / _loopDistance).clamp(0.0, 1.0);
+      controller
+        ..duration = duration
+        ..value = progress
+        ..repeat();
+    } else if (!controller.isAnimating) {
+      controller.repeat();
     }
   }
 
-  void _stopMarquee() {
+  void _disposeMarqueeController() {
     final controller = _marqueeController;
     if (controller != null) {
-      if (controller.isAnimating) {
-        controller.stop();
-      }
-      if (controller.value != 0) {
-        controller.value = 0;
-      }
+      controller
+        ..removeListener(_onMarqueeTick)
+        ..stop()
+        ..dispose();
+      _marqueeController = null;
     }
     if (_scrollController.hasClients && _scrollController.offset != 0) {
       _scrollController.jumpTo(0);
@@ -135,23 +167,25 @@ class _ZNoticeBannerState extends State<ZNoticeBanner>
   }
 
   void _onMarqueeTick() {
-    if (!_scrollController.hasClients) return;
+    if (!_scrollController.hasClients || !_shouldScroll || _loopDistance <= 0) {
+      return;
+    }
     final maxExtent = _scrollController.position.maxScrollExtent;
     if (maxExtent <= 0) {
-      if (_marqueeController?.isAnimating ?? false) {
-        _stopMarquee();
-      } else if (_scrollController.offset != 0) {
-        _scrollController.jumpTo(0);
-      }
+      _disposeMarqueeController();
       return;
     }
     final value = _marqueeController?.value ?? 0;
-    _scrollController.jumpTo(maxExtent * value);
+    final targetOffset = (_loopDistance * value).clamp(0.0, maxExtent);
+    _scrollController.jumpTo(targetOffset);
   }
 
   @override
   void dispose() {
-    _marqueeController?.dispose();
+    _marqueeController
+      ?..removeListener(_onMarqueeTick)
+      ..dispose();
+    _marqueeController = null;
     _scrollController.dispose();
     super.dispose();
   }
@@ -163,43 +197,90 @@ class _ZNoticeBannerState extends State<ZNoticeBanner>
     final (bg, fg, defaultIcon) = _resolveTone(t);
     final radius = widget.rounded ? BorderRadius.circular(t.radius) : null;
     final effectiveCloseLabel = widget.closeSemanticLabel ?? l10n.actionClose;
+    final reducedMotion = ZMotion.isReduced(context);
+    final captionStyle = ZTextStyles.caption.copyWith(color: fg);
+    final isWrappedLayout = widget.mode == ZNoticeBannerMode.wrapped ||
+        (widget.mode == ZNoticeBannerMode.marquee && reducedMotion);
 
     final textWidget = switch (widget.mode) {
       ZNoticeBannerMode.wrapped => Text(
           widget.text,
           textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
-          style: ZTextStyles.caption.copyWith(color: fg),
+          style: captionStyle,
         ),
       ZNoticeBannerMode.singleLine => Text(
           widget.text,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
-          style: ZTextStyles.caption.copyWith(color: fg),
+          style: captionStyle,
+        ),
+      ZNoticeBannerMode.marquee when reducedMotion => Text(
+          widget.text,
+          textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
+          style: captionStyle,
         ),
       ZNoticeBannerMode.marquee => RepaintBoundary(
-          child: NotificationListener<ScrollMetricsNotification>(
-            onNotification: (notification) {
-              _updateMarqueePlayback(notification.metrics.maxScrollExtent);
-              return false;
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final effectiveStyle =
+                  DefaultTextStyle.of(context).style.merge(captionStyle);
+              final textPainter = TextPainter(
+                text: TextSpan(text: widget.text, style: effectiveStyle),
+                maxLines: 1,
+                textDirection: Directionality.of(context),
+                textScaler: MediaQuery.textScalerOf(context),
+                textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
+              )..layout();
+              final textWidth = textPainter.width;
+              textPainter.dispose();
+
+              final viewportWidth = constraints.maxWidth;
+              final shouldScroll = viewportWidth.isFinite &&
+                  viewportWidth > 0 &&
+                  textWidth > viewportWidth;
+              final loopDistance = shouldScroll ? textWidth + _marqueeGap : 0.0;
+              _updateMarqueeMetrics(
+                shouldScroll: shouldScroll,
+                loopDistance: loopDistance,
+              );
+
+              return SingleChildScrollView(
+                controller: _scrollController,
+                scrollDirection: Axis.horizontal,
+                physics: const NeverScrollableScrollPhysics(),
+                child: shouldScroll
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            widget.text,
+                            maxLines: 1,
+                            textHeightBehavior:
+                                ZTextStyles.defaultTextHeightBehavior,
+                            style: captionStyle,
+                          ),
+                          const SizedBox(width: _marqueeGap),
+                          ExcludeSemantics(
+                            child: Text(
+                              widget.text,
+                              maxLines: 1,
+                              textHeightBehavior:
+                                  ZTextStyles.defaultTextHeightBehavior,
+                              style: captionStyle,
+                            ),
+                          ),
+                        ],
+                      )
+                    : Text(
+                        widget.text,
+                        maxLines: 1,
+                        textHeightBehavior:
+                            ZTextStyles.defaultTextHeightBehavior,
+                        style: captionStyle,
+                      ),
+              );
             },
-            child: SingleChildScrollView(
-              controller: _scrollController,
-              scrollDirection: Axis.horizontal,
-              physics: const NeverScrollableScrollPhysics(),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    widget.text,
-                    maxLines: 1,
-                    textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
-                    style: ZTextStyles.caption.copyWith(color: fg),
-                  ),
-                  const SizedBox(width: ZSpacing.s6),
-                ],
-              ),
-            ),
           ),
         ),
     };
@@ -213,8 +294,8 @@ class _ZNoticeBannerState extends State<ZNoticeBanner>
         padding: EdgeInsets.only(
           left: t.paddingH,
           right: hasTrailingButton ? 0 : t.paddingH,
-          top: widget.mode == ZNoticeBannerMode.wrapped ? t.paddingV : 0,
-          bottom: widget.mode == ZNoticeBannerMode.wrapped ? t.paddingV : 0,
+          top: isWrappedLayout ? t.paddingV : 0,
+          bottom: isWrappedLayout ? t.paddingV : 0,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
