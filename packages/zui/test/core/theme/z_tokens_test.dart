@@ -78,6 +78,160 @@ void main() {
     });
 
     test(
+        'precomputed derived colors match baseline formulas across fromPrimary, const fallback, copyWith, and lerp',
+        () {
+      const green = Color(0xFF1EAD6F);
+      const purple = Color(0xFF722ED1);
+
+      for (final brightness in Brightness.values) {
+        final tokens = ZTokens.fromPrimary(green, brightness: brightness);
+
+        expect(
+          tokens.primaryBadgeSoft,
+          Color.lerp(tokens.surface, tokens.primary, 0.28)!,
+        );
+        expect(
+          tokens.warningSoft,
+          Color.lerp(tokens.surface, tokens.warning, 0.10)!,
+        );
+        expect(
+          tokens.successSoft,
+          Color.lerp(tokens.surface, tokens.success, 0.10)!,
+        );
+        expect(
+          tokens.disabledBg,
+          Color.lerp(tokens.bgPage, tokens.textPrimary, 0.04)!,
+        );
+      }
+
+      // Direct const ZTokens(...) fallback produces identical derived colors
+      // and compares equal to an equivalent precomputed instance.
+      const constFallback = ZTokens(
+        primary: Color(0xFF1EAD6F),
+        primaryHover: Color(0xFF168354),
+        primarySoft: Color(0xFFE8F7F0),
+        danger: Color(0xFFEB3B3B),
+        dangerSoft: Color(0xFFFDECEC),
+        warning: Color(0xFFFF8F1F),
+        success: Color(0xFF22C655),
+        price: Color(0xFFFF5533),
+        textPrimary: Color(0xFF1F2329),
+        textSecondary: Color(0xFF646A73),
+        textTertiary: Color(0xFF8F959E),
+        textPlaceholder: Color(0xFFBBBFC4),
+        bgPage: Color(0xFFF5F6F8),
+        surface: Color(0xFFFFFFFF),
+        border: Color(0xFFEAECF0),
+        headerGradientStart: Color(0xFF168354),
+        headerGradientMid: Color(0xFF1EAD6F),
+        headerGradientEnd: Color(0xFF83D2B0),
+      );
+      final precomputedEquivalent = ZTokens(
+        primary: constFallback.primary,
+        primaryHover: constFallback.primaryHover,
+        primarySoft: constFallback.primarySoft,
+        danger: constFallback.danger,
+        dangerSoft: constFallback.dangerSoft,
+        warning: constFallback.warning,
+        success: constFallback.success,
+        price: constFallback.price,
+        textPrimary: constFallback.textPrimary,
+        textSecondary: constFallback.textSecondary,
+        textTertiary: constFallback.textTertiary,
+        textPlaceholder: constFallback.textPlaceholder,
+        bgPage: constFallback.bgPage,
+        surface: constFallback.surface,
+        border: constFallback.border,
+        headerGradientStart: constFallback.headerGradientStart,
+        headerGradientMid: constFallback.headerGradientMid,
+        headerGradientEnd: constFallback.headerGradientEnd,
+        primaryBadgeSoft:
+            Color.lerp(constFallback.surface, constFallback.primary, 0.28)!,
+        warningSoft:
+            Color.lerp(constFallback.surface, constFallback.warning, 0.10)!,
+        successSoft:
+            Color.lerp(constFallback.surface, constFallback.success, 0.10)!,
+        disabledBg:
+            Color.lerp(constFallback.bgPage, constFallback.textPrimary, 0.04)!,
+      );
+      expect(constFallback, equals(precomputedEquivalent));
+      expect(constFallback.hashCode, equals(precomputedEquivalent.hashCode));
+
+      // copyWith recomputes derived colors when their input colors change.
+      final base = ZTokens.fromPrimary(green);
+      final updated = base.copyWith(
+        primary: purple,
+        warning: const Color(0xFFD48806),
+        success: const Color(0xFF389E0D),
+        surface: const Color(0xFFFAFAFA),
+        bgPage: const Color(0xFFECEFF4),
+        textPrimary: const Color(0xFF111827),
+      );
+      expect(
+        updated.primaryBadgeSoft,
+        Color.lerp(updated.surface, updated.primary, 0.28)!,
+      );
+      expect(
+        updated.warningSoft,
+        Color.lerp(updated.surface, updated.warning, 0.10)!,
+      );
+      expect(
+        updated.successSoft,
+        Color.lerp(updated.surface, updated.success, 0.10)!,
+      );
+      expect(
+        updated.disabledBg,
+        Color.lerp(updated.bgPage, updated.textPrimary, 0.04)!,
+      );
+
+      // Explicit overrides on derived fields are preserved and affect equality.
+      const customBadgeSoft = Color(0xFFABCDEF);
+      final overridden = base.copyWith(primaryBadgeSoft: customBadgeSoft);
+      expect(overridden.primaryBadgeSoft, customBadgeSoft);
+      expect(overridden, isNot(equals(base)));
+
+      // lerp interpolates all precomputed fields cleanly across t.
+      final darkPurple =
+          ZTokens.fromPrimary(purple, brightness: Brightness.dark);
+      for (final t in const [0.0, 0.25, 0.5, 0.75, 1.0]) {
+        final lerped = base.lerp(darkPurple, t);
+        expect(
+          lerped.primaryBadgeSoft,
+          Color.lerp(base.primaryBadgeSoft, darkPurple.primaryBadgeSoft, t)!,
+        );
+        expect(
+          lerped.warningSoft,
+          Color.lerp(base.warningSoft, darkPurple.warningSoft, t)!,
+        );
+        expect(
+          lerped.successSoft,
+          Color.lerp(base.successSoft, darkPurple.successSoft, t)!,
+        );
+        expect(
+          lerped.disabledBg,
+          Color.lerp(base.disabledBg, darkPurple.disabledBg, t)!,
+        );
+        // Verify 32-bit ARGB matches the baseline formula evaluated on lerped inputs.
+        expect(
+          lerped.primaryBadgeSoft.toARGB32(),
+          Color.lerp(lerped.surface, lerped.primary, 0.28)!.toARGB32(),
+        );
+        expect(
+          lerped.warningSoft.toARGB32(),
+          Color.lerp(lerped.surface, lerped.warning, 0.10)!.toARGB32(),
+        );
+        expect(
+          lerped.successSoft.toARGB32(),
+          Color.lerp(lerped.surface, lerped.success, 0.10)!.toARGB32(),
+        );
+        expect(
+          lerped.disabledBg.toARGB32(),
+          Color.lerp(lerped.bgPage, lerped.textPrimary, 0.04)!.toARGB32(),
+        );
+      }
+    });
+
+    test(
         'toMaterialTheme mounts ZTokens and preserves exact ColorScheme primary',
         () {
       const customPrimary = Color(0xFF722ED1);
