@@ -208,6 +208,12 @@ class ZTag extends StatelessWidget {
     );
   }
 
+  static _ZTagPalette _outlinedAccentPalette(Color accent) => _ZTagPalette(
+        bg: Colors.transparent,
+        fg: accent,
+        border: accent,
+      );
+
   _ZTagPalette _resolvePalette(ZTagTokens t) {
     if (disabled) {
       return _ZTagPalette(
@@ -239,11 +245,8 @@ class ZTag extends StatelessWidget {
           bg: t.primarySoftBg,
           fg: t.primarySoftText,
         ),
-      (ZTagColor.primary, ZTagVariant.outlined) => _ZTagPalette(
-          bg: Colors.transparent,
-          fg: t.primaryOutlinedText,
-          border: t.primaryOutlinedBorder,
-        ),
+      (ZTagColor.primary, ZTagVariant.outlined) =>
+        _outlinedAccentPalette(t.primaryOutlinedText),
       (ZTagColor.success, ZTagVariant.solid) => _ZTagPalette(
           bg: t.successSolidBg,
           fg: t.successSolidText,
@@ -252,11 +255,8 @@ class ZTag extends StatelessWidget {
           bg: t.successSoftBg,
           fg: t.successSoftText,
         ),
-      (ZTagColor.success, ZTagVariant.outlined) => _ZTagPalette(
-          bg: Colors.transparent,
-          fg: t.successOutlinedText,
-          border: t.successOutlinedBorder,
-        ),
+      (ZTagColor.success, ZTagVariant.outlined) =>
+        _outlinedAccentPalette(t.successOutlinedText),
       (ZTagColor.warning, ZTagVariant.solid) => _ZTagPalette(
           bg: t.warningSolidBg,
           fg: t.warningSolidText,
@@ -265,11 +265,8 @@ class ZTag extends StatelessWidget {
           bg: t.warningSoftBg,
           fg: t.warningSoftText,
         ),
-      (ZTagColor.warning, ZTagVariant.outlined) => _ZTagPalette(
-          bg: Colors.transparent,
-          fg: t.warningOutlinedText,
-          border: t.warningOutlinedBorder,
-        ),
+      (ZTagColor.warning, ZTagVariant.outlined) =>
+        _outlinedAccentPalette(t.warningOutlinedText),
       (ZTagColor.danger, ZTagVariant.solid) => _ZTagPalette(
           bg: t.dangerSolidBg,
           fg: t.dangerSolidText,
@@ -278,11 +275,8 @@ class ZTag extends StatelessWidget {
           bg: t.dangerSoftBg,
           fg: t.dangerSoftText,
         ),
-      (ZTagColor.danger, ZTagVariant.outlined) => _ZTagPalette(
-          bg: Colors.transparent,
-          fg: t.dangerOutlinedText,
-          border: t.dangerOutlinedBorder,
-        ),
+      (ZTagColor.danger, ZTagVariant.outlined) =>
+        _outlinedAccentPalette(t.dangerOutlinedText),
       (ZTagColor.price, ZTagVariant.solid) => _ZTagPalette(
           bg: t.priceSolidBg,
           fg: t.priceSolidText,
@@ -291,11 +285,8 @@ class ZTag extends StatelessWidget {
           bg: t.priceSoftBg,
           fg: t.priceSoftText,
         ),
-      (ZTagColor.price, ZTagVariant.outlined) => _ZTagPalette(
-          bg: Colors.transparent,
-          fg: t.priceOutlinedText,
-          border: t.priceOutlinedBorder,
-        ),
+      (ZTagColor.price, ZTagVariant.outlined) =>
+        _outlinedAccentPalette(t.priceOutlinedText),
     };
   }
 
