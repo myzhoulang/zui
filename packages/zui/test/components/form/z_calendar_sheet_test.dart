@@ -174,15 +174,16 @@ void main() {
       await tester.pumpAndSettle();
 
       BoxDecoration decorationFor(DateTime day) {
-        final container = tester.widget<AnimatedContainer>(
-          find
-              .descendant(
+        final boxes = tester
+            .widgetList<DecoratedBox>(
+              find.descendant(
                 of: find.byKey(ZCalendarSheet.dayKey(day)),
-                matching: find.byType(AnimatedContainer),
-              )
-              .first,
-        );
-        return container.decoration! as BoxDecoration;
+                matching: find.byType(DecoratedBox),
+              ),
+            )
+            .map((widget) => widget.decoration)
+            .whereType<BoxDecoration>();
+        return boxes.first;
       }
 
       // 2026-12-26 is Saturday (row end & range start): rounded on all corners.
