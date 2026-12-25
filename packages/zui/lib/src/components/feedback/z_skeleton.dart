@@ -34,13 +34,26 @@ class ZSkeleton extends StatefulWidget {
   State<ZSkeleton> createState() => _ZSkeletonState();
 }
 
+class _ZSkeletonShimmerScope extends InheritedNotifier<Animation<double>> {
+  const _ZSkeletonShimmerScope({
+    required super.notifier,
+    required super.child,
+  });
+}
+
 class _ZSkeletonState extends State<ZSkeleton>
     with SingleTickerProviderStateMixin {
   AnimationController? _controller;
+  bool _hasSharedScope = false;
+  Animation<double>? _sharedAnimation;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scope =
+        context.dependOnInheritedWidgetOfExactType<_ZSkeletonShimmerScope>();
+    _hasSharedScope = scope != null;
+    _sharedAnimation = scope?.notifier;
     _syncController();
   }
 
@@ -54,11 +67,19 @@ class _ZSkeletonState extends State<ZSkeleton>
   }
 
   void _syncController() {
-    if (widget.animate && widget.loading) {
+    final reducedMotion = ZMotion.isReduced(context);
+    final shouldAnimateLocally =
+        !_hasSharedScope && widget.animate && widget.loading && !reducedMotion;
+
+    if (shouldAnimateLocally) {
+      final shimmerDuration = context.zTokens.skeletonTokens.shimmerDuration;
       _controller ??= AnimationController(
         vsync: this,
-        duration: ZMotion.slow * 4,
+        duration: shimmerDuration,
       );
+      if (_controller!.duration != shimmerDuration) {
+        _controller!.duration = shimmerDuration;
+      }
       if (!_controller!.isAnimating) {
         _controller!.repeat();
       }
@@ -76,22 +97,33 @@ class _ZSkeletonState extends State<ZSkeleton>
   @override
   Widget build(BuildContext context) {
     final t = context.zTokens.skeletonTokens;
-    if (_controller != null && _controller!.duration != t.shimmerDuration) {
-      _controller!.duration = t.shimmerDuration;
-    }
+    final reducedMotion = ZMotion.isReduced(context);
+    final activeAnimation = _hasSharedScope ? _sharedAnimation : _controller;
+    final showShimmer = widget.animate &&
+        widget.loading &&
+        !reducedMotion &&
+        activeAnimation != null;
 
-    final placeholder = _buildBone(t);
+    final placeholder = _buildBone(t, showShimmer ? activeAnimation : null);
     if (widget.child == null) {
       return placeholder;
     }
 
     return AnimatedSwitcher(
-      duration: ZMotion.fast,
-      child: widget.loading ? placeholder : widget.child!,
+      duration: ZMotion.resolve(context, ZMotion.fast),
+      child: widget.loading
+          ? KeyedSubtree(
+              key: const ValueKey<String>('z_skeleton_placeholder'),
+              child: placeholder,
+            )
+          : KeyedSubtree(
+              key: const ValueKey<String>('z_skeleton_content'),
+              child: widget.child!,
+            ),
     );
   }
 
-  Widget _buildBone(ZSkeletonTokens t) {
+  Widget _buildBone(ZSkeletonTokens t, Animation<double>? animation) {
     final effectiveHeight = widget.height ?? t.lineHeight;
     final effectiveWidth = widget.shape == ZSkeletonShape.circle
         ? (widget.width ?? effectiveHeight)
@@ -102,16 +134,17 @@ class _ZSkeletonState extends State<ZSkeleton>
       ZSkeletonShape.pill => BorderRadius.circular(t.radiusPill),
       ZSkeletonShape.circle => null,
     };
+    final boxShape = widget.shape == ZSkeletonShape.circle
+        ? BoxShape.circle
+        : BoxShape.rectangle;
 
-    if (!widget.animate || _controller == null) {
+    if (animation == null) {
       return ExcludeSemantics(
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: t.baseColor,
             borderRadius: borderRadius,
-            shape: widget.shape == ZSkeletonShape.circle
-                ? BoxShape.circle
-                : BoxShape.rectangle,
+            shape: boxShape,
           ),
           child: SizedBox(
             width: effectiveWidth,
@@ -121,41 +154,69 @@ class _ZSkeletonState extends State<ZSkeleton>
       );
     }
 
+    if (_hasSharedScope) {
+      return ExcludeSemantics(
+        child: _buildShimmerBox(
+          t: t,
+          shift: animation.value * 2 - 1,
+          borderRadius: borderRadius,
+          boxShape: boxShape,
+          width: effectiveWidth,
+          height: effectiveHeight,
+        ),
+      );
+    }
+
     return ExcludeSemantics(
       child: AnimatedBuilder(
-        animation: _controller!,
+        animation: animation,
         builder: (context, _) {
-          final shift = _controller!.value * 2 - 1;
-          return DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: borderRadius,
-              shape: widget.shape == ZSkeletonShape.circle
-                  ? BoxShape.circle
-                  : BoxShape.rectangle,
-              gradient: LinearGradient(
-                begin: Alignment(shift - 1.0, 0),
-                end: Alignment(shift + 1.0, 0),
-                colors: [
-                  t.baseColor,
-                  t.highlightColor,
-                  t.baseColor,
-                ],
-                stops: const [0.1, 0.5, 0.9],
-              ),
-            ),
-            child: SizedBox(
-              width: effectiveWidth,
-              height: effectiveHeight,
-            ),
+          return _buildShimmerBox(
+            t: t,
+            shift: animation.value * 2 - 1,
+            borderRadius: borderRadius,
+            boxShape: boxShape,
+            width: effectiveWidth,
+            height: effectiveHeight,
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildShimmerBox({
+    required ZSkeletonTokens t,
+    required double shift,
+    required BorderRadius? borderRadius,
+    required BoxShape boxShape,
+    required double? width,
+    required double height,
+  }) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        shape: boxShape,
+        gradient: LinearGradient(
+          begin: Alignment(shift - 1.0, 0),
+          end: Alignment(shift + 1.0, 0),
+          colors: [
+            t.baseColor,
+            t.highlightColor,
+            t.baseColor,
+          ],
+          stops: const [0.1, 0.5, 0.9],
+        ),
+      ),
+      child: SizedBox(
+        width: width,
+        height: height,
       ),
     );
   }
 }
 
 /// 预设骨架屏组：快速渲染商旅列表、卡片与表单加载占位。
-class ZSkeletonGroup extends StatelessWidget {
+class ZSkeletonGroup extends StatefulWidget {
   const ZSkeletonGroup({
     super.key,
     this.loading = true,
@@ -174,31 +235,98 @@ class ZSkeletonGroup extends StatelessWidget {
   final bool animate;
 
   @override
+  State<ZSkeletonGroup> createState() => _ZSkeletonGroupState();
+}
+
+class _ZSkeletonGroupState extends State<ZSkeletonGroup>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _controller;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncController();
+  }
+
+  @override
+  void didUpdateWidget(ZSkeletonGroup oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.animate != oldWidget.animate ||
+        widget.loading != oldWidget.loading ||
+        widget.count != oldWidget.count) {
+      _syncController();
+    }
+  }
+
+  bool get _shouldAnimate =>
+      widget.animate &&
+      widget.loading &&
+      widget.count > 0 &&
+      !ZMotion.isReduced(context);
+
+  void _syncController() {
+    if (_shouldAnimate) {
+      final shimmerDuration = context.zTokens.skeletonTokens.shimmerDuration;
+      _controller ??= AnimationController(
+        vsync: this,
+        duration: shimmerDuration,
+      );
+      if (_controller!.duration != shimmerDuration) {
+        _controller!.duration = shimmerDuration;
+      }
+      if (!_controller!.isAnimating) {
+        _controller!.repeat();
+      }
+    } else {
+      _controller?.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final t = context.zTokens.skeletonTokens;
-    if (!loading && child != null) {
-      return child!;
+
+    Widget buildSkeletonContent() {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < widget.count; i++) ...[
+            if (i > 0) SizedBox(height: t.sectionGap),
+            switch (widget.preset) {
+              ZSkeletonPreset.listItem => _buildListItem(t),
+              ZSkeletonPreset.card => _buildCard(t),
+              ZSkeletonPreset.form => _buildFormRow(t),
+            },
+          ],
+        ],
+      );
     }
 
-    final skeletonContent = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < count; i++) ...[
-          if (i > 0) SizedBox(height: t.sectionGap),
-          switch (preset) {
-            ZSkeletonPreset.listItem => _buildListItem(t),
-            ZSkeletonPreset.card => _buildCard(t),
-            ZSkeletonPreset.form => _buildFormRow(t),
-          },
-        ],
-      ],
-    );
+    final content = widget.child == null
+        ? buildSkeletonContent()
+        : AnimatedSwitcher(
+            duration: ZMotion.resolve(context, ZMotion.fast),
+            child: widget.loading
+                ? KeyedSubtree(
+                    key: const ValueKey<String>('z_skeleton_group_placeholder'),
+                    child: buildSkeletonContent(),
+                  )
+                : KeyedSubtree(
+                    key: const ValueKey<String>('z_skeleton_group_content'),
+                    child: widget.child!,
+                  ),
+          );
 
-    if (child == null) return skeletonContent;
-    return AnimatedSwitcher(
-      duration: ZMotion.fast,
-      child: loading ? skeletonContent : child!,
+    return _ZSkeletonShimmerScope(
+      notifier: _shouldAnimate ? _controller : null,
+      child: content,
     );
   }
 
@@ -206,12 +334,12 @@ class ZSkeletonGroup extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (showAvatar) ...[
+        if (widget.showAvatar) ...[
           ZSkeleton(
             width: t.avatarSize,
             height: t.avatarSize,
             shape: ZSkeletonShape.circle,
-            animate: animate,
+            animate: widget.animate,
           ),
           SizedBox(width: t.sectionGap),
         ],
@@ -224,21 +352,21 @@ class ZSkeletonGroup extends StatelessWidget {
                 widthFactor: 0.52,
                 child: ZSkeleton(
                   height: t.titleHeight,
-                  animate: animate,
+                  animate: widget.animate,
                 ),
               ),
               SizedBox(height: t.lineGap),
               ZSkeleton(
                 width: double.infinity,
                 height: t.lineHeight,
-                animate: animate,
+                animate: widget.animate,
               ),
               SizedBox(height: t.lineGap),
               FractionallySizedBox(
                 widthFactor: 0.72,
                 child: ZSkeleton(
                   height: t.lineHeight,
-                  animate: animate,
+                  animate: widget.animate,
                 ),
               ),
             ],
@@ -264,21 +392,21 @@ class ZSkeletonGroup extends StatelessWidget {
               widthFactor: 0.45,
               child: ZSkeleton(
                 height: t.titleHeight,
-                animate: animate,
+                animate: widget.animate,
               ),
             ),
             SizedBox(height: t.sectionGap),
             ZSkeleton(
               width: double.infinity,
               height: t.lineHeight,
-              animate: animate,
+              animate: widget.animate,
             ),
             SizedBox(height: t.lineGap),
             FractionallySizedBox(
               widthFactor: 0.8,
               child: ZSkeleton(
                 height: t.lineHeight,
-                animate: animate,
+                animate: widget.animate,
               ),
             ),
             SizedBox(height: t.sectionGap),
@@ -288,7 +416,7 @@ class ZSkeletonGroup extends StatelessWidget {
                   child: ZSkeleton(
                     height: 32,
                     shape: ZSkeletonShape.pill,
-                    animate: animate,
+                    animate: widget.animate,
                   ),
                 ),
                 SizedBox(width: t.sectionGap),
@@ -296,7 +424,7 @@ class ZSkeletonGroup extends StatelessWidget {
                   child: ZSkeleton(
                     height: 32,
                     shape: ZSkeletonShape.pill,
-                    animate: animate,
+                    animate: widget.animate,
                   ),
                 ),
               ],
@@ -315,14 +443,14 @@ class ZSkeletonGroup extends StatelessWidget {
           width: 72,
           child: ZSkeleton(
             height: t.lineHeight,
-            animate: animate,
+            animate: widget.animate,
           ),
         ),
         SizedBox(width: t.sectionGap),
         Expanded(
           child: ZSkeleton(
             height: t.titleHeight,
-            animate: animate,
+            animate: widget.animate,
           ),
         ),
       ],

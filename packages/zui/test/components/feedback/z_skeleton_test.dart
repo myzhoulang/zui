@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zui/zui.dart';
 
@@ -25,6 +26,7 @@ Widget _wrap(
   ZTokens? tokens,
   double width = 375,
   double textScale = 1.0,
+  bool disableAnimations = false,
 }) {
   final effectiveTokens = tokens ?? _themes.first.$2;
   return MaterialApp(
@@ -33,6 +35,7 @@ Widget _wrap(
       data: MediaQueryData(
         size: Size(width, 812),
         textScaler: TextScaler.linear(textScale),
+        disableAnimations: disableAnimations,
       ),
       child: innerChild!,
     ),
@@ -141,6 +144,221 @@ void main() {
         );
         expect(tester.takeException(), isNull);
       }
+    });
+
+    testWidgets(
+        'ZSkeletonGroup crossfades via AnimatedSwitcher with ZMotion.fast and Duration.zero under reduced motion',
+        (tester) async {
+      final loadingNotifier = ValueNotifier<bool>(true);
+      addTearDown(loadingNotifier.dispose);
+
+      await tester.pumpWidget(
+        _wrap(
+          ValueListenableBuilder<bool>(
+            valueListenable: loadingNotifier,
+            builder: (context, loading, _) => ZSkeletonGroup(
+              loading: loading,
+              preset: ZSkeletonPreset.listItem,
+              count: 2,
+              child: const Text('真实列表内容'),
+            ),
+          ),
+        ),
+      );
+
+      final switcher = tester.widget<AnimatedSwitcher>(
+        find.descendant(
+          of: find.byType(ZSkeletonGroup),
+          matching: find.byType(AnimatedSwitcher),
+        ),
+      );
+      expect(switcher.duration, ZMotion.fast);
+      expect(find.text('真实列表内容'), findsNothing);
+
+      loadingNotifier.value = false;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 75));
+
+      expect(find.text('真实列表内容'), findsOneWidget);
+      final fadeTransitions = tester
+          .widgetList<FadeTransition>(
+            find.descendant(
+              of: find.byType(AnimatedSwitcher),
+              matching: find.byType(FadeTransition),
+            ),
+          )
+          .toList();
+      expect(fadeTransitions.length, greaterThanOrEqualTo(2));
+      expect(
+        fadeTransitions.any(
+          (f) => f.opacity.value > 0 && f.opacity.value < 1,
+        ),
+        isTrue,
+      );
+
+      await tester.pumpAndSettle();
+      expect(find.text('真实列表内容'), findsOneWidget);
+      expect(SchedulerBinding.instance.transientCallbackCount, 0);
+      expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+
+      // Reduced motion: AnimatedSwitcher uses Duration.zero and settles immediately.
+      loadingNotifier.value = true;
+      await tester.pumpWidget(
+        _wrap(
+          ValueListenableBuilder<bool>(
+            key: const ValueKey<String>('reduced_motion_group'),
+            valueListenable: loadingNotifier,
+            builder: (context, loading, _) => ZSkeletonGroup(
+              loading: loading,
+              preset: ZSkeletonPreset.listItem,
+              count: 2,
+              child: const Text('真实列表内容'),
+            ),
+          ),
+          disableAnimations: true,
+        ),
+      );
+
+      final reducedSwitcher = tester.widget<AnimatedSwitcher>(
+        find.descendant(
+          of: find.byType(ZSkeletonGroup),
+          matching: find.byType(AnimatedSwitcher),
+        ),
+      );
+      expect(reducedSwitcher.duration, Duration.zero);
+
+      loadingNotifier.value = false;
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('真实列表内容'), findsOneWidget);
+      expect(SchedulerBinding.instance.transientCallbackCount, 0);
+      expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets(
+        '3-item ZSkeletonGroup runs a single shared ticker while loading and zero after loading ends',
+        (tester) async {
+      for (final preset in ZSkeletonPreset.values) {
+        final loadingNotifier = ValueNotifier<bool>(true);
+        addTearDown(loadingNotifier.dispose);
+
+        await tester.pumpWidget(
+          _wrap(
+            ValueListenableBuilder<bool>(
+              key: ValueKey<ZSkeletonPreset>(preset),
+              valueListenable: loadingNotifier,
+              builder: (context, loading, _) => ZSkeletonGroup(
+                loading: loading,
+                preset: preset,
+                count: 3,
+                animate: true,
+                child: Text('已加载-${preset.name}'),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(
+          SchedulerBinding.instance.transientCallbackCount,
+          1,
+          reason: 'Preset ${preset.name} should share exactly 1 ticker',
+        );
+
+        loadingNotifier.value = false;
+        await tester.pumpAndSettle();
+
+        expect(find.text('已加载-${preset.name}'), findsOneWidget);
+        expect(
+          SchedulerBinding.instance.transientCallbackCount,
+          0,
+          reason: 'Preset ${preset.name} should stop all tickers after loading',
+        );
+        expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+      }
+    });
+
+    testWidgets(
+        'renders static baseColor bones with zero active tickers when disableAnimations is true',
+        (tester) async {
+      final tokens = _themes.first.$2;
+
+      await tester.pumpWidget(
+        _wrap(
+          const Column(
+            children: [
+              ZSkeleton(
+                width: 120,
+                height: 16,
+                animate: true,
+                loading: true,
+              ),
+              SizedBox(height: ZSpacing.s3),
+              ZSkeletonGroup(
+                preset: ZSkeletonPreset.listItem,
+                count: 3,
+                animate: true,
+                loading: true,
+              ),
+            ],
+          ),
+          tokens: tokens,
+          disableAnimations: true,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(SchedulerBinding.instance.transientCallbackCount, 0);
+      expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+
+      final boneBoxes = tester.widgetList<DecoratedBox>(
+        find.descendant(
+          of: find.byType(ZSkeleton),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      expect(boneBoxes, isNotEmpty);
+      for (final box in boneBoxes) {
+        final decoration = box.decoration as BoxDecoration;
+        expect(decoration.color, tokens.skeletonTokens.baseColor);
+        expect(decoration.gradient, isNull);
+      }
+    });
+
+    testWidgets('ZMotion helpers reflect MediaQuery.disableAnimationsOf',
+        (tester) async {
+      late bool reduced;
+      late Duration resolved;
+
+      await tester.pumpWidget(
+        _wrap(
+          Builder(
+            builder: (context) {
+              reduced = ZMotion.isReduced(context);
+              resolved = ZMotion.resolve(context, ZMotion.fast);
+              return const SizedBox.shrink();
+            },
+          ),
+          disableAnimations: false,
+        ),
+      );
+      expect(reduced, isFalse);
+      expect(resolved, ZMotion.fast);
+
+      await tester.pumpWidget(
+        _wrap(
+          Builder(
+            builder: (context) {
+              reduced = ZMotion.isReduced(context);
+              resolved = ZMotion.resolve(context, ZMotion.fast);
+              return const SizedBox.shrink();
+            },
+          ),
+          disableAnimations: true,
+        ),
+      );
+      expect(reduced, isTrue);
+      expect(resolved, Duration.zero);
     });
   });
 }

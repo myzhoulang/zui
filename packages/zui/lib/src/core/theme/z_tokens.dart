@@ -415,9 +415,17 @@ abstract final class ZTextStyles {
   );
 }
 
-/// 动效时长
+/// 动效时长与减弱动效策略
 abstract final class ZMotion {
   static const Duration fast = Duration(milliseconds: 150);
   static const Duration normal = Duration(milliseconds: 250);
   static const Duration slow = Duration(milliseconds: 350);
+
+  /// 返回当前上下文是否启用了系统减弱动效设置。
+  static bool isReduced(BuildContext context) =>
+      MediaQuery.disableAnimationsOf(context);
+
+  /// 根据系统减弱动效设置解析动效时长；启用减弱动效时返回 [Duration.zero]。
+  static Duration resolve(BuildContext context, Duration duration) =>
+      isReduced(context) ? Duration.zero : duration;
 }
