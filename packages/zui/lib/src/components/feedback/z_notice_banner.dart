@@ -57,13 +57,21 @@ class ZNoticeBanner extends StatefulWidget {
 
 class _ZNoticeBannerState extends State<ZNoticeBanner>
     with SingleTickerProviderStateMixin {
+  static const Curve _marqueeDwellCurve = Interval(
+    0.03,
+    0.97,
+    curve: Curves.easeInOut,
+  );
+
   AnimationController? _marqueeController;
   final ScrollController _scrollController = ScrollController();
   bool _marqueeSyncScheduled = false;
+  bool _disableAnimations = false;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _disableAnimations = MediaQuery.disableAnimationsOf(context);
     _syncMarquee();
   }
 
@@ -76,19 +84,10 @@ class _ZNoticeBannerState extends State<ZNoticeBanner>
   }
 
   void _syncMarquee() {
-    if (widget.mode == ZNoticeBannerMode.marquee) {
-      _marqueeController ??= AnimationController(
-        vsync: this,
-        duration: const Duration(seconds: 10),
-      )..addListener(_onMarqueeTick);
+    if (widget.mode == ZNoticeBannerMode.marquee && !_disableAnimations) {
       _scheduleMarqueeSync();
     } else {
-      _marqueeController?.stop();
-      _marqueeController?.dispose();
-      _marqueeController = null;
-      if (_scrollController.hasClients && _scrollController.offset != 0) {
-        _scrollController.jumpTo(0);
-      }
+      _disposeMarqueeController();
     }
   }
 
@@ -97,9 +96,12 @@ class _ZNoticeBannerState extends State<ZNoticeBanner>
     _marqueeSyncScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _marqueeSyncScheduled = false;
-      if (!mounted ||
-          widget.mode != ZNoticeBannerMode.marquee ||
-          !_scrollController.hasClients) {
+      if (!mounted) return;
+      if (widget.mode != ZNoticeBannerMode.marquee || _disableAnimations) {
+        _disposeMarqueeController();
+        return;
+      }
+      if (!_scrollController.hasClients) {
         return;
       }
       _updateMarqueePlayback(_scrollController.position.maxScrollExtent);
@@ -107,27 +109,33 @@ class _ZNoticeBannerState extends State<ZNoticeBanner>
   }
 
   void _updateMarqueePlayback(double maxExtent) {
-    if (!mounted || widget.mode != ZNoticeBannerMode.marquee) return;
-    final controller = _marqueeController;
-    if (controller == null) return;
+    if (!mounted ||
+        widget.mode != ZNoticeBannerMode.marquee ||
+        _disableAnimations) {
+      _disposeMarqueeController();
+      return;
+    }
     if (maxExtent > 0) {
+      final controller = _marqueeController ??= AnimationController(
+        vsync: this,
+        duration: const Duration(seconds: 10),
+      )..addListener(_onMarqueeTick);
       if (!controller.isAnimating) {
-        controller.repeat();
+        controller.repeat(reverse: true);
       }
     } else {
-      _stopMarquee();
+      _disposeMarqueeController();
     }
   }
 
-  void _stopMarquee() {
+  void _disposeMarqueeController() {
     final controller = _marqueeController;
     if (controller != null) {
-      if (controller.isAnimating) {
-        controller.stop();
-      }
-      if (controller.value != 0) {
-        controller.value = 0;
-      }
+      controller
+        ..removeListener(_onMarqueeTick)
+        ..stop()
+        ..dispose();
+      _marqueeController = null;
     }
     if (_scrollController.hasClients && _scrollController.offset != 0) {
       _scrollController.jumpTo(0);
@@ -137,20 +145,22 @@ class _ZNoticeBannerState extends State<ZNoticeBanner>
   void _onMarqueeTick() {
     if (!_scrollController.hasClients) return;
     final maxExtent = _scrollController.position.maxScrollExtent;
-    if (maxExtent <= 0) {
-      if (_marqueeController?.isAnimating ?? false) {
-        _stopMarquee();
-      } else if (_scrollController.offset != 0) {
+    if (maxExtent <= 0 || _disableAnimations) {
+      _marqueeController?.stop();
+      if (_scrollController.offset != 0) {
         _scrollController.jumpTo(0);
       }
+      _scheduleMarqueeSync();
       return;
     }
-    final value = _marqueeController?.value ?? 0;
-    _scrollController.jumpTo(maxExtent * value);
+    final rawValue = _marqueeController?.value ?? 0;
+    final easedValue = _marqueeDwellCurve.transform(rawValue);
+    _scrollController.jumpTo(maxExtent * easedValue);
   }
 
   @override
   void dispose() {
+    _marqueeController?.removeListener(_onMarqueeTick);
     _marqueeController?.dispose();
     _scrollController.dispose();
     super.dispose();

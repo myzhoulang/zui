@@ -26,6 +26,7 @@ Widget _wrap(
   ZTokens? tokens,
   double width = 375,
   double textScale = 1.0,
+  bool disableAnimations = false,
 }) {
   final effectiveTokens = tokens ?? _themes.first.$2;
   return MaterialApp(
@@ -37,6 +38,7 @@ Widget _wrap(
       data: MediaQueryData(
         size: Size(width, 812),
         textScaler: TextScaler.linear(textScale),
+        disableAnimations: disableAnimations,
       ),
       child: innerChild!,
     ),
@@ -360,6 +362,133 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets(
+        'marquee stays stationary with zero tickers when disableAnimations is true',
+        (tester) async {
+      final disableAnimationsNotifier = ValueNotifier<bool>(true);
+      addTearDown(disableAnimationsNotifier.dispose);
+
+      await tester.pumpWidget(
+        ValueListenableBuilder<bool>(
+          valueListenable: disableAnimationsNotifier,
+          builder: (context, disableAnimations, _) => _wrap(
+            const SizedBox(
+              width: 220,
+              child: ZNoticeBanner(
+                text: '这是一条用于验证减少动态效果时跑马灯保持静止的超长通知公告文案内容',
+                mode: ZNoticeBannerMode.marquee,
+              ),
+            ),
+            width: 390,
+            disableAnimations: disableAnimations,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(milliseconds: 500));
+
+      final scrollFinder = find.descendant(
+        of: find.byType(ZNoticeBanner),
+        matching: find.byType(SingleChildScrollView),
+      );
+      final scrollView = tester.widget<SingleChildScrollView>(scrollFinder);
+      expect(
+        scrollView.controller?.position.maxScrollExtent,
+        greaterThan(0),
+      );
+      expect(scrollView.controller?.offset, 0);
+      expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+
+      // Disabling reduced motion resumes marquee scrolling.
+      disableAnimationsNotifier.value = false;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(SchedulerBinding.instance.hasScheduledFrame, isTrue);
+      expect(scrollView.controller?.offset, greaterThan(0));
+
+      // Re-enabling reduced motion stops tickers and resets offset to 0.
+      disableAnimationsNotifier.value = true;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+      expect(scrollView.controller?.offset, 0);
+    });
+
+    testWidgets(
+        'marquee ping-pong loop dwells at ends and reverses smoothly without snapping to zero',
+        (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          const SizedBox(
+            width: 220,
+            child: ZNoticeBanner(
+              text: '这是一条用于验证跑马灯往返平滑滚动与两端停顿且无回弹跳变的超长公告文案内容',
+              mode: ZNoticeBannerMode.marquee,
+            ),
+          ),
+          width: 390,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final scrollView = tester.widget<SingleChildScrollView>(
+        find.descendant(
+          of: find.byType(ZNoticeBanner),
+          matching: find.byType(SingleChildScrollView),
+        ),
+      );
+      final controller = scrollView.controller!;
+      final maxExtent = controller.position.maxScrollExtent;
+      expect(maxExtent, greaterThan(0));
+
+      // Dwell near start during initial 200ms.
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(controller.offset, 0);
+
+      // Sample across a full 20s forward + reverse cycle in 250ms steps.
+      var prevOffset = controller.offset;
+      var maxSingleStepDelta = 0.0;
+      double? offsetAtEndTurnaround;
+      double? offsetMidReverse;
+      double? offsetAtCycleEnd;
+
+      for (var step = 1; step <= 80; step++) {
+        await tester.pump(const Duration(milliseconds: 250));
+        final elapsedMs = 200 + step * 250;
+        final current = controller.offset;
+        final delta = (current - prevOffset).abs();
+        if (delta > maxSingleStepDelta) {
+          maxSingleStepDelta = delta;
+        }
+        prevOffset = current;
+
+        if (elapsedMs == 10200) {
+          offsetAtEndTurnaround = current;
+        } else if (elapsedMs == 15200) {
+          offsetMidReverse = current;
+        } else if (elapsedMs == 19950) {
+          offsetAtCycleEnd = current;
+        }
+      }
+
+      // At 10.2s (just past the 10s turnaround), offset must dwell at maxExtent (no snap to 0).
+      expect(offsetAtEndTurnaround, isNotNull);
+      expect(offsetAtEndTurnaround!, closeTo(maxExtent, 0.5));
+
+      // Midway through reverse pass, offset is smoothly decreasing between 0 and maxExtent.
+      expect(offsetMidReverse, isNotNull);
+      expect(offsetMidReverse!, greaterThan(maxExtent * 0.25));
+      expect(offsetMidReverse, lessThan(maxExtent * 0.75));
+
+      // At end of reverse pass, offset dwells back at 0.
+      expect(offsetAtCycleEnd, isNotNull);
+      expect(offsetAtCycleEnd!, closeTo(0, 0.5));
+
+      // No abrupt snap-back jump at any point during the cycle.
+      expect(maxSingleStepDelta, lessThan(maxExtent * 0.15));
     });
   });
 }
