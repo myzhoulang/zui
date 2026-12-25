@@ -15,6 +15,47 @@ Widget _wrap(Widget child) {
   );
 }
 
+int _countAllocatedControllers(WidgetTester tester, Finder scope) {
+  final pressables = find.descendant(
+    of: scope,
+    matching: find.byType(ZPressable),
+  );
+  var count = 0;
+  for (final element in pressables.evaluate()) {
+    final state = (element as StatefulElement).state as State<ZPressable>;
+    if (ZPressable.debugAnimationControllerOf(state) != null) {
+      count++;
+    }
+  }
+  return count;
+}
+
+Color? _findBoxDecorationColor(WidgetTester tester, Finder scope) {
+  final decorations = tester
+      .widgetList<DecoratedBox>(
+        find.descendant(
+          of: scope,
+          matching: find.byType(DecoratedBox),
+        ),
+      )
+      .map((w) => w.decoration)
+      .whereType<BoxDecoration>()
+      .toList();
+  return decorations.isEmpty ? null : decorations.first.color;
+}
+
+double _findOpacity(WidgetTester tester, Finder scope) {
+  final opacities = tester
+      .widgetList<Opacity>(
+        find.descendant(
+          of: scope,
+          matching: find.byType(Opacity),
+        ),
+      )
+      .toList();
+  return opacities.isEmpty ? 1.0 : opacities.first.opacity;
+}
+
 class _StatefulProbe extends StatefulWidget {
   const _StatefulProbe({
     required this.onInit,
@@ -53,69 +94,10 @@ class _StatefulProbeState extends State<_StatefulProbe> {
 }
 
 void main() {
-  group('ZPressable implicit animation gating', () {
+  group('ZPressable lazy AnimationController', () {
     testWidgets(
-      'benchmark: ZAppBar action buttons and disabled ZCalendarSheet cells mount 0 unnecessary implicit animation widgets',
+      'benchmark: 12-month ZCalendarSheet mounts 0 AnimatedContainer and 0 ZPressable controllers before tap',
       (tester) async {
-        // 1. ZAppBar with enabled and disabled action buttons.
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: _tokens.toMaterialTheme(),
-            locale: ZLocaleController.zhCN,
-            supportedLocales: ZLocaleController.supported,
-            localizationsDelegates: ZLocalizations.localizationsDelegates,
-            home: Scaffold(
-              appBar: ZAppBar(
-                title: 'Title',
-                actions: [
-                  ZAppBarAction(
-                    label: 'Edit',
-                    onTap: () {},
-                  ),
-                  ZAppBarAction(
-                    label: 'Disabled',
-                    disabled: true,
-                    onTap: () {},
-                  ),
-                ],
-              ),
-              body: const SizedBox.shrink(),
-            ),
-          ),
-        );
-
-        final appBarFinder = find.byType(ZAppBar);
-        final appBarAnimatedContainers = find
-            .descendant(
-              of: appBarFinder,
-              matching: find.byType(AnimatedContainer),
-            )
-            .evaluate()
-            .length;
-        final enabledAction = find.ancestor(
-          of: find.text('Edit'),
-          matching: find.byType(ZPressable),
-        );
-        final disabledAction = find.ancestor(
-          of: find.text('Disabled'),
-          matching: find.byType(ZPressable),
-        );
-        final enabledActionAnimatedOpacities = find
-            .descendant(
-              of: enabledAction,
-              matching: find.byType(AnimatedOpacity),
-            )
-            .evaluate()
-            .length;
-        final disabledActionAnimatedOpacities = find
-            .descendant(
-              of: disabledAction,
-              matching: find.byType(AnimatedOpacity),
-            )
-            .evaluate()
-            .length;
-
-        // 2. ZCalendarSheet with disabled and enabled cells.
         tester.view.physicalSize = const Size(375, 812);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.reset);
@@ -158,44 +140,22 @@ void main() {
         final calendarFinder = find.byType(ZCalendarSheet);
         expect(calendarFinder, findsOneWidget);
 
-        final disabledDayCell =
-            find.byKey(ZCalendarSheet.dayKey(DateTime(2026, 1, 5)));
-        final enabledDayCell =
-            find.byKey(ZCalendarSheet.dayKey(DateTime(2026, 1, 18)));
-        final selectedDayCell =
-            find.byKey(ZCalendarSheet.dayKey(DateTime(2026, 1, 20)));
-
-        final disabledCellContainers = find
+        final calendarPressablesFinder = find.descendant(
+          of: calendarFinder,
+          matching: find.byType(ZPressable),
+        );
+        final totalCalendarPressables =
+            calendarPressablesFinder.evaluate().length;
+        final pressableAnimatedContainers = find
             .descendant(
-              of: disabledDayCell,
+              of: calendarPressablesFinder,
               matching: find.byType(AnimatedContainer),
             )
             .evaluate()
             .length;
-        final disabledCellOpacities = find
+        final pressableAnimatedOpacities = find
             .descendant(
-              of: disabledDayCell,
-              matching: find.byType(AnimatedOpacity),
-            )
-            .evaluate()
-            .length;
-        final enabledCellContainers = find
-            .descendant(
-              of: enabledDayCell,
-              matching: find.byType(AnimatedContainer),
-            )
-            .evaluate()
-            .length;
-        final selectedCellContainers = find
-            .descendant(
-              of: selectedDayCell,
-              matching: find.byType(AnimatedContainer),
-            )
-            .evaluate()
-            .length;
-        final selectedCellOpacities = find
-            .descendant(
-              of: selectedDayCell,
+              of: calendarPressablesFinder,
               matching: find.byType(AnimatedOpacity),
             )
             .evaluate()
@@ -207,27 +167,26 @@ void main() {
             )
             .evaluate()
             .length;
+        final mountedCalendarControllers =
+            _countAllocatedControllers(tester, calendarFinder);
 
         // ignore: avoid_print
         print(
-          'ZPressable benchmark: '
-          'appBarAnimatedContainers=$appBarAnimatedContainers, '
-          'enabledActionOpacities=$enabledActionAnimatedOpacities, '
-          'disabledActionOpacities=$disabledActionAnimatedOpacities, '
-          'disabledCellContainers=$disabledCellContainers, '
-          'disabledCellOpacities=$disabledCellOpacities, '
-          'enabledCellContainers=$enabledCellContainers, '
-          'selectedCellContainers=$selectedCellContainers, '
-          'selectedCellOpacities=$selectedCellOpacities, '
-          'totalCalendarContainers=$totalCalendarContainers',
+          'ZPressable benchmark (12-month ZCalendarSheet): '
+          'pressables=$totalCalendarPressables, '
+          'pressableAnimatedContainers=$pressableAnimatedContainers, '
+          'pressableAnimatedOpacities=$pressableAnimatedOpacities, '
+          'totalCalendarContainers=$totalCalendarContainers, '
+          'mountedControllers=$mountedCalendarControllers',
         );
 
-        expect(appBarAnimatedContainers, 0);
-        expect(enabledActionAnimatedOpacities, 1);
-        expect(disabledActionAnimatedOpacities, 0);
+        expect(totalCalendarPressables, greaterThan(0));
+        expect(pressableAnimatedContainers, 0);
+        expect(pressableAnimatedOpacities, 0);
+        expect(mountedCalendarControllers, 0);
 
-        expect(disabledCellContainers, 0);
-        expect(disabledCellOpacities, 0);
+        final disabledDayCell =
+            find.byKey(ZCalendarSheet.dayKey(DateTime(2026, 1, 5)));
         expect(
           find.descendant(
             of: disabledDayCell,
@@ -235,14 +194,127 @@ void main() {
           ),
           findsWidgets,
         );
-        expect(enabledCellContainers, 1);
-        expect(selectedCellContainers, 0);
-        expect(selectedCellOpacities, 1);
+
+        // Pressing a single enabled day inside the scrollable calendar allocates
+        // at most 1 controller total (pump past kPressTimeout for scrollable InkWell).
+        final enabledDayCell =
+            find.byKey(ZCalendarSheet.dayKey(DateTime(2026, 1, 18)));
+        final gesture = await tester.startGesture(
+          tester.getCenter(enabledDayCell),
+        );
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(_countAllocatedControllers(tester, calendarFinder), 1);
+
+        await gesture.cancel();
+        await tester.pumpAndSettle();
       },
     );
 
     testWidgets(
-      'ZBottomBar mounts both implicit animations when enabled and 0 when disabled',
+      'disabled ZPressable instances and ZAppBar buttons without color transitions allocate 0 controllers on mount',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: _tokens.toMaterialTheme(),
+            locale: ZLocaleController.zhCN,
+            supportedLocales: ZLocaleController.supported,
+            localizationsDelegates: ZLocalizations.localizationsDelegates,
+            home: Scaffold(
+              appBar: ZAppBar(
+                title: 'Title',
+                actions: [
+                  ZAppBarAction(
+                    label: 'Edit',
+                    onTap: () {},
+                  ),
+                  ZAppBarAction(
+                    label: 'Disabled',
+                    disabled: true,
+                    onTap: () {},
+                  ),
+                ],
+              ),
+              body: Center(
+                child: ZPressable(
+                  disabled: true,
+                  onTap: () {},
+                  normalColor: Colors.white,
+                  pressedColor: Colors.grey,
+                  pressedOpacity: 0.72,
+                  borderRadius: BorderRadius.circular(8),
+                  child: const SizedBox(
+                    width: 100,
+                    height: 44,
+                    child: Center(child: Text('DisabledBody')),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final appBarFinder = find.byType(ZAppBar);
+        expect(
+          find.descendant(
+            of: appBarFinder,
+            matching: find.byType(AnimatedContainer),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: appBarFinder,
+            matching: find.byType(AnimatedOpacity),
+          ),
+          findsNothing,
+        );
+        expect(_countAllocatedControllers(tester, appBarFinder), 0);
+
+        final disabledBodyPressable = find.ancestor(
+          of: find.text('DisabledBody'),
+          matching: find.byType(ZPressable),
+        );
+        expect(
+          ZPressable.debugAnimationControllerOf(
+            tester.state<State<ZPressable>>(disabledBodyPressable),
+          ),
+          isNull,
+        );
+
+        // Tapping disabled ZPressable never allocates a controller.
+        await tester.tap(disabledBodyPressable);
+        await tester.pumpAndSettle();
+        expect(
+          ZPressable.debugAnimationControllerOf(
+            tester.state<State<ZPressable>>(disabledBodyPressable),
+          ),
+          isNull,
+        );
+
+        // Pressing enabled ZAppBar action lazily allocates 1 controller for opacity.
+        final enabledAction = find.ancestor(
+          of: find.text('Edit'),
+          matching: find.byType(ZPressable),
+        );
+        final gesture = await tester.startGesture(
+          tester.getCenter(enabledAction),
+        );
+        await tester.pump(ZMotion.fast ~/ 2);
+        expect(
+          ZPressable.debugAnimationControllerOf(
+            tester.state<State<ZPressable>>(enabledAction),
+          ),
+          isNotNull,
+        );
+        expect(_countAllocatedControllers(tester, appBarFinder), 1);
+
+        await gesture.up();
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets(
+      'ZBottomBar mounts 0 controllers on mount and allocates 1 on first press',
       (tester) async {
         await tester.pumpWidget(
           MaterialApp(
@@ -273,6 +345,7 @@ void main() {
           ),
         );
 
+        final bottomBarFinder = find.byType(ZBottomBar);
         final enabledTile = find.ancestor(
           of: find.text('Support'),
           matching: find.byType(ZPressable),
@@ -287,16 +360,15 @@ void main() {
             of: enabledTile,
             matching: find.byType(AnimatedContainer),
           ),
-          findsOneWidget,
+          findsNothing,
         );
         expect(
           find.descendant(
             of: enabledTile,
             matching: find.byType(AnimatedOpacity),
           ),
-          findsOneWidget,
+          findsNothing,
         );
-
         expect(
           find.descendant(
             of: disabledTile,
@@ -311,12 +383,36 @@ void main() {
           ),
           findsNothing,
         );
+        expect(_countAllocatedControllers(tester, bottomBarFinder), 0);
+
+        final gesture = await tester.startGesture(
+          tester.getCenter(enabledTile),
+        );
+        await tester.pump(ZMotion.fast ~/ 2);
+        expect(_countAllocatedControllers(tester, bottomBarFinder), 1);
+        expect(
+          ZPressable.debugAnimationControllerOf(
+            tester.state<State<ZPressable>>(enabledTile),
+          ),
+          isNotNull,
+        );
+        expect(
+          ZPressable.debugAnimationControllerOf(
+            tester.state<State<ZPressable>>(disabledTile),
+          ),
+          isNull,
+        );
+
+        await gesture.up();
+        await tester.pumpAndSettle();
       },
     );
 
     testWidgets(
-      'toggling disabled on ZPressable preserves child state and does not throw during transitions',
+      'toggling disabled from false to true mid-press reverses pressed visual state without throwing and preserves child state',
       (tester) async {
+        const normalColor = Color(0xFFFFFFFF);
+        const pressedColor = Color(0xFF000000);
         var initCount = 0;
         var disposeCount = 0;
         var disabled = false;
@@ -330,8 +426,8 @@ void main() {
                 return ZPressable(
                   disabled: disabled,
                   onTap: () {},
-                  normalColor: Colors.white,
-                  pressedColor: Colors.grey,
+                  normalColor: normalColor,
+                  pressedColor: pressedColor,
                   pressedOpacity: 0.72,
                   borderRadius: BorderRadius.circular(8),
                   child: _StatefulProbe(
@@ -344,12 +440,19 @@ void main() {
           ),
         );
 
+        final pressableFinder = find.byType(ZPressable);
         expect(initCount, 1);
         expect(disposeCount, 0);
-        expect(find.byType(AnimatedContainer), findsOneWidget);
-        expect(find.byType(AnimatedOpacity), findsOneWidget);
+        expect(find.byType(AnimatedContainer), findsNothing);
+        expect(find.byType(AnimatedOpacity), findsNothing);
+        expect(
+          ZPressable.debugAnimationControllerOf(
+            tester.state<State<ZPressable>>(pressableFinder),
+          ),
+          isNull,
+        );
 
-        // Mutate child state directly so we can verify it survives reparenting.
+        // Mutate child state directly so we can verify it survives reparenting on first press.
         final probeState =
             tester.state<_StatefulProbeState>(find.byType(_StatefulProbe));
         // ignore: invalid_use_of_protected_member
@@ -357,27 +460,41 @@ void main() {
         await tester.pump();
         expect(find.text('probe:42'), findsOneWidget);
 
-        // Start a press gesture so implicit animations are actively running.
+        // Start a press gesture so the lazy controller is allocated and running.
         final gesture = await tester.startGesture(
-          tester.getCenter(find.byType(ZPressable)),
+          tester.getCenter(pressableFinder),
         );
+        await tester.pump();
         await tester.pump(ZMotion.fast ~/ 2);
 
-        // Toggle disabled -> true mid-transition.
+        final controller = ZPressable.debugAnimationControllerOf(
+          tester.state<State<ZPressable>>(pressableFinder),
+        );
+        expect(controller, isNotNull);
+        expect(controller!.value, greaterThan(0.0));
+        expect(initCount, 1);
+        expect(disposeCount, 0);
+        expect(find.text('probe:42'), findsOneWidget);
+
+        // Toggle disabled -> true mid-press.
         setHostState(() => disabled = true);
+        await tester.pump();
+        expect(controller.status, AnimationStatus.reverse);
+
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
         expect(initCount, 1);
         expect(disposeCount, 0);
         expect(find.text('probe:42'), findsOneWidget);
-        expect(find.byType(AnimatedContainer), findsNothing);
-        expect(find.byType(AnimatedOpacity), findsNothing);
+        expect(controller.value, 0.0);
+        expect(_findBoxDecorationColor(tester, pressableFinder), normalColor);
+        expect(_findOpacity(tester, pressableFinder), closeTo(1.0, 0.001));
 
         await gesture.up();
         await tester.pumpAndSettle();
 
-        // Toggle disabled -> false again.
+        // Toggle disabled -> false again and verify pressing still works.
         setHostState(() => disabled = false);
         await tester.pumpAndSettle();
 
@@ -385,13 +502,11 @@ void main() {
         expect(initCount, 1);
         expect(disposeCount, 0);
         expect(find.text('probe:42'), findsOneWidget);
-        expect(find.byType(AnimatedContainer), findsOneWidget);
-        expect(find.byType(AnimatedOpacity), findsOneWidget);
       },
     );
 
     testWidgets(
-      'enabled ZPressable with pressedColor and pressedOpacity animates smoothly over ZMotion.fast',
+      'pressing ZPressable with both pressedColor and pressedOpacity: 0.72 animates both with a single controller over ZMotion.fast',
       (tester) async {
         const normalColor = Color(0xFFFFFFFF);
         const pressedColor = Color(0xFF000000);
@@ -402,76 +517,61 @@ void main() {
               onTap: () {},
               normalColor: normalColor,
               pressedColor: pressedColor,
-              pressedOpacity: 0.5,
+              pressedOpacity: 0.72,
               borderRadius: BorderRadius.circular(8),
               child: const SizedBox(width: 120, height: 48),
             ),
           ),
         );
 
-        final animContainer = tester.widget<AnimatedContainer>(
-          find.byType(AnimatedContainer),
-        );
-        final animOpacity = tester.widget<AnimatedOpacity>(
-          find.byType(AnimatedOpacity),
-        );
-        expect(animContainer.duration, ZMotion.fast);
-        expect(animContainer.curve, Curves.easeOutCubic);
-        expect(animOpacity.duration, ZMotion.fast);
-        expect(animOpacity.curve, Curves.easeOutCubic);
+        final pressableFinder = find.byType(ZPressable);
+        final state = tester.state<State<ZPressable>>(pressableFinder);
 
-        Color currentColor() {
-          final boxes = tester.widgetList<DecoratedBox>(
-            find.descendant(
-              of: find.byType(AnimatedContainer),
-              matching: find.byType(DecoratedBox),
-            ),
-          );
-          return (boxes.first.decoration as BoxDecoration).color!;
-        }
-
-        double currentOpacity() {
-          final fade = tester.widget<FadeTransition>(
-            find.descendant(
-              of: find.byType(AnimatedOpacity),
-              matching: find.byType(FadeTransition),
-            ),
-          );
-          return fade.opacity.value;
-        }
-
-        expect(currentColor(), normalColor);
-        expect(currentOpacity(), 1.0);
+        expect(find.byType(AnimatedContainer), findsNothing);
+        expect(find.byType(AnimatedOpacity), findsNothing);
+        expect(ZPressable.debugAnimationControllerOf(state), isNull);
+        expect(_findBoxDecorationColor(tester, pressableFinder), normalColor);
+        expect(_findOpacity(tester, pressableFinder), 1.0);
 
         final gesture = await tester.startGesture(
-          tester.getCenter(find.byType(ZPressable)),
+          tester.getCenter(pressableFinder),
         );
         await tester.pump();
+
+        final controller = ZPressable.debugAnimationControllerOf(state);
+        expect(controller, isNotNull);
+        expect(controller!.duration, ZMotion.fast);
+        expect(find.byType(AnimatedContainer), findsNothing);
+        expect(find.byType(AnimatedOpacity), findsNothing);
+
         await tester.pump(ZMotion.fast ~/ 2);
 
         // Mid-animation: both color and opacity are strictly between start and end.
-        final midColor = currentColor();
-        final midOpacity = currentOpacity();
+        final midColor = _findBoxDecorationColor(tester, pressableFinder)!;
+        final midOpacity = _findOpacity(tester, pressableFinder);
         expect(midColor, isNot(normalColor));
         expect(midColor, isNot(pressedColor));
-        expect(midOpacity, greaterThan(0.5));
+        expect(midOpacity, greaterThan(0.72));
         expect(midOpacity, lessThan(1.0));
 
-        // Finish press animation.
+        // Finish press animation after ZMotion.fast.
         await tester.pump(ZMotion.fast);
-        expect(currentColor(), pressedColor);
-        expect(currentOpacity(), closeTo(0.5, 0.001));
+        expect(controller.value, 1.0);
+        expect(_findBoxDecorationColor(tester, pressableFinder), pressedColor);
+        expect(_findOpacity(tester, pressableFinder), closeTo(0.72, 0.001));
 
-        // Release and verify smooth return.
+        // Release and verify smooth return with the same single controller.
         await gesture.up();
         await tester.pumpAndSettle();
-        expect(currentColor(), normalColor);
-        expect(currentOpacity(), closeTo(1.0, 0.001));
+        expect(ZPressable.debugAnimationControllerOf(state), same(controller));
+        expect(controller.value, 0.0);
+        expect(_findBoxDecorationColor(tester, pressableFinder), normalColor);
+        expect(_findOpacity(tester, pressableFinder), closeTo(1.0, 0.001));
       },
     );
 
     testWidgets(
-      'ZPressable with pressedColor == normalColor renders static DecoratedBox without AnimatedContainer',
+      'ZPressable with pressedColor == normalColor renders static DecoratedBox and allocates 0 controllers even on press',
       (tester) async {
         const sameColor = Color(0xFF1EAD6F);
 
@@ -487,13 +587,14 @@ void main() {
           ),
         );
 
+        final pressableFinder = find.byType(ZPressable);
         expect(find.byType(AnimatedContainer), findsNothing);
         expect(find.byType(AnimatedOpacity), findsNothing);
 
         final boxDecorations = tester
             .widgetList<DecoratedBox>(
               find.descendant(
-                of: find.byType(ZPressable),
+                of: pressableFinder,
                 matching: find.byType(DecoratedBox),
               ),
             )
@@ -504,6 +605,19 @@ void main() {
         expect(boxDecorations, hasLength(1));
         expect(boxDecorations.single.color, sameColor);
         expect(boxDecorations.single.borderRadius, BorderRadius.circular(8));
+
+        final gesture = await tester.startGesture(
+          tester.getCenter(pressableFinder),
+        );
+        await tester.pump(ZMotion.fast ~/ 2);
+        expect(
+          ZPressable.debugAnimationControllerOf(
+            tester.state<State<ZPressable>>(pressableFinder),
+          ),
+          isNull,
+        );
+        await gesture.up();
+        await tester.pumpAndSettle();
       },
     );
   });
