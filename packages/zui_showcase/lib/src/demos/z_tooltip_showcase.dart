@@ -20,6 +20,7 @@ class ZTooltipShowcase extends StatelessWidget {
         ZShowcaseSection(
           title: s.pick('点击与长按提示', 'Tap & Long-Press Tooltips'),
           child: ZShowcaseCard(
+            padding: const EdgeInsets.all(ZSpacing.s4),
             child: Wrap(
               spacing: ZSpacing.s4,
               runSpacing: ZSpacing.s3,

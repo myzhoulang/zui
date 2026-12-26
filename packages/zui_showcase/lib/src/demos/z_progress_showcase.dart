@@ -19,9 +19,30 @@ class _ZProgressShowcaseState extends State<ZProgressShowcase> {
     setState(() => _progress = (_progress + delta).clamp(0.0, 1.0));
   }
 
+  void _set(double target) {
+    setState(() => _progress = target.clamp(0.0, 1.0));
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = ZShowcaseStrings.of(context);
+    final t = context.zTokens;
+
+    Widget labeledBar(String label, Widget bar) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
+            style: ZTextStyles.caption.copyWith(color: t.textTertiary),
+          ),
+          const SizedBox(height: ZSpacing.s1),
+          bar,
+        ],
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -29,28 +50,39 @@ class _ZProgressShowcaseState extends State<ZProgressShowcase> {
       children: [
         ZShowcaseSection(
           title: s.pick('线性进度与语义状态', 'Linear & Status'),
-          child: const ZShowcaseCard(
+          child: ZShowcaseCard(
+            padding: const EdgeInsets.all(ZSpacing.s4),
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ZProgress(value: 0.45, animate: false),
-                SizedBox(height: ZSpacing.s3),
-                ZProgress(
-                  value: 1.0,
-                  status: ZProgressStatus.success,
-                  animate: false,
+                labeledBar(
+                  s.pick('默认进度', 'Default'),
+                  const ZProgress(value: 0.45),
                 ),
-                SizedBox(height: ZSpacing.s3),
-                ZProgress(
-                  value: 0.72,
-                  status: ZProgressStatus.warning,
-                  animate: false,
+                const SizedBox(height: ZSpacing.s3),
+                labeledBar(
+                  s.pick('审批已完成', 'Completed'),
+                  const ZProgress(
+                    value: 1.0,
+                    status: ZProgressStatus.success,
+                  ),
                 ),
-                SizedBox(height: ZSpacing.s3),
-                ZProgress(
-                  value: 0.25,
-                  status: ZProgressStatus.danger,
-                  animate: false,
+                const SizedBox(height: ZSpacing.s3),
+                labeledBar(
+                  s.pick('预算预警', 'Budget Warning'),
+                  const ZProgress(
+                    value: 0.72,
+                    status: ZProgressStatus.warning,
+                  ),
+                ),
+                const SizedBox(height: ZSpacing.s3),
+                labeledBar(
+                  s.pick('超出差标上限', 'Over Limit'),
+                  const ZProgress(
+                    value: 0.25,
+                    status: ZProgressStatus.danger,
+                  ),
                 ),
               ],
             ),
@@ -58,7 +90,12 @@ class _ZProgressShowcaseState extends State<ZProgressShowcase> {
         ),
         ZShowcaseSection(
           title: s.pick('环形进度与交互调节', 'Circular & Interactive'),
+          description: s.pick(
+            '切换百分比时自动平滑过渡，支持自定义中心文案',
+            'Animates smoothly between values and supports a custom center slot',
+          ),
           child: ZShowcaseCard(
+            padding: const EdgeInsets.all(ZSpacing.s4),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -70,37 +107,70 @@ class _ZProgressShowcaseState extends State<ZProgressShowcase> {
                     ZProgress(
                       value: _progress,
                       type: ZProgressType.circle,
-                      animate: false,
                     ),
                     const ZProgress(
                       value: 0.85,
                       type: ZProgressType.circle,
                       status: ZProgressStatus.success,
-                      animate: false,
                     ),
-                    const ZProgress(
+                    ZProgress(
                       value: 0.5,
                       type: ZProgressType.circle,
                       status: ZProgressStatus.warning,
-                      animate: false,
+                      center: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '50%',
+                            textHeightBehavior:
+                                ZTextStyles.defaultTextHeightBehavior,
+                            style: ZTextStyles.body.copyWith(
+                              color: t.textPrimary,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            s.pick('已用额度', 'Used'),
+                            textHeightBehavior:
+                                ZTextStyles.defaultTextHeightBehavior,
+                            style: ZTextStyles.tag.copyWith(
+                              color: t.textTertiary,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: ZSpacing.s4),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                Wrap(
+                  spacing: ZSpacing.s2,
+                  runSpacing: ZSpacing.s2,
+                  alignment: WrapAlignment.center,
                   children: [
+                    ZBaseButton(
+                      label: '0%',
+                      size: ZBaseButtonSize.sm,
+                      onPressed: () => _set(0.0),
+                    ),
                     ZBaseButton(
                       label: '-15%',
                       size: ZBaseButtonSize.sm,
                       onPressed: () => _step(-0.15),
                     ),
-                    const SizedBox(width: ZSpacing.s3),
                     ZBaseButton(
                       label: '+15%',
                       type: ZBaseButtonType.primary,
                       size: ZBaseButtonSize.sm,
                       onPressed: () => _step(0.15),
+                    ),
+                    ZBaseButton(
+                      label: '100%',
+                      size: ZBaseButtonSize.sm,
+                      onPressed: () => _set(1.0),
                     ),
                   ],
                 ),

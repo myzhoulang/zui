@@ -15,6 +15,7 @@ class ZFloatingPanelShowcase extends StatefulWidget {
 class _ZFloatingPanelShowcaseState extends State<ZFloatingPanelShowcase> {
   final ZFloatingPanelController _controller = ZFloatingPanelController();
   int _anchorIndex = 0;
+  String _selectedPickup = '';
 
   @override
   void dispose() {
@@ -33,10 +34,15 @@ class _ZFloatingPanelShowcaseState extends State<ZFloatingPanelShowcase> {
       children: [
         ZShowcaseSection(
           title: s.pick('多锚点拖拽面板', 'Draggable Multi-Anchor Panel'),
-          description: s.pick(
-            '当前档位：${_anchorIndex + 1} / 3（支持上下拖拽或按钮切换）',
-            'Anchor: ${_anchorIndex + 1} / 3 (drag or use controls)',
-          ),
+          description: _selectedPickup.isEmpty
+              ? s.pick(
+                  '当前档位：${_anchorIndex + 1} / 3（支持上下拖拽或按钮切换）',
+                  'Anchor: ${_anchorIndex + 1} / 3 (drag or use controls)',
+                )
+              : s.pick(
+                  '当前档位：${_anchorIndex + 1} / 3 · 已选：$_selectedPickup',
+                  'Anchor: ${_anchorIndex + 1} / 3 · Selected: $_selectedPickup',
+                ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -122,7 +128,14 @@ class _ZFloatingPanelShowcaseState extends State<ZFloatingPanelShowcase> {
                                     '${i * 30}m walk',
                                   ),
                                   showDivider: i < 5,
-                                  onTap: () {},
+                                  onTap: () {
+                                    final label = s.pick(
+                                      '推荐上车点 $i',
+                                      'Pickup Point $i',
+                                    );
+                                    setState(() => _selectedPickup = label);
+                                    showZToast(context, s.tappedToast(label));
+                                  },
                                 ),
                             ],
                           ),

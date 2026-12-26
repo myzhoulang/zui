@@ -31,6 +31,7 @@ class _ZPopoverShowcaseState extends State<ZPopoverShowcase> {
             'Last action: $_lastAction',
           ),
           child: ZShowcaseCard(
+            padding: const EdgeInsets.all(ZSpacing.s4),
             child: Wrap(
               spacing: ZSpacing.s3,
               runSpacing: ZSpacing.s3,

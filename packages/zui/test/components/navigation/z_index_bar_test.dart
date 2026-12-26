@@ -88,4 +88,47 @@ void main() {
     expect(selections, isNotEmpty);
     expect(selections.last, 'E');
   });
+
+  testWidgets('taps offscreen section letter and scrolls it into view',
+      (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final sections = [
+      for (final ch in ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'])
+        ZIndexBarSection(
+          index: ch,
+          children: [
+            for (var i = 0; i < 4; i++)
+              SizedBox(
+                height: 48,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('$ch-$i'),
+                ),
+              ),
+          ],
+        ),
+    ];
+
+    await tester.pumpWidget(
+      wrap(
+        ZIndexBar(
+          controller: controller,
+          sections: sections,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(controller.offset, 0.0);
+    expect(find.text('J-0'), findsNothing);
+
+    await tester.tap(find.byKey(ZIndexBar.indexKey('J')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pump(const Duration(milliseconds: 650));
+
+    expect(controller.offset, greaterThan(0.0));
+    expect(find.text('J-0'), findsOneWidget);
+  });
 }

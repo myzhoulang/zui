@@ -77,6 +77,7 @@ class _ZShareSheetShowcaseState extends State<ZShareSheetShowcase> {
             'Last selected: $_lastShared',
           ),
           child: ZShowcaseCard(
+            padding: const EdgeInsets.all(ZSpacing.s4),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

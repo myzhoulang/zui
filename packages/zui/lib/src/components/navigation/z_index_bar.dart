@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../../core/theme/theme.dart';
 import '../display/z_sticky.dart';
@@ -90,6 +92,61 @@ class _ZIndexBarState extends State<ZIndexBar> {
     super.dispose();
   }
 
+  void _scrollToSection(String index) {
+    final controller = _effectiveController;
+    if (!controller.hasClients) return;
+    final position = controller.position;
+    final ctx = _sectionKeys[index]?.currentContext;
+    if (ctx != null) {
+      final renderObject = ctx.findRenderObject();
+      if (renderObject == null || !renderObject.attached) return;
+      final viewport = RenderAbstractViewport.of(renderObject);
+      final rawOffset = viewport.getOffsetToReveal(renderObject, 0.0).offset;
+      final stickyOffset = widget.stickyHeaders ? widget.headerHeight : 0.0;
+      final target = (rawOffset - stickyOffset).clamp(
+        0.0,
+        position.maxScrollExtent,
+      );
+      final duration = ZMotion.resolve(context, ZMotion.fast);
+      if (duration == Duration.zero) {
+        controller.jumpTo(target);
+      } else {
+        unawaited(
+          controller.animateTo(
+            target,
+            duration: duration,
+            curve: Curves.easeOutCubic,
+          ),
+        );
+      }
+      return;
+    }
+
+    final secIdx = widget.sections.indexWhere((s) => s.index == index);
+    if (secIdx < 0) return;
+    final ratio = secIdx / math.max(1, widget.sections.length - 1);
+    final estimate = (ratio * position.maxScrollExtent).clamp(
+      0.0,
+      position.maxScrollExtent,
+    );
+    controller.jumpTo(estimate);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final resolvedCtx = _sectionKeys[index]?.currentContext;
+      if (resolvedCtx == null) return;
+      final renderObject = resolvedCtx.findRenderObject();
+      if (renderObject == null || !renderObject.attached) return;
+      final viewport = RenderAbstractViewport.of(renderObject);
+      final rawOffset = viewport.getOffsetToReveal(renderObject, 0.0).offset;
+      final stickyOffset = widget.stickyHeaders ? widget.headerHeight : 0.0;
+      final target = (rawOffset - stickyOffset).clamp(
+        0.0,
+        _effectiveController.position.maxScrollExtent,
+      );
+      _effectiveController.jumpTo(target);
+    });
+  }
+
   void _selectIndex(String index, {bool showBubble = true}) {
     if (_activeIndex != index ||
         (_showingBubble != (showBubble && widget.showBubble))) {
@@ -101,15 +158,7 @@ class _ZIndexBarState extends State<ZIndexBar> {
       });
     }
     widget.onIndexSelected?.call(index);
-
-    final ctx = _sectionKeys[index]?.currentContext;
-    if (ctx != null) {
-      Scrollable.ensureVisible(
-        ctx,
-        alignment: 0.0,
-        duration: ZMotion.resolve(context, ZMotion.fast),
-      );
-    }
+    _scrollToSection(index);
 
     if (widget.showBubble && showBubble) {
       _bubbleTimer?.cancel();

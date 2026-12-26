@@ -57,29 +57,48 @@ class _ZSideBarShowcaseState extends State<ZSideBarShowcase> {
                           setState(() => _activeIndex = index),
                     ),
                     Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.all(ZSpacing.s4),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
+                      child: ListView(
+                        padding: EdgeInsets.zero,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              ZSpacing.s4,
+                              ZSpacing.s3,
+                              ZSpacing.s4,
+                              ZSpacing.s2,
+                            ),
+                            child: Text(
                               items[_activeIndex].label,
+                              textHeightBehavior:
+                                  ZTextStyles.defaultTextHeightBehavior,
                               style: ZTextStyles.section.copyWith(
                                 color: t.textPrimary,
                               ),
                             ),
-                            const SizedBox(height: ZSpacing.s2),
-                            Text(
-                              s.pick(
-                                '当前分类下展示对应差旅服务内容区',
-                                'Service details for the active category.',
+                          ),
+                          for (var i = 1; i <= 4; i++)
+                            ZListTile(
+                              title: s.pick(
+                                '${items[_activeIndex].label}服务选项 $i',
+                                '${items[_activeIndex].label} Option $i',
                               ),
-                              style: ZTextStyles.body.copyWith(
-                                color: t.textSecondary,
+                              subtitle: s.pick(
+                                '点击查看对应业务说明',
+                                'Tap for service details',
+                              ),
+                              isLink: true,
+                              showDivider: i < 4,
+                              onTap: () => showZToast(
+                                context,
+                                s.tappedToast(
+                                  s.pick(
+                                    '${items[_activeIndex].label}服务选项 $i',
+                                    '${items[_activeIndex].label} Option $i',
+                                  ),
+                                ),
                               ),
                             ),
-                          ],
-                        ),
+                        ],
                       ),
                     ),
                   ],

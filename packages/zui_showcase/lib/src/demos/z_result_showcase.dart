@@ -8,12 +8,20 @@ import '../widgets/z_showcase_section.dart';
 class ZResultShowcase extends StatefulWidget {
   const ZResultShowcase({super.key});
 
+  static const Key detailsButtonKey = Key('z_result_showcase_details');
+
   @override
   State<ZResultShowcase> createState() => _ZResultShowcaseState();
 }
 
 class _ZResultShowcaseState extends State<ZResultShowcase> {
   ZResultStatus _status = ZResultStatus.success;
+  String _lastAction = '';
+
+  void _handleAction(BuildContext context, String label) {
+    setState(() => _lastAction = label);
+    showZToast(context, ZShowcaseStrings.of(context).tappedToast(label));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,12 +47,18 @@ class _ZResultShowcaseState extends State<ZResultShowcase> {
         ),
     };
 
+    final detailsLabel = s.pick('查看详情', 'View Details');
+    final homeLabel = s.pick('返回首页', 'Back Home');
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
         ZShowcaseSection(
           title: s.pick('切换状态', 'Switch Status'),
+          description: _lastAction.isEmpty
+              ? null
+              : s.pick('最近操作：$_lastAction', 'Last action: $_lastAction'),
           child: Wrap(
             spacing: ZSpacing.s2,
             runSpacing: ZSpacing.s2,
@@ -63,6 +77,7 @@ class _ZResultShowcaseState extends State<ZResultShowcase> {
             ],
           ),
         ),
+        const SizedBox(height: ZSpacing.s3),
         ZShowcaseCard(
           child: ZResult(
             status: _status,
@@ -80,12 +95,14 @@ class _ZResultShowcaseState extends State<ZResultShowcase> {
                   children: [
                     Text(
                       s.pick('单号', 'Order ID'),
+                      textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
                       style: ZTextStyles.caption.copyWith(
                         color: t.textTertiary,
                       ),
                     ),
                     Text(
                       'TR-20261225-008',
+                      textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
                       style: ZTextStyles.caption.copyWith(
                         color: t.textPrimary,
                         fontFeatures: const [FontFeature.tabularFigures()],
@@ -96,15 +113,16 @@ class _ZResultShowcaseState extends State<ZResultShowcase> {
               ),
             ),
             primaryAction: ZBaseButton(
-              label: s.pick('查看详情', 'View Details'),
+              key: ZResultShowcase.detailsButtonKey,
+              label: detailsLabel,
               type: ZBaseButtonType.primary,
               block: true,
-              onPressed: () {},
+              onPressed: () => _handleAction(context, detailsLabel),
             ),
             secondaryAction: ZBaseButton(
-              label: s.pick('返回首页', 'Back Home'),
+              label: homeLabel,
               block: true,
-              onPressed: () {},
+              onPressed: () => _handleAction(context, homeLabel),
             ),
           ),
         ),

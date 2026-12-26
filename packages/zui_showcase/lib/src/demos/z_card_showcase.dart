@@ -14,6 +14,7 @@ class ZCardShowcase extends StatefulWidget {
 
 class _ZCardShowcaseState extends State<ZCardShowcase> {
   int _tapCount = 0;
+  int _detailCount = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -27,8 +28,8 @@ class _ZCardShowcaseState extends State<ZCardShowcase> {
         ZShowcaseSection(
           title: s.pick('三种表面形态', 'Surface Variants'),
           description: s.pick(
-            '采用 Slot 组合模式：elevated / outlined / filled',
-            'Slot-composed cards: elevated, outlined, and filled',
+            '支持浮起（elevated）、描边（outlined）与浅底填充（filled）三种风格',
+            'Elevated, outlined, and filled container styles with header/footer slots',
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -39,9 +40,10 @@ class _ZCardShowcaseState extends State<ZCardShowcase> {
                 extra: ZTag(label: s.pick('因公', 'Business')),
                 body: Text(
                   s.pick(
-                    '静态卡片不挂载 ZPressable，保持极简渲染树',
-                    'Static cards omit ZPressable for a lean widget tree',
+                    '用于突出展示主要业务信息或行程摘要。',
+                    'Highlights primary trip or order summaries on the page.',
                   ),
+                  textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
                   style: ZTextStyles.body.copyWith(color: t.textSecondary),
                 ),
               ),
@@ -49,12 +51,19 @@ class _ZCardShowcaseState extends State<ZCardShowcase> {
               ZCard(
                 variant: ZCardVariant.outlined,
                 title: s.pick('描边卡片（Outlined）', 'Outlined Card'),
+                subtitle: _detailCount == 0
+                    ? null
+                    : s.pick(
+                        '已查看详情 $_detailCount 次',
+                        'Opened details $_detailCount times',
+                      ),
                 showHeaderDivider: true,
                 body: Text(
                   s.pick(
-                    '搭配 header/footer 分割线展示结构化信息',
-                    'Paired with header and footer dividers',
+                    '搭配顶部和底部分割线，适合账单与审批详情。',
+                    'Pairs header and footer dividers for structured summaries.',
                   ),
+                  textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
                   style: ZTextStyles.body.copyWith(color: t.textSecondary),
                 ),
                 showFooterDivider: true,
@@ -64,21 +73,51 @@ class _ZCardShowcaseState extends State<ZCardShowcase> {
                     ZBaseButton(
                       label: s.pick('查看详情', 'Details'),
                       size: ZBaseButtonSize.sm,
-                      onPressed: () {},
+                      onPressed: () {
+                        setState(() => _detailCount++);
+                        showZToast(
+                          context,
+                          s.pick('已打开卡片详情', 'Opened card details'),
+                        );
+                      },
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: ZSpacing.s3),
-              ZCard(
-                variant: ZCardVariant.filled,
-                title: s.pick('填充卡片（Filled）', 'Filled Card'),
-                body: Text(
-                  s.pick(
-                    '使用语义 bgPage 填充，适合嵌套提示区',
-                    'Uses semantic bgPage fill for nested callouts',
-                  ),
-                  style: ZTextStyles.body.copyWith(color: t.textSecondary),
+              ZShowcaseCard(
+                padding: const EdgeInsets.all(ZSpacing.s4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      s.pick(
+                        '嵌套在白色容器内的浅底卡片',
+                        'Filled card nested inside a white surface',
+                      ),
+                      textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
+                      style: ZTextStyles.caption.copyWith(
+                        color: t.textTertiary,
+                      ),
+                    ),
+                    const SizedBox(height: ZSpacing.s2),
+                    ZCard(
+                      variant: ZCardVariant.filled,
+                      title: s.pick('填充卡片（Filled）', 'Filled Card'),
+                      body: Text(
+                        s.pick(
+                          '浅底色与外层白色面板自然区分，适合次级提示区。',
+                          'Subtle background contrast for nested callout blocks.',
+                        ),
+                        textHeightBehavior:
+                            ZTextStyles.defaultTextHeightBehavior,
+                        style: ZTextStyles.body.copyWith(
+                          color: t.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -91,6 +130,7 @@ class _ZCardShowcaseState extends State<ZCardShowcase> {
             title: s.pick('点击卡片累计次数', 'Tap Card Counter'),
             extra: Text(
               '$_tapCount',
+              textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
               style: ZTextStyles.section.copyWith(color: t.primary),
             ),
             body: Text(
@@ -98,9 +138,16 @@ class _ZCardShowcaseState extends State<ZCardShowcase> {
                 '已点击 $_tapCount 次',
                 'Tapped $_tapCount times',
               ),
+              textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
               style: ZTextStyles.body.copyWith(color: t.textSecondary),
             ),
-            onTap: () => setState(() => _tapCount++),
+            onTap: () {
+              setState(() => _tapCount++);
+              showZToast(
+                context,
+                s.pick('已点击卡片 $_tapCount 次', 'Card tapped $_tapCount times'),
+              );
+            },
           ),
         ),
       ],

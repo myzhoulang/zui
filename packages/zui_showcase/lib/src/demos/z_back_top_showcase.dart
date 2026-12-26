@@ -36,43 +36,67 @@ class _ZBackTopShowcaseState extends State<ZBackTopShowcase> {
             '向下滚动列表超过 120px 后右下角出现返回顶部按钮',
             'Scroll past 120px to reveal the BackTop button.',
           ),
-          child: ClipRRect(
-            borderRadius: const BorderRadius.all(Radius.circular(ZRadius.lg)),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: t.surface,
-                border: Border.all(color: t.border, width: 0.5),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ZBaseButton(
+                  label: s.pick('一键滚到底部', 'Jump to Bottom'),
+                  size: ZBaseButtonSize.sm,
+                  type: ZBaseButtonType.secondary,
+                  onPressed: () {
+                    if (!_scrollController.hasClients) return;
+                    _scrollController.animateTo(
+                      _scrollController.position.maxScrollExtent,
+                      duration: ZMotion.resolve(context, ZMotion.normal),
+                      curve: Curves.easeOutCubic,
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: ZSpacing.s3),
+              ClipRRect(
                 borderRadius: const BorderRadius.all(
                   Radius.circular(ZRadius.lg),
                 ),
-              ),
-              child: SizedBox(
-                height: 320,
-                child: Stack(
-                  children: [
-                    ListView.builder(
-                      controller: _scrollController,
-                      itemCount: 24,
-                      itemBuilder: (_, index) => ZListTile(
-                        title: s.pick(
-                          '历史行程记录 #${index + 1}',
-                          'Trip Record #${index + 1}',
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: t.surface,
+                    border: Border.all(color: t.border, width: 0.5),
+                    borderRadius: const BorderRadius.all(
+                      Radius.circular(ZRadius.lg),
+                    ),
+                  ),
+                  child: SizedBox(
+                    height: 320,
+                    child: Stack(
+                      children: [
+                        ListView.builder(
+                          controller: _scrollController,
+                          itemCount: 24,
+                          itemBuilder: (_, index) => ZListTile(
+                            title: s.pick(
+                              '历史行程记录 #${index + 1}',
+                              'Trip Record #${index + 1}',
+                            ),
+                            subtitle:
+                                '2026-12-${(index % 28 + 1).toString().padLeft(2, '0')}',
+                            showDivider: index < 23,
+                          ),
                         ),
-                        subtitle:
-                            '2026-12-${(index % 28 + 1).toString().padLeft(2, '0')}',
-                        showDivider: index < 23,
-                      ),
+                        ZBackTop(
+                          controller: _scrollController,
+                          visibilityOffset: 120,
+                          bottom: ZSpacing.s4,
+                          label: s.pick('顶部', 'Top'),
+                        ),
+                      ],
                     ),
-                    ZBackTop(
-                      controller: _scrollController,
-                      visibilityOffset: 120,
-                      bottom: ZSpacing.s4,
-                      label: s.pick('顶部', 'Top'),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
       ],

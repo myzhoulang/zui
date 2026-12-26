@@ -490,5 +490,43 @@ void main() {
         expect(find.text(enText), findsOneWidget);
       }
     });
+
+    testWidgets(
+        'ZInputShowcase binds errorText to phone field, ZWatermarkShowcase counts pass-through taps, and ZResultShowcase handles action tap',
+        (tester) async {
+      await tester.pumpWidget(_wrapApp(child: const ZInputShowcase()));
+      await tester.pumpAndSettle();
+      final phoneField = find.descendant(
+        of: find.byKey(ZInputShowcase.phoneInputKey),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(phoneField, '12');
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(ZInputShowcase.phoneInputKey),
+          matching: find.text('至少输入 4 位字符'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(_wrapApp(child: const ZWatermarkShowcase()));
+      await tester.pumpAndSettle();
+      expect(find.text('已穿透点击 0 次'), findsOneWidget);
+      await tester.tap(find.byKey(ZWatermarkShowcase.actionButtonKey));
+      await tester.pumpAndSettle();
+      expect(find.text('已穿透点击 1 次'), findsOneWidget);
+
+      await tester.pumpWidget(_wrapApp(child: const ZResultShowcase()));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(ZResultShowcase.detailsButtonKey),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byKey(ZResultShowcase.detailsButtonKey));
+      await tester.pumpAndSettle();
+      expect(find.text('最近操作：查看详情'), findsOneWidget);
+    });
   });
 }
