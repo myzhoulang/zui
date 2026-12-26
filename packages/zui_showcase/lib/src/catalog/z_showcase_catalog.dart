@@ -26,6 +26,8 @@ abstract final class ZShowcaseCatalog {
   static const String tabs = '/components/tabs';
   static const String tabBar = '/components/tab-bar';
   static const String indexBar = '/components/index-bar';
+  static const String sideBar = '/components/side-bar';
+  static const String backTop = '/components/back-top';
   static const String dropdownMenu = '/components/dropdown-menu';
   static const String appBar = '/components/app-bar';
   static const String bottomBar = '/components/bottom-bar';
@@ -50,6 +52,11 @@ abstract final class ZShowcaseCatalog {
   static const String dialog = '/components/dialog';
   static const String toast = '/components/toast';
   static const String bottomSheet = '/components/bottom-sheet';
+  static const String popover = '/components/popover';
+  static const String tooltip = '/components/tooltip';
+  static const String imagePreview = '/components/image-preview';
+  static const String floatingPanel = '/components/floating-panel';
+  static const String shareSheet = '/components/share-sheet';
   static const String swipeCell = '/components/swipe-cell';
   static const String pullRefresh = '/components/pull-refresh';
   static const String pageSkeleton = '/components/page-skeleton';
@@ -190,6 +197,16 @@ abstract final class ZShowcaseCatalog {
           labelEn: 'IndexBar & Sticky',
         ),
         ZShowcaseEntry(
+          route: sideBar,
+          labelZh: 'SideBar 侧边导航',
+          labelEn: 'SideBar',
+        ),
+        ZShowcaseEntry(
+          route: backTop,
+          labelZh: 'BackTop 回到顶部',
+          labelEn: 'BackTop',
+        ),
+        ZShowcaseEntry(
           route: dropdownMenu,
           labelZh: 'DropdownMenu 下拉菜单',
           labelEn: 'DropdownMenu',
@@ -320,6 +337,31 @@ abstract final class ZShowcaseCatalog {
           route: bottomSheet,
           labelZh: 'BottomSheet 底部弹窗',
           labelEn: 'BottomSheet',
+        ),
+        ZShowcaseEntry(
+          route: popover,
+          labelZh: 'Popover 气泡弹出框',
+          labelEn: 'Popover',
+        ),
+        ZShowcaseEntry(
+          route: tooltip,
+          labelZh: 'Tooltip 文字提示',
+          labelEn: 'Tooltip',
+        ),
+        ZShowcaseEntry(
+          route: imagePreview,
+          labelZh: 'ImagePreview 图片预览',
+          labelEn: 'ImagePreview',
+        ),
+        ZShowcaseEntry(
+          route: floatingPanel,
+          labelZh: 'FloatingPanel 浮动面板',
+          labelEn: 'FloatingPanel',
+        ),
+        ZShowcaseEntry(
+          route: shareSheet,
+          labelZh: 'ShareSheet 分享面板',
+          labelEn: 'ShareSheet',
         ),
         ZShowcaseEntry(
           route: swipeCell,

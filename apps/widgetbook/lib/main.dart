@@ -919,6 +919,90 @@ class ZuiWidgetbookApp extends StatelessWidget {
               ],
             ),
             WidgetbookComponent(
+              name: 'ZPopover',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Light, Dark & Custom Slot',
+                  builder: (context) => const SingleChildScrollView(
+                    padding: EdgeInsets.all(ZSpacing.s4),
+                    child: ZPopoverShowcase(),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZTooltip',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Tap & Long Press',
+                  builder: (context) => const SingleChildScrollView(
+                    padding: EdgeInsets.all(ZSpacing.s4),
+                    child: ZTooltipShowcase(),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZImagePreview',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Fullscreen Gallery',
+                  builder: (context) => const SingleChildScrollView(
+                    padding: EdgeInsets.all(ZSpacing.s4),
+                    child: ZImagePreviewShowcase(),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZFloatingPanel',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Draggable Multi-Anchor',
+                  builder: (context) => const SingleChildScrollView(
+                    padding: EdgeInsets.all(ZSpacing.s4),
+                    child: ZFloatingPanelShowcase(),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZShareSheet',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Single & Multi-Row',
+                  builder: (context) => const SingleChildScrollView(
+                    padding: EdgeInsets.all(ZSpacing.s4),
+                    child: ZShareSheetShowcase(),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZBackTop',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Scroll Threshold',
+                  builder: (context) => const SingleChildScrollView(
+                    padding: EdgeInsets.all(ZSpacing.s4),
+                    child: ZBackTopShowcase(),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
+              name: 'ZSideBar',
+              useCases: [
+                WidgetbookUseCase(
+                  name: 'Categories & Badges',
+                  builder: (context) => const SingleChildScrollView(
+                    padding: EdgeInsets.all(ZSpacing.s4),
+                    child: ZSideBarShowcase(),
+                  ),
+                ),
+              ],
+            ),
+            WidgetbookComponent(
               name: ZShowcaseCatalog.travelPageSkeletonTitleEn,
               useCases: [
                 WidgetbookUseCase(

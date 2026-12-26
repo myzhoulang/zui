@@ -41,6 +41,9 @@ void main() {
       expect(l10n.travelBusinessTrip, '因公出行');
       expect(l10n.privacyAgree, '同意并继续');
       expect(l10n.imageLoadFailed, '图片加载失败');
+      expect(l10n.imagePreviewSemanticLabel, '图片预览');
+      expect(l10n.backTopSemanticLabel, '返回顶部');
+      expect(l10n.floatingPanelDragHandleSemantic, '拖拽调整面板高度');
       expect(l10n.textEllipsisExpand, '展开');
       expect(l10n.textEllipsisCollapse, '收起');
     });
@@ -82,6 +85,9 @@ void main() {
       expect(l10n.travelBusinessTrip, 'Business');
       expect(l10n.privacyAgree, 'Agree & Continue');
       expect(l10n.imageLoadFailed, 'Image failed to load');
+      expect(l10n.imagePreviewSemanticLabel, 'Image preview');
+      expect(l10n.backTopSemanticLabel, 'Back to top');
+      expect(l10n.floatingPanelDragHandleSemantic, 'Drag to resize panel');
       expect(l10n.textEllipsisExpand, 'Expand');
       expect(l10n.textEllipsisCollapse, 'Collapse');
     });

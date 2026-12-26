@@ -4,6 +4,7 @@ import 'package:zui_showcase/zui_showcase.dart';
 
 import '../pages/app_bar_demo_page.dart';
 import '../pages/avatar_demo_page.dart';
+import '../pages/back_top_demo_page.dart';
 import '../pages/badge_demo_page.dart';
 import '../pages/bottom_bar_demo_page.dart';
 import '../pages/bottom_sheet_demo_page.dart';
@@ -19,10 +20,12 @@ import '../pages/divider_demo_page.dart';
 import '../pages/dropdown_menu_demo_page.dart';
 import '../pages/empty_state_demo_page.dart';
 import '../pages/filter_chip_demo_page.dart';
+import '../pages/floating_panel_demo_page.dart';
 import '../pages/form_demo_page.dart';
 import '../pages/form_row_demo_page.dart';
 import '../pages/grid_demo_page.dart';
 import '../pages/image_demo_page.dart';
+import '../pages/image_preview_demo_page.dart';
 import '../pages/index_bar_demo_page.dart';
 import '../pages/input_demo_page.dart';
 import '../pages/list_tile_demo_page.dart';
@@ -31,12 +34,15 @@ import '../pages/notice_banner_demo_page.dart';
 import '../pages/page_skeleton_demo_page.dart';
 import '../pages/passcode_keyboard_demo_page.dart';
 import '../pages/picker_demo_page.dart';
+import '../pages/popover_demo_page.dart';
 import '../pages/progress_demo_page.dart';
 import '../pages/pull_refresh_demo_page.dart';
 import '../pages/radio_demo_page.dart';
 import '../pages/rate_demo_page.dart';
 import '../pages/result_demo_page.dart';
 import '../pages/search_bar_demo_page.dart';
+import '../pages/share_sheet_demo_page.dart';
+import '../pages/side_bar_demo_page.dart';
 import '../pages/skeleton_demo_page.dart';
 import '../pages/slider_demo_page.dart';
 import '../pages/step_timeline_demo_page.dart';
@@ -49,6 +55,7 @@ import '../pages/tabs_demo_page.dart';
 import '../pages/tag_demo_page.dart';
 import '../pages/text_ellipsis_demo_page.dart';
 import '../pages/toast_demo_page.dart';
+import '../pages/tooltip_demo_page.dart';
 import '../pages/travel_booking_flow_page.dart';
 import '../pages/travel_components_demo_page.dart';
 import '../pages/uploader_demo_page.dart';
@@ -91,6 +98,8 @@ abstract final class AppRoutes {
   static const String tabs = ZShowcaseCatalog.tabs;
   static const String tabBar = ZShowcaseCatalog.tabBar;
   static const String indexBar = ZShowcaseCatalog.indexBar;
+  static const String sideBar = ZShowcaseCatalog.sideBar;
+  static const String backTop = ZShowcaseCatalog.backTop;
   static const String dropdownMenu = ZShowcaseCatalog.dropdownMenu;
   static const String appBar = ZShowcaseCatalog.appBar;
   static const String bottomBar = ZShowcaseCatalog.bottomBar;
@@ -115,6 +124,11 @@ abstract final class AppRoutes {
   static const String dialog = ZShowcaseCatalog.dialog;
   static const String toast = ZShowcaseCatalog.toast;
   static const String bottomSheet = ZShowcaseCatalog.bottomSheet;
+  static const String popover = ZShowcaseCatalog.popover;
+  static const String tooltip = ZShowcaseCatalog.tooltip;
+  static const String imagePreview = ZShowcaseCatalog.imagePreview;
+  static const String floatingPanel = ZShowcaseCatalog.floatingPanel;
+  static const String shareSheet = ZShowcaseCatalog.shareSheet;
   static const String swipeCell = ZShowcaseCatalog.swipeCell;
   static const String pullRefresh = ZShowcaseCatalog.pullRefresh;
   static const String pageSkeleton = ZShowcaseCatalog.pageSkeleton;
@@ -155,6 +169,8 @@ abstract final class AppRoutes {
       tabs => (_) => TabsDemoPage(themeController: themeController),
       tabBar => (_) => TabBarDemoPage(themeController: themeController),
       indexBar => (_) => IndexBarDemoPage(themeController: themeController),
+      sideBar => (_) => SideBarDemoPage(themeController: themeController),
+      backTop => (_) => BackTopDemoPage(themeController: themeController),
       dropdownMenu => (_) =>
           DropdownMenuDemoPage(themeController: themeController),
       appBar => (_) => AppBarDemoPage(themeController: themeController),
@@ -184,6 +200,13 @@ abstract final class AppRoutes {
       toast => (_) => ToastDemoPage(themeController: themeController),
       bottomSheet => (_) =>
           BottomSheetDemoPage(themeController: themeController),
+      popover => (_) => PopoverDemoPage(themeController: themeController),
+      tooltip => (_) => TooltipDemoPage(themeController: themeController),
+      imagePreview => (_) =>
+          ImagePreviewDemoPage(themeController: themeController),
+      floatingPanel => (_) =>
+          FloatingPanelDemoPage(themeController: themeController),
+      shareSheet => (_) => ShareSheetDemoPage(themeController: themeController),
       swipeCell => (_) => SwipeCellDemoPage(themeController: themeController),
       pullRefresh => (_) =>
           PullRefreshDemoPage(themeController: themeController),

@@ -60,6 +60,9 @@ class ZLocalizationsZh extends ZLocalizations {
   String get approvalReject => '驳回';
 
   @override
+  String get backTopSemanticLabel => '返回顶部';
+
+  @override
   String get bannerWarning => '受台风影响，部分列车停运';
 
   @override
@@ -183,7 +186,13 @@ class ZLocalizationsZh extends ZLocalizations {
   String get fieldRequired => '必填';
 
   @override
+  String get floatingPanelDragHandleSemantic => '拖拽调整面板高度';
+
+  @override
   String get imageLoadFailed => '图片加载失败';
+
+  @override
+  String get imagePreviewSemanticLabel => '图片预览';
 
   @override
   String get journeyDirect => '直达';

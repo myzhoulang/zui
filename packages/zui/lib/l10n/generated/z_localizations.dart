@@ -200,6 +200,12 @@ abstract class ZLocalizations {
   /// **'驳回'**
   String get approvalReject;
 
+  /// No description provided for @backTopSemanticLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回顶部'**
+  String get backTopSemanticLabel;
+
   /// No description provided for @bannerWarning.
   ///
   /// In zh, this message translates to:
@@ -446,11 +452,23 @@ abstract class ZLocalizations {
   /// **'必填'**
   String get fieldRequired;
 
+  /// No description provided for @floatingPanelDragHandleSemantic.
+  ///
+  /// In zh, this message translates to:
+  /// **'拖拽调整面板高度'**
+  String get floatingPanelDragHandleSemantic;
+
   /// No description provided for @imageLoadFailed.
   ///
   /// In zh, this message translates to:
   /// **'图片加载失败'**
   String get imageLoadFailed;
+
+  /// No description provided for @imagePreviewSemanticLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'图片预览'**
+  String get imagePreviewSemanticLabel;
 
   /// No description provided for @journeyDirect.
   ///

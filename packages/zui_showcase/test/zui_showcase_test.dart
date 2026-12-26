@@ -448,4 +448,47 @@ void main() {
       }
     });
   });
+
+  group('Wave 8 showcases', () {
+    testWidgets('renders all 7 Wave 8 showcases in Chinese and English',
+        (tester) async {
+      final showcases = <(Widget, String, String)>[
+        (const ZPopoverShowcase(), '浅色与深色气泡菜单', 'Light & Dark Popover'),
+        (const ZTooltipShowcase(), '点击与长按提示', 'Tap & Long-Press Tooltips'),
+        (const ZImagePreviewShowcase(), '全屏缩放与多图画廊', 'Fullscreen Gallery'),
+        (
+          const ZFloatingPanelShowcase(),
+          '多锚点拖拽面板',
+          'Draggable Multi-Anchor Panel',
+        ),
+        (
+          const ZShareSheetShowcase(),
+          '单行与多行分享面板',
+          'Single & Multi-Row Share Sheet',
+        ),
+        (
+          const ZBackTopShowcase(),
+          '滚动阈值浮现与回到顶部',
+          'Scroll Threshold & Back Top',
+        ),
+        (
+          const ZSideBarShowcase(),
+          '垂直分类导航与徽标',
+          'Vertical Categories & Badges',
+        ),
+      ];
+
+      for (final (widget, zhText, enText) in showcases) {
+        await tester.pumpWidget(_wrapApp(child: widget));
+        await tester.pumpAndSettle();
+        expect(find.text(zhText), findsOneWidget);
+
+        await tester.pumpWidget(
+          _wrapApp(locale: ZLocaleController.enUS, child: widget),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(enText), findsOneWidget);
+      }
+    });
+  });
 }

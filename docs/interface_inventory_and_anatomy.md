@@ -80,15 +80,15 @@
 
 #### C. 基于 `ZAnchoredOverlay` 的浮层与导航族（7 项）
 
-| 拟建组件 | 对标三方 & 宿主边界 | 冻结 `ZTokens` 映射 | 是否需独立 `*Tokens` | 建议归属目录 |
+| 拟建组件 | 对标三方 & 宿主边界 | 冻结 `ZTokens` 映射 | 是否需独立 `*Tokens` | 建议归属目录 / 状态 |
 | :--- | :--- | :--- | :--- | :--- |
-| `ZPopover` | `Popover` / `TPopover` / `Popover`（基于 `ZAnchoredOverlay`） | `surface`、`textPrimary`、`border`、`ZTokens.scrim` | 按需（气泡阴影与箭头发色） | `components/feedback/` |
-| `ZTooltip` | 轻量说明气泡（基于 `ZAnchoredOverlay`） | `textPrimary`（深底）、`surface`（反色文字） | 否（直连 `ZTokens`） | `components/feedback/` |
-| `ZImagePreview` | `ImagePreview` / `TImageViewer` / `ImageViewer`（关联 `NATIVE-007` Port） | `ZTokens.pureDark`、`ZTokens.pureLight`、`ZTokens.scrim` | 否（直连 `ZTokens`） | `components/feedback/` |
-| `ZFloatingPanel` | `FloatingPanel` / — / `FloatingPanel`（契合 `features/ride/` 地图页） | `surface`、`border`、`textPrimary`、`textSecondary` | 按需（拖拽把手对比度派生） | `components/feedback/` |
-| `ZBackTop` | `BackTop` / `TBackTop` / — | `surface`、`border`、`textPrimary`、`primary` | 否（直连 `ZTokens`） | `components/navigation/` |
-| `ZSideBar` | `Sidebar` / `TSideBar` / `SideBar` | `bgPage`、`surface`、`primary`、`textPrimary`、`textSecondary` | 否（直连 `ZTokens`） | `components/navigation/` |
-| `ZShareSheet` | `ShareSheet` / — / —（关联 `NATIVE-013` Port，复用 `ZBottomSheet`） | `surface`、`bgPage`、`border`、`textPrimary`、`textSecondary` | 否（复用 `ZBottomSheetTokens`） | `components/feedback/` |
+| `ZPopover` | `Popover` / `TPopover` / `Popover`（基于 `ZAnchoredOverlay`） | `surface`、`textPrimary`、`border`、`ZTokens.scrim` | 否（直连 `ZTokens`） | `components/feedback/`（**Wave 8 已落地**） |
+| `ZTooltip` | 轻量说明气泡（基于 `ZAnchoredOverlay`） | `textPrimary`（深底）、`surface`（反色文字） | 否（直连 `ZTokens`） | `components/feedback/`（**Wave 8 已落地**） |
+| `ZImagePreview` | `ImagePreview` / `TImageViewer` / `ImageViewer`（关联 `NATIVE-007` Port） | `ZTokens.pureDark`、`ZTokens.pureLight`、`ZTokens.scrim` | 否（直连 `ZTokens`） | `components/feedback/`（**Wave 8 已落地**） |
+| `ZFloatingPanel` | `FloatingPanel` / — / `FloatingPanel`（契合 `features/ride/` 地图页） | `surface`、`border`、`textPrimary`、`textSecondary` | 否（直连 `ZTokens`） | `components/feedback/`（**Wave 8 已落地**） |
+| `ZBackTop` | `BackTop` / `TBackTop` / — | `surface`、`border`、`textPrimary`、`primary` | 否（直连 `ZTokens`） | `components/navigation/`（**Wave 8 已落地**） |
+| `ZSideBar` | `Sidebar` / `TSideBar` / `SideBar` | `bgPage`、`surface`、`primary`、`textPrimary`、`textSecondary` | 否（直连 `ZTokens`） | `components/navigation/`（**Wave 8 已落地**） |
+| `ZShareSheet` | `ShareSheet` / — / —（关联 `NATIVE-013` Port，复用 `ZBottomSheet`） | `surface`、`bgPage`、`border`、`textPrimary`、`textSecondary` | 否（复用 `ZBottomSheetTokens`） | `components/feedback/`（**Wave 8 已落地**） |
 
 ### 3.2 White-Label Recipes 缺口（进 `packages/zui/lib/src/features/`）
 
