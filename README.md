@@ -38,10 +38,10 @@ zui/
 
 ### 通用组件（`packages/zui/lib/src/components/`）
 - **基础（`basic/`）**：`ZBadge`、`ZBaseButton`、`ZTag`
-- **表单（`form/`）**：`ZCalendarSheet`、`ZCascaderSheet`、`ZCheckbox` / `ZCheckboxGroup(max)`、`ZDateTimePickerSheet`、`ZFilterChip` / `ZFilterChipGroup`、`ZForm` / `ZFormGroup` / `ZFormField`、`ZFormRow`、`ZNumberKeyboard`、`ZPasscodeInput`、`ZPicker` / `ZPickerSheet`、`ZRadio` / `ZRadioGroup`、`ZRate`、`ZSearchBar`、`ZSlider` / `ZRangeSlider`、`ZStepper`、`ZSwitch`、`ZUploader`
-- **导航（`navigation/`）**：`ZAppBar`、`ZBottomBar`、`ZDropdownMenu`、`ZTabBar`、`ZTabs`
-- **展示（`display/`）**：`ZCollapse`、`ZListTile`、`ZStepTimeline`
-- **反馈（`feedback/`）**：`ZBottomSheet`、`ZDialog`、`ZEmptyState`、`ZLoadMore`、`ZNoticeBanner`、`ZPullRefresh`、`ZSkeleton`、`ZSwipeCell`、`ZToast`
+- **表单（`form/`）**：`ZCalendarSheet`、`ZCascaderSheet`、`ZCheckbox` / `ZCheckboxGroup(max)`、`ZDateTimePickerSheet`、`ZFilterChip` / `ZFilterChipGroup`、`ZForm` / `ZFormGroup` / `ZFormField`、`ZFormRow`、`ZInput` / `ZTextArea`、`ZNumberKeyboard`、`ZPasscodeInput`、`ZPicker` / `ZPickerSheet`、`ZRadio` / `ZRadioGroup`、`ZRate`、`ZSearchBar`、`ZSlider` / `ZRangeSlider`、`ZStepper`、`ZSwitch`、`ZUploader`
+- **导航（`navigation/`）**：`ZAppBar`、`ZBackTop`、`ZBottomBar`、`ZDropdownMenu`、`ZIndexBar`、`ZSideBar`、`ZTabBar`、`ZTabs`
+- **展示（`display/`）**：`ZAvatar` / `ZAvatarGroup`、`ZCard`、`ZCollapse`、`ZCountDown`、`ZDivider`、`ZGrid`、`ZImage`、`ZListTile`、`ZProgress`、`ZStepTimeline`、`ZStickyHeader`、`ZSwiper`、`ZTextEllipsis`、`ZWatermark`
+- **反馈（`feedback/`）**：`ZBottomSheet`、`ZDialog`、`ZEmptyState`、`ZFloatingPanel`、`ZImagePreview`、`ZLoadMore`、`ZNoticeBanner`、`ZPopover`、`ZPullRefresh`、`ZResult`、`ZShareSheet`、`ZSkeleton`、`ZSwipeCell`、`ZToast`、`ZTooltip`
 
 ### 业务特性组件（`packages/zui/lib/src/features/`）
 - **打车出行（`ride/`）**：`CenterPickupPin`、`DriverStatusCard`、`RideOrderStage`

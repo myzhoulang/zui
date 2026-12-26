@@ -1,0 +1,134 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zui/zui.dart';
+
+void main() {
+  Widget wrap(Widget child) {
+    return MaterialApp(
+      theme: ZTokens.fromPrimary(const Color(0xFF1EAD6F)).toMaterialTheme(),
+      home: Scaffold(
+        body: SizedBox(
+          width: 360,
+          height: 360,
+          child: child,
+        ),
+      ),
+    );
+  }
+
+  testWidgets('taps index letter, shows bubble, auto-hides, and disposes',
+      (tester) async {
+    String? selected;
+    final sections = [
+      for (final ch in ['A', 'B', 'C', 'D'])
+        ZIndexBarSection(
+          index: ch,
+          children: [
+            for (var i = 0; i < 4; i++)
+              SizedBox(
+                height: 44,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('$ch-$i'),
+                ),
+              ),
+          ],
+        ),
+    ];
+
+    await tester.pumpWidget(
+      wrap(
+        ZIndexBar(
+          sections: sections,
+          onIndexSelected: (idx) => selected = idx,
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(ZIndexBar.indexKey('C')));
+    await tester.pump();
+    expect(selected, 'C');
+    expect(find.byKey(ZIndexBar.bubbleKey), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 650));
+    expect(find.byKey(ZIndexBar.bubbleKey), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dragging sidebar updates active index', (tester) async {
+    final selections = <String>[];
+    final sections = [
+      for (final ch in ['A', 'B', 'C', 'D', 'E'])
+        ZIndexBarSection(
+          index: ch,
+          children: [
+            SizedBox(height: 80, child: Text('分组 $ch')),
+          ],
+        ),
+    ];
+
+    await tester.pumpWidget(
+      wrap(
+        ZIndexBar(
+          sections: sections,
+          onIndexSelected: selections.add,
+        ),
+      ),
+    );
+
+    final topRect = tester.getRect(find.byKey(ZIndexBar.indexKey('A')));
+    final bottomRect = tester.getRect(find.byKey(ZIndexBar.indexKey('E')));
+    final gesture = await tester.startGesture(topRect.center);
+    await gesture.moveTo(bottomRect.center);
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 700));
+
+    expect(selections, isNotEmpty);
+    expect(selections.last, 'E');
+  });
+
+  testWidgets('taps offscreen section letter and scrolls it into view',
+      (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final sections = [
+      for (final ch in ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'])
+        ZIndexBarSection(
+          index: ch,
+          children: [
+            for (var i = 0; i < 4; i++)
+              SizedBox(
+                height: 48,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('$ch-$i'),
+                ),
+              ),
+          ],
+        ),
+    ];
+
+    await tester.pumpWidget(
+      wrap(
+        ZIndexBar(
+          controller: controller,
+          sections: sections,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(controller.offset, 0.0);
+    expect(find.text('J-0'), findsNothing);
+
+    await tester.tap(find.byKey(ZIndexBar.indexKey('J')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pump(const Duration(milliseconds: 650));
+
+    expect(controller.offset, greaterThan(0.0));
+    expect(find.text('J-0'), findsOneWidget);
+  });
+}

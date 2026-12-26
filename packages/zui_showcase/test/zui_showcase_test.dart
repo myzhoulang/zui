@@ -357,4 +357,176 @@ void main() {
       expect(find.text('Driver is 1.1 km away · ETA 3 min'), findsOneWidget);
     });
   });
+
+  group('Wave 6 display showcases', () {
+    testWidgets('renders all 7 display showcases in Chinese and English',
+        (tester) async {
+      final showcases = <(Widget, String, String)>[
+        (const ZDividerShowcase(), '基础实线与虚线', 'Solid & Dashed'),
+        (const ZCardShowcase(), '三种表面形态', 'Surface Variants'),
+        (const ZAvatarShowcase(), '五档预设尺寸', 'Preset Sizes'),
+        (const ZImageShowcase(), '裁切形态', 'Shapes'),
+        (const ZProgressShowcase(), '线性进度与语义状态', 'Linear & Status'),
+        (const ZCountDownShowcase(), '基础格式与色块样式', 'Formats & Block Variant'),
+        (
+          const ZTextEllipsisShowcase(),
+          '默认 2 行折叠与展开',
+          '2-Line Collapse & Expand',
+        ),
+      ];
+
+      for (final (widget, zhText, enText) in showcases) {
+        await tester.pumpWidget(_wrapApp(child: widget));
+        await tester.pumpAndSettle();
+        expect(find.text(zhText), findsOneWidget);
+
+        await tester.pumpWidget(
+          _wrapApp(locale: ZLocaleController.enUS, child: widget),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(enText), findsOneWidget);
+      }
+    });
+
+    testWidgets('ZCardShowcase and ZProgressShowcase respond to taps',
+        (tester) async {
+      await tester.pumpWidget(_wrapApp(child: const ZCardShowcase()));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('已点击 0 次'),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('已点击 0 次'));
+      await tester.pumpAndSettle();
+      expect(find.text('已点击 1 次'), findsOneWidget);
+
+      await tester.pumpWidget(_wrapApp(child: const ZProgressShowcase()));
+      await tester.pumpAndSettle();
+      expect(find.text('60%'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('+15%'),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('+15%'));
+      await tester.pumpAndSettle();
+      expect(find.text('75%'), findsOneWidget);
+    });
+  });
+
+  group('Wave 7 showcases', () {
+    testWidgets('renders all 6 Wave 7 showcases in Chinese and English',
+        (tester) async {
+      final showcases = <(Widget, String, String)>[
+        (const ZGridShowcase(), '基础四列宫格', '4-Column Grid'),
+        (const ZSwiperShowcase(), '基础轮播与控制器', 'Basic Swiper & Controls'),
+        (const ZResultShowcase(), '切换状态', 'Switch Status'),
+        (const ZWatermarkShowcase(), '多行防截屏水印', 'Multi-line Watermark'),
+        (
+          const ZIndexBarShowcase(),
+          '吸顶分组与字母索引',
+          'Sticky Headers & Index Bar',
+        ),
+        (
+          const ZInputShowcase(),
+          '独立输入框（三种形态）',
+          'Standalone Input Variants',
+        ),
+      ];
+
+      for (final (widget, zhText, enText) in showcases) {
+        await tester.pumpWidget(_wrapApp(child: widget));
+        await tester.pumpAndSettle();
+        expect(find.text(zhText), findsOneWidget);
+
+        await tester.pumpWidget(
+          _wrapApp(locale: ZLocaleController.enUS, child: widget),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(enText), findsOneWidget);
+      }
+    });
+  });
+
+  group('Wave 8 showcases', () {
+    testWidgets('renders all 7 Wave 8 showcases in Chinese and English',
+        (tester) async {
+      final showcases = <(Widget, String, String)>[
+        (const ZPopoverShowcase(), '浅色与深色气泡菜单', 'Light & Dark Popover'),
+        (const ZTooltipShowcase(), '点击与长按提示', 'Tap & Long-Press Tooltips'),
+        (const ZImagePreviewShowcase(), '全屏缩放与多图画廊', 'Fullscreen Gallery'),
+        (
+          const ZFloatingPanelShowcase(),
+          '多锚点拖拽面板',
+          'Draggable Multi-Anchor Panel',
+        ),
+        (
+          const ZShareSheetShowcase(),
+          '单行与多行分享面板',
+          'Single & Multi-Row Share Sheet',
+        ),
+        (
+          const ZBackTopShowcase(),
+          '滚动阈值浮现与回到顶部',
+          'Scroll Threshold & Back Top',
+        ),
+        (
+          const ZSideBarShowcase(),
+          '垂直分类导航与徽标',
+          'Vertical Categories & Badges',
+        ),
+      ];
+
+      for (final (widget, zhText, enText) in showcases) {
+        await tester.pumpWidget(_wrapApp(child: widget));
+        await tester.pumpAndSettle();
+        expect(find.text(zhText), findsOneWidget);
+
+        await tester.pumpWidget(
+          _wrapApp(locale: ZLocaleController.enUS, child: widget),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(enText), findsOneWidget);
+      }
+    });
+
+    testWidgets(
+        'ZInputShowcase binds errorText to phone field, ZWatermarkShowcase counts pass-through taps, and ZResultShowcase handles action tap',
+        (tester) async {
+      await tester.pumpWidget(_wrapApp(child: const ZInputShowcase()));
+      await tester.pumpAndSettle();
+      final phoneField = find.descendant(
+        of: find.byKey(ZInputShowcase.phoneInputKey),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(phoneField, '12');
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(ZInputShowcase.phoneInputKey),
+          matching: find.text('至少输入 4 位字符'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(_wrapApp(child: const ZWatermarkShowcase()));
+      await tester.pumpAndSettle();
+      expect(find.text('已穿透点击 0 次'), findsOneWidget);
+      await tester.tap(find.byKey(ZWatermarkShowcase.actionButtonKey));
+      await tester.pumpAndSettle();
+      expect(find.text('已穿透点击 1 次'), findsOneWidget);
+
+      await tester.pumpWidget(_wrapApp(child: const ZResultShowcase()));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(ZResultShowcase.detailsButtonKey),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byKey(ZResultShowcase.detailsButtonKey));
+      await tester.pumpAndSettle();
+      expect(find.text('最近操作：查看详情'), findsOneWidget);
+    });
+  });
 }

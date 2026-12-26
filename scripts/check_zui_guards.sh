@@ -22,17 +22,20 @@ check_absent() {
 }
 
 check_absent \
-  "No hardcoded Color(0x...) in components, internal helpers, or component tokens" \
+  "No hardcoded Color(0x...) in components, internal helpers, features, or component tokens" \
   'Color\(0x' \
   packages/zui/lib/src/components \
   packages/zui/lib/src/internal \
-  packages/zui/lib/src/core/theme/z_component_tokens.dart
+  packages/zui/lib/src/features \
+  packages/zui/lib/src/core/theme/z_component_tokens.dart \
+  packages/zui/lib/src/core/theme/component_tokens
 
 check_absent \
-  "No raw TextStyle(...) in components or internal helpers" \
+  "No raw TextStyle(...) in components, internal helpers, or features" \
   'TextStyle\(' \
   packages/zui/lib/src/components \
-  packages/zui/lib/src/internal
+  packages/zui/lib/src/internal \
+  packages/zui/lib/src/features
 
 check_absent \
   "No brand names in packages/zui" \

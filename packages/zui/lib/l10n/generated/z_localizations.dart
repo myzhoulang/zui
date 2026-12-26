@@ -200,6 +200,12 @@ abstract class ZLocalizations {
   /// **'驳回'**
   String get approvalReject;
 
+  /// No description provided for @backTopSemanticLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回顶部'**
+  String get backTopSemanticLabel;
+
   /// No description provided for @bannerWarning.
   ///
   /// In zh, this message translates to:
@@ -445,6 +451,24 @@ abstract class ZLocalizations {
   /// In zh, this message translates to:
   /// **'必填'**
   String get fieldRequired;
+
+  /// No description provided for @floatingPanelDragHandleSemantic.
+  ///
+  /// In zh, this message translates to:
+  /// **'拖拽调整面板高度'**
+  String get floatingPanelDragHandleSemantic;
+
+  /// No description provided for @imageLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'图片加载失败'**
+  String get imageLoadFailed;
+
+  /// No description provided for @imagePreviewSemanticLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'图片预览'**
+  String get imagePreviewSemanticLabel;
 
   /// No description provided for @journeyDirect.
   ///
@@ -727,6 +751,18 @@ abstract class ZLocalizations {
   /// In zh, this message translates to:
   /// **'待审批'**
   String get tagWarning;
+
+  /// No description provided for @textEllipsisCollapse.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起'**
+  String get textEllipsisCollapse;
+
+  /// No description provided for @textEllipsisExpand.
+  ///
+  /// In zh, this message translates to:
+  /// **'展开'**
+  String get textEllipsisExpand;
 
   /// No description provided for @themeSection.
   ///

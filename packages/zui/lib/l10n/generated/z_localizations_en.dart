@@ -60,6 +60,9 @@ class ZLocalizationsEn extends ZLocalizations {
   String get approvalReject => 'Reject';
 
   @override
+  String get backTopSemanticLabel => 'Back to top';
+
+  @override
   String get bannerWarning => 'Typhoon impact: some trains suspended';
 
   @override
@@ -181,6 +184,15 @@ class ZLocalizationsEn extends ZLocalizations {
 
   @override
   String get fieldRequired => 'Required';
+
+  @override
+  String get floatingPanelDragHandleSemantic => 'Drag to resize panel';
+
+  @override
+  String get imageLoadFailed => 'Image failed to load';
+
+  @override
+  String get imagePreviewSemanticLabel => 'Image preview';
 
   @override
   String get journeyDirect => 'Direct';
@@ -324,6 +336,12 @@ class ZLocalizationsEn extends ZLocalizations {
 
   @override
   String get tagWarning => 'Pending';
+
+  @override
+  String get textEllipsisCollapse => 'Collapse';
+
+  @override
+  String get textEllipsisExpand => 'Expand';
 
   @override
   String get themeSection => 'Theme';
