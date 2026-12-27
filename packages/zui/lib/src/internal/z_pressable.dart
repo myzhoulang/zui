@@ -130,14 +130,16 @@ class _ZPressableState extends State<ZPressable>
         return;
       }
       final created = _controller == null;
+      final enterDuration = ZMotion.duration(context, (m) => m.fast);
+      final exitDuration = ZMotion.duration(context, (m) => m.exitFast);
       final controller = _controller ??= AnimationController(
         vsync: this,
-        duration: reduced ? Duration.zero : ZMotion.fast,
-        reverseDuration: reduced ? Duration.zero : ZMotion.exitFast,
+        duration: enterDuration,
+        reverseDuration: exitDuration,
       );
       controller
-        ..duration = reduced ? Duration.zero : ZMotion.fast
-        ..reverseDuration = reduced ? Duration.zero : ZMotion.exitFast;
+        ..duration = enterDuration
+        ..reverseDuration = exitDuration;
       _pressed = true;
       if (reduced) {
         controller.value = 1.0;
@@ -152,8 +154,8 @@ class _ZPressableState extends State<ZPressable>
       final controller = _controller;
       if (controller == null) return;
       controller
-        ..duration = reduced ? Duration.zero : ZMotion.fast
-        ..reverseDuration = reduced ? Duration.zero : ZMotion.exitFast;
+        ..duration = ZMotion.duration(context, (m) => m.fast)
+        ..reverseDuration = ZMotion.duration(context, (m) => m.exitFast);
       if (reduced) {
         controller.value = 0.0;
       } else {
@@ -177,12 +179,16 @@ class _ZPressableState extends State<ZPressable>
       if (_hovered) _hovered = false;
       if (_controller != null &&
           (_controller!.value > 0.0 || _controller!.isAnimating)) {
+        _controller!.reverseDuration =
+            ZMotion.duration(context, (m) => m.exitFast);
         _controller!.reverse();
       }
     } else if (!_hasPressDelta) {
       if (_pressed) _pressed = false;
       if (_controller != null &&
           (_controller!.value > 0.0 || _controller!.isAnimating)) {
+        _controller!.reverseDuration =
+            ZMotion.duration(context, (m) => m.exitFast);
         _controller!.reverse();
       }
     }
@@ -232,7 +238,8 @@ class _ZPressableState extends State<ZPressable>
         animation: controller,
         child: inner,
         builder: (context, child) {
-          final t = Curves.easeOutCubic.transform(controller.value);
+          final t =
+              ZMotion.curve(context, (m) => m.effects).transform(controller.value);
           Widget result = child!;
           if (_hasPressOpacityDelta) {
             final opacity =

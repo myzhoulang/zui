@@ -51,12 +51,13 @@ class _ZFilterChipState extends State<ZFilterChip>
     if (oldWidget.selected != widget.selected) {
       _wasSelected = oldWidget.selected;
       if (!ZMotion.isReduced(context)) {
+        final duration = ZMotion.duration(context, (m) => m.fast);
         final controller = _selectController ??= AnimationController(
           vsync: this,
-          duration: ZMotion.fast,
+          duration: duration,
         );
         controller
-          ..duration = ZMotion.fast
+          ..duration = duration
           ..forward(from: 0.0);
       } else {
         _selectController?.stop();
@@ -180,13 +181,15 @@ class _ZFilterChipState extends State<ZFilterChip>
             animation: controller,
             builder: (context, _) {
               final raw = controller.value;
-              final effectsT = ZMotion.effectsCurve.transform(raw);
+              final effectsT =
+                  ZMotion.curve(context, (m) => m.effects).transform(raw);
               final lerpedBg = Color.lerp(prevBgColor, bgColor, effectsT)!;
               final badgeScale = (!widget.disabled &&
                       widget.selected &&
                       !_wasSelected &&
                       ZMotion.shouldAnimateSpatial(context))
-                  ? 0.4 + 0.6 * ZMotion.enterCurve.transform(raw)
+                  ? 0.4 +
+                      0.6 * ZMotion.curve(context, (m) => m.enter).transform(raw)
                   : 1.0;
               return _buildChipContent(
                 context,

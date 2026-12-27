@@ -73,19 +73,31 @@ class _ZTagState extends State<ZTag> with SingleTickerProviderStateMixin {
   }
 
   AnimationController _ensureController() {
+    final enterDuration = ZMotion.duration(context, (m) => m.fast);
+    final exitDuration = ZMotion.duration(context, (m) => m.exitFast);
+    final enterCurve = ZMotion.curve(context, (m) => m.enter);
+    final exitCurve = ZMotion.curve(context, (m) => m.exit);
     final existing = _visibilityController;
-    if (existing != null) return existing;
+    if (existing != null) {
+      existing
+        ..duration = enterDuration
+        ..reverseDuration = exitDuration;
+      _curvedAnimation
+        ?..curve = enterCurve
+        ..reverseCurve = exitCurve;
+      return existing;
+    }
     final controller = AnimationController(
       vsync: this,
-      duration: ZMotion.fast,
-      reverseDuration: ZMotion.exitFast,
+      duration: enterDuration,
+      reverseDuration: exitDuration,
       value: widget.visible ? 0.0 : 1.0,
     )..addStatusListener(_handleVisibilityStatus);
     _visibilityController = controller;
     _curvedAnimation = CurvedAnimation(
       parent: controller,
-      curve: ZMotion.enterCurve,
-      reverseCurve: ZMotion.exitCurve,
+      curve: enterCurve,
+      reverseCurve: exitCurve,
     );
     return controller;
   }
@@ -122,9 +134,7 @@ class _ZTagState extends State<ZTag> with SingleTickerProviderStateMixin {
         return;
       }
 
-      final controller = _ensureController()
-        ..duration = ZMotion.fast
-        ..reverseDuration = ZMotion.exitFast;
+      final controller = _ensureController();
       if (widget.visible) {
         _rendered = true;
         controller.forward();

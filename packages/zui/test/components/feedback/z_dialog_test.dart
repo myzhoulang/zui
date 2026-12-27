@@ -855,5 +855,54 @@ void main() {
       expect(find.text('动画复用测试'), findsNothing);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('route transition reads custom ZMotionScheme durations',
+        (tester) async {
+      final customTokens = ZTokens.fromPrimary(
+        const Color(0xFF1EAD6F),
+        motion: ZMotionScheme.standard.copyWith(
+          fast: const Duration(milliseconds: 280),
+          exitFast: const Duration(milliseconds: 200),
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: customTokens.toMaterialTheme(),
+          locale: ZLocaleController.zhCN,
+          supportedLocales: ZLocaleController.supported,
+          localizationsDelegates: ZLocalizations.localizationsDelegates,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ZBaseButton(
+                label: 'OpenCustom',
+                onPressed: () => ZDialog.alert(
+                  context: context,
+                  title: '自定义弹窗',
+                  message: '验证 ZMotionScheme 时长生效',
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('OpenCustom'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 140));
+      final routeOpacity = tester
+          .widget<FadeTransition>(
+            find
+                .ancestor(
+                  of: find.byType(ZDialog),
+                  matching: find.byType(FadeTransition),
+                )
+                .first,
+          )
+          .opacity;
+      expect(routeOpacity.value, lessThan(1.0));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ZDialog.confirmButtonKey));
+      await tester.pumpAndSettle();
+    });
   });
 }

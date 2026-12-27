@@ -303,5 +303,40 @@ void main() {
         expect(find.text('无动效标签'), findsNothing);
       },
     );
+
+    testWidgets('honors custom ZMotionScheme exitFast duration',
+        (tester) async {
+      final customTokens = ZTokens.fromPrimary(
+        const Color(0xFF1EAD6F),
+        motion: ZMotionScheme.standard.copyWith(
+          fast: const Duration(milliseconds: 300),
+          exitFast: const Duration(milliseconds: 220),
+        ),
+      );
+      var visible = true;
+      late StateSetter setHostState;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: customTokens.toMaterialTheme(),
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                setHostState = setState;
+                return ZTag(label: '自定义时长', visible: visible);
+              },
+            ),
+          ),
+        ),
+      );
+
+      setHostState(() => visible = false);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      // Still visible past default 100ms exitFast because custom exitFast is 220ms.
+      expect(find.text('自定义时长'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('自定义时长'), findsNothing);
+    });
   });
 }

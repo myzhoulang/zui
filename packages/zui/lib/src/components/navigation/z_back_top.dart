@@ -111,7 +111,8 @@ class _ZBackTopState extends State<ZBackTop> {
     final t = context.zTokens;
     final l10n = context.zL10n;
     final hasLabel = widget.label != null && widget.label!.isNotEmpty;
-    final duration = ZMotion.resolve(context, ZMotion.fast);
+    final duration = ZMotion.duration(context, (m) => m.fast);
+    final effectsCurve = ZMotion.curve(context, (m) => m.effects);
     final pressedColor = Color.lerp(t.surface, t.textPrimary, 0.06)!;
     final shadowColor = ZTokens.pureDark.withValues(
       alpha: t.brightness == Brightness.dark ? 0.40 : 0.12,
@@ -183,11 +184,11 @@ class _ZBackTopState extends State<ZBackTop> {
         child: AnimatedOpacity(
           opacity: _visible ? 1.0 : 0.0,
           duration: duration,
-          curve: Curves.easeOutCubic,
+          curve: effectsCurve,
           child: AnimatedScale(
             scale: _visible ? 1.0 : 0.85,
             duration: duration,
-            curve: Curves.easeOutCubic,
+            curve: effectsCurve,
             child: button,
           ),
         ),

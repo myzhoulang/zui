@@ -259,8 +259,8 @@ class ZDialog extends StatelessWidget {
 
     return AnimatedPadding(
       padding: mq.viewInsets,
-      duration: ZMotion.resolve(context, ZMotion.fast),
-      curve: Curves.easeOutCubic,
+      duration: ZMotion.duration(context, (m) => m.fast),
+      curve: ZMotion.curve(context, (m) => m.effects),
       child: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -498,10 +498,10 @@ class _ZDialogRoute<T> extends PopupRoute<T> {
   Color? get barrierColor => fallbackTokens.dialog.scrim;
 
   @override
-  Duration get transitionDuration => ZMotion.fast;
+  Duration get transitionDuration => fallbackTokens.motion.fast;
 
   @override
-  Duration get reverseTransitionDuration => ZMotion.exitFast;
+  Duration get reverseTransitionDuration => fallbackTokens.motion.exitFast;
 
   static final Animatable<double> _scaleTween =
       Tween<double>(begin: 0.94, end: 1.0);
@@ -525,14 +525,20 @@ class _ZDialogRoute<T> extends PopupRoute<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
+    final enterCurve = ZMotion.curve(context, (m) => m.enter);
+    final exitCurve = ZMotion.curve(context, (m) => m.exit);
     if (_curvedAnimation?.parent != animation) {
       _curvedAnimation?.dispose();
       _curvedAnimation = CurvedAnimation(
         parent: animation,
-        curve: ZMotion.enterCurve,
-        reverseCurve: ZMotion.exitCurve,
+        curve: enterCurve,
+        reverseCurve: exitCurve,
       );
       _scaleAnimation = _scaleTween.animate(_curvedAnimation!);
+    } else {
+      _curvedAnimation!
+        ..curve = enterCurve
+        ..reverseCurve = exitCurve;
     }
     if (ZMotion.isReduced(context)) {
       return FadeTransition(
