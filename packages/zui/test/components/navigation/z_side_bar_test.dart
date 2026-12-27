@@ -380,5 +380,95 @@ void main() {
         expect(indicatorY, closeTo(targetY, 1.5));
       },
     );
+
+    testWidgets(
+      'shared sliding pill animates height for unequal items, inherits velocity on rapid retarget, and does not rebuild list items during ticks',
+      (tester) async {
+        var activeIndex = 0;
+        var itemBuildCount = 0;
+        late StateSetter setHostState;
+        const heights = <double>[48, 96, 64];
+
+        await tester.pumpWidget(
+          _wrap(
+            child: SizedBox(
+              height: 400,
+              child: StatefulBuilder(
+                builder: (context, setState) {
+                  setHostState = setState;
+                  return ZSideBar(
+                    activeIndex: activeIndex,
+                    itemMinHeight: 48,
+                    onChanged: (i) => setState(() => activeIndex = i),
+                    itemBuilder: (context, index, item, selected) {
+                      itemBuildCount++;
+                      return SizedBox(
+                        height: heights[index],
+                        child: Center(child: Text(item.label)),
+                      );
+                    },
+                    items: const [
+                      ZSideBarItem(label: '矮项'),
+                      ZSideBarItem(label: '高项'),
+                      ZSideBarItem(label: '中项'),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final indicatorFinder = find.byKey(ZSideBar.indicatorKey(0));
+        final pillFinder = find
+            .ancestor(
+              of: indicatorFinder,
+              matching: find.byType(SizedBox),
+            )
+            .first;
+        expect(tester.getSize(pillFinder).height, closeTo(48, 1.0));
+
+        setHostState(() => activeIndex = 1);
+        await tester.pump();
+        await tester.pump();
+        final buildsBeforeTicks = itemBuildCount;
+
+        await tester.pump(const Duration(milliseconds: 32));
+        final midHeight = tester
+            .getSize(
+              find
+                  .ancestor(
+                    of: find.byKey(ZSideBar.indicatorKey(1)),
+                    matching: find.byType(SizedBox),
+                  )
+                  .first,
+            )
+            .height;
+        expect(midHeight, greaterThan(48));
+        expect(midHeight, lessThan(100));
+        // Spring tick must NOT rebuild ListView item widgets.
+        expect(itemBuildCount, buildsBeforeTicks);
+
+        // Rapidly retarget mid-flight to index 2.
+        setHostState(() => activeIndex = 2);
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 32));
+        await tester.pumpAndSettle();
+        final finalPill = find
+            .ancestor(
+              of: find.byKey(ZSideBar.indicatorKey(2)),
+              matching: find.byType(SizedBox),
+            )
+            .first;
+        expect(tester.getSize(finalPill).height, closeTo(64, 1.0));
+        expect(
+          tester.getCenter(find.byKey(ZSideBar.indicatorKey(2))).dy,
+          closeTo(tester.getCenter(find.byKey(ZSideBar.itemKey(2))).dy, 1.5),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

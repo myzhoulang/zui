@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/theme.dart';
 import '../../internal/z_focus_surface.dart';
+import '../../internal/z_motion_primitives.dart';
 
 /// 按钮快捷类型（Ant Design `type` 语法糖）。
 /// 传入显式 [ZBaseButton.color] 或 [ZBaseButton.variant] 时优先使用显式参数。
@@ -95,13 +97,25 @@ class ZBaseButton extends StatefulWidget {
   final FocusNode? focusNode;
   final bool autofocus;
 
+  /// 测试辅助：返回指定 [ZBaseButton] 状态的按压缩放懒加载 [AnimationController]。
+  @visibleForTesting
+  static AnimationController? debugPressControllerOf(
+    State<ZBaseButton> state,
+  ) {
+    return (state as _ZBaseButtonState)._pressScaleController;
+  }
+
   @override
   State<ZBaseButton> createState() => _ZBaseButtonState();
 }
 
-class _ZBaseButtonState extends State<ZBaseButton> {
+class _ZBaseButtonState extends State<ZBaseButton>
+    with SingleTickerProviderStateMixin {
   static final RegExp _twoChineseChars = RegExp(r'^[\u4e00-\u9fa5]{2}$');
 
+  final GlobalKey _surfaceKey = GlobalKey();
+  AnimationController? _pressScaleController;
+  bool _watchingFirstPressRelease = false;
   late bool _innerLoading;
   bool _hasAnimatedLoading = false;
   Timer? _delayTimer;
@@ -118,6 +132,54 @@ class _ZBaseButtonState extends State<ZBaseButton> {
     }
     if (widget.loading && !_innerLoading) {
       _startDelayTimer();
+    }
+  }
+
+  void _watchFirstPressRelease() {
+    if (_watchingFirstPressRelease) return;
+    _watchingFirstPressRelease = true;
+    GestureBinding.instance.pointerRouter
+        .addGlobalRoute(_handleFirstPressGlobalPointer);
+  }
+
+  void _clearFirstPressReleaseWatch() {
+    if (!_watchingFirstPressRelease) return;
+    _watchingFirstPressRelease = false;
+    GestureBinding.instance.pointerRouter
+        .removeGlobalRoute(_handleFirstPressGlobalPointer);
+  }
+
+  void _handleFirstPressGlobalPointer(PointerEvent event) {
+    if (event is PointerUpEvent || event is PointerCancelEvent) {
+      _clearFirstPressReleaseWatch();
+      if (!mounted) return;
+      _resetPressScale(immediate: ZMotion.isReduced(context));
+      if (_pressed) {
+        setState(() => _pressed = false);
+      }
+    }
+  }
+
+  void _resetPressScale({required bool immediate}) {
+    final controller = _pressScaleController;
+    if (controller == null) return;
+    if (immediate) {
+      if (controller.isAnimating) {
+        controller.stop();
+      }
+      controller.value = 0.0;
+    } else if (controller.value > 0.0 || controller.isAnimating) {
+      controller
+        ..reverseDuration = ZMotion.duration(context, (m) => m.micro)
+        ..reverse();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ZMotion.isReduced(context)) {
+      _resetPressScale(immediate: true);
     }
   }
 
@@ -140,11 +202,17 @@ class _ZBaseButtonState extends State<ZBaseButton> {
         _innerLoading = false;
       }
     }
+    if (widget.disabled || _innerLoading) {
+      _pressed = false;
+      _resetPressScale(immediate: false);
+    }
   }
 
   @override
   void dispose() {
+    _clearFirstPressReleaseWatch();
     _cancelDelayTimer();
+    _pressScaleController?.dispose();
     super.dispose();
   }
 
@@ -627,9 +695,9 @@ class _ZBaseButtonState extends State<ZBaseButton> {
 
     final Widget? styledIcon = _hasAnimatedLoading
         ? AnimatedSwitcher(
-            duration: ZMotion.resolve(context, ZMotion.fast),
-            switchInCurve: ZMotion.enterCurve,
-            switchOutCurve: ZMotion.exitCurve,
+            duration: ZMotion.duration(context, (m) => m.fast),
+            switchInCurve: ZMotion.curve(context, (m) => m.enter),
+            switchOutCurve: ZMotion.curve(context, (m) => m.exit),
             transitionBuilder: (child, animation) => FadeTransition(
               opacity: animation,
               child: ZMotion.shouldAnimateSpatial(context)
@@ -686,8 +754,8 @@ class _ZBaseButtonState extends State<ZBaseButton> {
 
     if (_hasAnimatedLoading) {
       content = AnimatedSize(
-        duration: ZMotion.resolve(context, ZMotion.fast),
-        curve: ZMotion.standardCurve,
+        duration: ZMotion.duration(context, (m) => m.fast),
+        curve: ZMotion.curve(context, (m) => m.standardCurve),
         child: content,
       );
     }
@@ -705,8 +773,8 @@ class _ZBaseButtonState extends State<ZBaseButton> {
     if (_hasAnimatedLoading) {
       buttonBody = AnimatedOpacity(
         opacity: _innerLoading ? 0.65 : 1.0,
-        duration: ZMotion.resolve(context, ZMotion.fast),
-        curve: ZMotion.effectsCurve,
+        duration: ZMotion.duration(context, (m) => m.fast),
+        curve: ZMotion.curve(context, (m) => m.effects),
         child: buttonBody,
       );
     } else if (_innerLoading) {
@@ -718,10 +786,17 @@ class _ZBaseButtonState extends State<ZBaseButton> {
         : isDisabled
             ? SystemMouseCursors.forbidden
             : SystemMouseCursors.basic;
+    final canScale = enabled && !isTextOrLink;
 
     Widget result = ZFocusSurface(
+      key: _surfaceKey,
       disabled: isDisabled || _innerLoading,
-      onTap: enabled ? effectiveAction : null,
+      onTap: enabled && effectiveAction != null
+          ? () {
+              ZHaptics.selectionClick(context);
+              effectiveAction();
+            }
+          : null,
       onLongPress: enabled ? widget.onLongPress : null,
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
@@ -743,10 +818,52 @@ class _ZBaseButtonState extends State<ZBaseButton> {
         if (_hovered != v) setState(() => _hovered = v);
       },
       onHighlightChanged: (v) {
+        final shouldScale = canScale && ZMotion.shouldAnimateSpatial(context);
+        if (v && shouldScale) {
+          final micro = ZMotion.duration(context, (m) => m.micro);
+          if (micro > Duration.zero) {
+            final created = _pressScaleController == null;
+            final controller = _pressScaleController ??= AnimationController(
+              vsync: this,
+              duration: micro,
+              reverseDuration: micro,
+            );
+            controller
+              ..duration = micro
+              ..reverseDuration = micro
+              ..forward();
+            if (created) {
+              _watchFirstPressRelease();
+            }
+          }
+        } else if (!v) {
+          _clearFirstPressReleaseWatch();
+          _resetPressScale(immediate: ZMotion.isReduced(context));
+        }
         if (_pressed != v) setState(() => _pressed = v);
       },
       child: buttonBody,
     );
+
+    final pressScaleController = _pressScaleController;
+    if (pressScaleController != null && canScale) {
+      result = AnimatedBuilder(
+        animation: pressScaleController,
+        child: result,
+        builder: (context, child) {
+          if (!ZMotion.shouldAnimateSpatial(context)) {
+            return child!;
+          }
+          final t = ZMotion.curve(context, (m) => m.effects)
+              .transform(pressScaleController.value);
+          return Transform.scale(
+            scale: 1.0 - 0.03 * t,
+            alignment: Alignment.center,
+            child: child,
+          );
+        },
+      );
+    }
 
     result = Semantics(
       button: !isLink,

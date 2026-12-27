@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zui/src/internal/z_motion_primitives.dart';
 import 'package:zui/zui.dart';
 
 final _themes = <(String, ZTokens)>[
@@ -217,12 +219,18 @@ void main() {
 
       await tester.tap(find.text('Success'));
       await tester.pump();
-      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+      expect(
+        tester.widget<ZStrokePathIcon>(find.byType(ZStrokePathIcon)).preset,
+        ZStrokePathPreset.check,
+      );
       expect(find.text('成功文案'), findsOneWidget);
 
       await tester.tap(find.text('Fail'));
       await tester.pump();
-      expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+      expect(
+        tester.widget<ZStrokePathIcon>(find.byType(ZStrokePathIcon)).preset,
+        ZStrokePathPreset.cross,
+      );
       expect(find.text('失败文案'), findsOneWidget);
 
       await tester.tap(find.text('Custom'));
@@ -288,7 +296,10 @@ void main() {
       );
       await tester.pump();
       expect(find.text('加载完成'), findsOneWidget);
-      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+      expect(
+        tester.widget<ZStrokePathIcon>(find.byType(ZStrokePathIcon)).preset,
+        ZStrokePathPreset.check,
+      );
 
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(ZMotion.fast);
@@ -648,6 +659,87 @@ void main() {
 
         controller.close(immediate: true);
         await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets(
+      'staggers stroke entry, triggers fail micro shake, supports loading->fail, and degrades under disableAnimations',
+      (tester) async {
+        late BuildContext ctx;
+        await tester.pumpWidget(
+          _wrap(
+            Builder(
+              builder: (context) {
+                ctx = context;
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        );
+
+        final failCtrl = ZToast.fail(ctx, '提交失败', duration: Duration.zero);
+        await tester.pump();
+        final iconState =
+            tester.state<State<ZStrokePathIcon>>(find.byType(ZStrokePathIcon));
+        // During initial 80ms stagger delay, stroke progress stays 0.
+        expect(ZStrokePathIcon.debugProgressOf(iconState), 0.0);
+
+        await tester.pump(const Duration(milliseconds: 80));
+        await tester.pump(const Duration(milliseconds: 60));
+        final midStroke = ZStrokePathIcon.debugProgressOf(iconState);
+        expect(midStroke, greaterThan(0.0));
+        expect(midStroke, lessThan(1.0));
+
+        await tester.pump(const Duration(milliseconds: 280));
+        expect(ZStrokePathIcon.debugProgressOf(iconState), 1.0);
+        failCtrl.close(immediate: true);
+        await tester.pump();
+        expect(SchedulerBinding.instance.transientCallbackCount, 0);
+
+        // loading -> fail triggers replay immediately with zero stagger delay.
+        final loadingCtrl = ZToast.loading(ctx, message: '提交中');
+        await tester.pump();
+        loadingCtrl.update(type: ZToastType.fail, message: '网络错误');
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 80));
+        final failIconState =
+            tester.state<State<ZStrokePathIcon>>(find.byType(ZStrokePathIcon));
+        expect(ZStrokePathIcon.debugProgressOf(failIconState), greaterThan(0.0));
+        loadingCtrl.close();
+        await tester.pumpAndSettle();
+        expect(SchedulerBinding.instance.transientCallbackCount, 0);
+
+        // Reduced motion renders complete icon immediately with 0 stroke controller.
+        late BuildContext reducedCtx;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: _themes.first.$2.toMaterialTheme(),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: true),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: Builder(
+                builder: (context) {
+                  reducedCtx = context;
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          ),
+        );
+        final reducedCtrl = ZToast.success(reducedCtx, '已完成');
+        await tester.pump();
+        final reducedIconState =
+            tester.state<State<ZStrokePathIcon>>(find.byType(ZStrokePathIcon));
+        expect(
+          ZStrokePathIcon.debugAnimationControllerOf(reducedIconState),
+          isNull,
+        );
+        expect(ZStrokePathIcon.debugProgressOf(reducedIconState), 1.0);
+        reducedCtrl.close(immediate: true);
+        await tester.pump();
+        expect(SchedulerBinding.instance.transientCallbackCount, 0);
       },
     );
   });

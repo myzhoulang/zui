@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../../core/theme/theme.dart';
 import '../../internal/z_focus_traversal.dart';
+import '../../internal/z_motion_primitives.dart';
 import '../../internal/z_pressable.dart';
 
 /// 选项卡样式类型（对齐 Vant Tabs `type`）。
@@ -71,7 +73,7 @@ class ZTabs extends StatefulWidget {
     this.contentHeight,
     this.navLeft,
     this.navRight,
-    this.duration = ZMotion.normal,
+    this.duration,
     this.animated = false,
     this.swipeable = false,
     this.lazyRender = true,
@@ -107,7 +109,7 @@ class ZTabs extends StatefulWidget {
   final double? contentHeight;
   final Widget? navLeft;
   final Widget? navRight;
-  final Duration duration;
+  final Duration? duration;
   final bool animated;
   final bool swipeable;
   final bool lazyRender;
@@ -121,11 +123,26 @@ class ZTabs extends StatefulWidget {
   final FutureOr<bool> Function(int targetIndex, String? targetName)?
       beforeChange;
 
+  /// 测试辅助：横向 `line` 指示条键。
+  @visibleForTesting
+  static const Key indicatorKey = ValueKey<String>('z_tabs_indicator');
+
   @override
   State<ZTabs> createState() => _ZTabsState();
 }
 
-class _ZTabsState extends State<ZTabs> {
+class _ZTabsState extends State<ZTabs> with SingleTickerProviderStateMixin {
+  static const Curve _leadingCurve = Interval(
+    0.0,
+    0.65,
+    curve: Curves.easeOutCubic,
+  );
+  static const Curve _trailingCurve = Interval(
+    0.25,
+    1.0,
+    curve: Curves.easeInOutCubic,
+  );
+
   late int _activeIndex;
   late Set<int> _renderedIndices;
   late List<GlobalKey> _tabKeys;
@@ -136,15 +153,53 @@ class _ZTabsState extends State<ZTabs> {
   final ScrollController _navScrollController = ScrollController();
   PageController? _pageController;
   ScrollController? _ownedScrollController;
+  AnimationController? _indicatorController;
 
   bool _isProgrammaticScroll = false;
   int _changeToken = 0;
   int _scrollToken = 0;
   bool _pageSwitchingFromTap = false;
 
-  double? _indicatorLeft;
-  double? _indicatorWidth;
+  double? _fromLeft;
+  double? _fromRight;
+  double? _targetLeft;
+  double? _targetRight;
+  bool _movingRight = true;
   double? _lastNavWidth;
+  bool _measureScheduled = false;
+  bool _pendingAnimate = false;
+
+  Duration _effectiveDuration(BuildContext context) => widget.duration != null
+      ? ZMotion.resolve(context, widget.duration!)
+      : ZMotion.duration(context, (m) => m.normal);
+
+  ({double left, double right})? _currentIndicatorBounds() {
+    final targetLeft = _targetLeft;
+    final targetRight = _targetRight;
+    if (targetLeft == null || targetRight == null) return null;
+    final controller = _indicatorController;
+    final fromLeft = _fromLeft;
+    final fromRight = _fromRight;
+    if (controller == null ||
+        fromLeft == null ||
+        fromRight == null ||
+        (!controller.isAnimating && controller.value >= 1.0)) {
+      return (left: targetLeft, right: targetRight);
+    }
+    final t = controller.value.clamp(0.0, 1.0);
+    final leadT = _leadingCurve.transform(t);
+    final trailT = _trailingCurve.transform(t);
+    final double left;
+    final double right;
+    if (_movingRight) {
+      left = fromLeft + (targetLeft - fromLeft) * trailT;
+      right = fromRight + (targetRight - fromRight) * leadT;
+    } else {
+      left = fromLeft + (targetLeft - fromLeft) * leadT;
+      right = fromRight + (targetRight - fromRight) * trailT;
+    }
+    return (left: left, right: math.max(left, right));
+  }
 
   ScrollController get _contentScrollController {
     if (widget.scrollController != null) return widget.scrollController!;
@@ -182,13 +237,29 @@ class _ZTabsState extends State<ZTabs> {
     if (widget.scrollspy) {
       _contentScrollController.addListener(_onContentScroll);
     }
-    _scheduleIndicatorMeasure();
+    _scheduleIndicatorMeasure(animate: false);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ZMotion.isReduced(context) &&
+        _indicatorController != null &&
+        _indicatorController!.isAnimating) {
+      _indicatorController!.stop();
+      _indicatorController!.value = 1.0;
+      _fromLeft = _targetLeft;
+      _fromRight = _targetRight;
+    }
   }
 
   @override
   void didUpdateWidget(ZTabs oldWidget) {
     super.didUpdateWidget(oldWidget);
+    var layoutChanged = false;
+    var activeChanged = false;
     if (widget.tabs.length != oldWidget.tabs.length) {
+      layoutChanged = true;
       _initKeys();
       _activeIndex = _clampIndex(_activeIndex);
       if (!widget.lazyRender || widget.scrollspy) {
@@ -206,6 +277,7 @@ class _ZTabsState extends State<ZTabs> {
         widget.activeIndex != oldWidget.activeIndex) {
       final resolved = _resolveControlledIndex();
       if (resolved != null && resolved != _activeIndex) {
+        activeChanged = true;
         _activeIndex = resolved;
         _renderedIndices.add(_activeIndex);
         _syncControllersAfterSwitch(_activeIndex, animate: true);
@@ -237,7 +309,9 @@ class _ZTabsState extends State<ZTabs> {
       _pageController = null;
     }
 
-    _scheduleIndicatorMeasure();
+    if (layoutChanged || !activeChanged) {
+      _scheduleIndicatorMeasure(animate: activeChanged && !layoutChanged);
+    }
   }
 
   @override
@@ -247,6 +321,7 @@ class _ZTabsState extends State<ZTabs> {
     _ownedScrollController?.dispose();
     _navScrollController.dispose();
     _pageController?.dispose();
+    _indicatorController?.dispose();
     super.dispose();
   }
 
@@ -288,14 +363,20 @@ class _ZTabsState extends State<ZTabs> {
     return null;
   }
 
-  void _scheduleIndicatorMeasure() {
+  void _scheduleIndicatorMeasure({required bool animate}) {
+    _pendingAnimate = _pendingAnimate || animate;
+    if (_measureScheduled) return;
+    _measureScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _measureScheduled = false;
+      final shouldAnimate = _pendingAnimate;
+      _pendingAnimate = false;
       if (!mounted) return;
-      _measureIndicator();
+      _measureIndicator(animate: shouldAnimate);
     });
   }
 
-  void _measureIndicator() {
+  void _measureIndicator({required bool animate}) {
     if (widget.direction != ZTabsDirection.horizontal ||
         widget.type != ZTabsType.line ||
         widget.tabs.isEmpty) {
@@ -311,31 +392,74 @@ class _ZTabsState extends State<ZTabs> {
       return;
     }
     final topLeft = tabBox.localToGlobal(Offset.zero, ancestor: rowBox);
-    final desiredWidth = widget.lineWidth ?? 32.0;
-    final left = topLeft.dx + (tabBox.size.width - desiredWidth) / 2;
-    if (_indicatorLeft != left || _indicatorWidth != desiredWidth) {
+    final desiredWidth = widget.lineWidth ?? context.zTokens.tabs.lineWidth;
+    final nextLeft = topLeft.dx + (tabBox.size.width - desiredWidth) / 2;
+    final nextRight = nextLeft + desiredWidth;
+
+    final current = _currentIndicatorBounds();
+    if (current == null) {
       setState(() {
-        _indicatorLeft = left;
-        _indicatorWidth = desiredWidth;
+        _fromLeft = nextLeft;
+        _fromRight = nextRight;
+        _targetLeft = nextLeft;
+        _targetRight = nextRight;
       });
+      return;
+    }
+
+    final deltaLeft = (current.left - nextLeft).abs();
+    final deltaRight = (current.right - nextRight).abs();
+    if (deltaLeft < 0.5 && deltaRight < 0.5) {
+      return;
+    }
+
+    final effectiveDur = _effectiveDuration(context);
+    if (!animate || effectiveDur <= Duration.zero) {
+      _indicatorController?.stop();
+      _indicatorController?.value = 1.0;
+      setState(() {
+        _fromLeft = nextLeft;
+        _fromRight = nextRight;
+        _targetLeft = nextLeft;
+        _targetRight = nextRight;
+      });
+      return;
+    }
+
+    final created = _indicatorController == null;
+    final controller = _indicatorController ??= AnimationController(
+      vsync: this,
+      duration: effectiveDur,
+    );
+    _fromLeft = current.left;
+    _fromRight = current.right;
+    _targetLeft = nextLeft;
+    _targetRight = nextRight;
+    _movingRight = (nextLeft + nextRight) >= (current.left + current.right);
+    controller
+      ..duration = effectiveDur
+      ..forward(from: 0.0);
+    if (created) {
+      setState(() {});
     }
   }
 
   void _scrollTabIntoView(int index) {
     final ctx = _tabKeys[index].currentContext;
     if (ctx == null) return;
+    final effectiveDur = _effectiveDuration(context);
     unawaited(
       Scrollable.ensureVisible(
         ctx,
         alignment: 0.5,
-        duration: widget.duration,
-        curve: Curves.easeOutCubic,
+        duration: effectiveDur,
+        curve: ZMotion.curve(context, (m) => m.effects),
       ),
     );
   }
 
   void _syncControllersAfterSwitch(int index, {required bool animate}) {
-    _scheduleIndicatorMeasure();
+    _scheduleIndicatorMeasure(animate: animate);
     if (_isHorizontalScrollable ||
         widget.direction == ZTabsDirection.vertical) {
       _scrollTabIntoView(index);
@@ -345,13 +469,14 @@ class _ZTabsState extends State<ZTabs> {
         _pageController!.hasClients &&
         _pageController!.page?.round() != index) {
       _pageSwitchingFromTap = true;
-      if (animate) {
+      final effectiveDur = _effectiveDuration(context);
+      if (animate && effectiveDur > Duration.zero) {
         unawaited(
           _pageController!
               .animateToPage(
                 index,
-                duration: widget.duration,
-                curve: Curves.easeOutCubic,
+                duration: effectiveDur,
+                curve: ZMotion.curve(context, (m) => m.effects),
               )
               .whenComplete(() => _pageSwitchingFromTap = false),
         );
@@ -383,6 +508,8 @@ class _ZTabsState extends State<ZTabs> {
       if (!mounted || token != _changeToken || !allowed) return;
     }
 
+    ZHaptics.selectionClick(context);
+
     if (!_isControlled) {
       setState(() {
         _activeIndex = index;
@@ -406,15 +533,21 @@ class _ZTabsState extends State<ZTabs> {
       _pageSwitchingFromTap = true;
       final controller = _pageController;
       if (controller != null) {
-        unawaited(
-          controller
-              .animateToPage(
-                _activeIndex,
-                duration: widget.duration,
-                curve: Curves.easeOutCubic,
-              )
-              .whenComplete(() => _pageSwitchingFromTap = false),
-        );
+        final effectiveDur = _effectiveDuration(context);
+        if (effectiveDur > Duration.zero) {
+          unawaited(
+            controller
+                .animateToPage(
+                  _activeIndex,
+                  duration: effectiveDur,
+                  curve: ZMotion.curve(context, (m) => m.effects),
+                )
+                .whenComplete(() => _pageSwitchingFromTap = false),
+          );
+        } else {
+          controller.jumpToPage(_activeIndex);
+          _pageSwitchingFromTap = false;
+        }
       }
       widget.onDisabledTap?.call(index, tab.name, tab.title);
       return;
@@ -428,19 +561,27 @@ class _ZTabsState extends State<ZTabs> {
         _pageSwitchingFromTap = true;
         final controller = _pageController;
         if (controller != null) {
-          unawaited(
-            controller
-                .animateToPage(
-                  _activeIndex,
-                  duration: widget.duration,
-                  curve: Curves.easeOutCubic,
-                )
-                .whenComplete(() => _pageSwitchingFromTap = false),
-          );
+          final effectiveDur = _effectiveDuration(context);
+          if (effectiveDur > Duration.zero) {
+            unawaited(
+              controller
+                  .animateToPage(
+                    _activeIndex,
+                    duration: effectiveDur,
+                    curve: ZMotion.curve(context, (m) => m.effects),
+                  )
+                  .whenComplete(() => _pageSwitchingFromTap = false),
+            );
+          } else {
+            controller.jumpToPage(_activeIndex);
+            _pageSwitchingFromTap = false;
+          }
         }
         return;
       }
     }
+
+    ZHaptics.selectionClick(context);
 
     if (!_isControlled) {
       setState(() {
@@ -448,7 +589,7 @@ class _ZTabsState extends State<ZTabs> {
         _renderedIndices.add(index);
       });
     }
-    _scheduleIndicatorMeasure();
+    _scheduleIndicatorMeasure(animate: true);
     if (_isHorizontalScrollable) {
       _scrollTabIntoView(index);
     }
@@ -472,11 +613,16 @@ class _ZTabsState extends State<ZTabs> {
     final token = ++_scrollToken;
     _isProgrammaticScroll = true;
     try {
-      await controller.animateTo(
-        target,
-        duration: widget.duration,
-        curve: Curves.easeOutCubic,
-      );
+      final effectiveDur = _effectiveDuration(context);
+      if (effectiveDur > Duration.zero) {
+        await controller.animateTo(
+          target,
+          duration: effectiveDur,
+          curve: ZMotion.curve(context, (m) => m.effects),
+        );
+      } else {
+        controller.jumpTo(target);
+      }
     } finally {
       if (token == _scrollToken) {
         _isProgrammaticScroll = false;
@@ -535,7 +681,7 @@ class _ZTabsState extends State<ZTabs> {
         _activeIndex = nextIndex;
         _renderedIndices.add(nextIndex);
       });
-      _scheduleIndicatorMeasure();
+      _scheduleIndicatorMeasure(animate: true);
       _scrollTabIntoView(nextIndex);
       widget.onChange?.call(nextIndex);
     }
@@ -796,9 +942,9 @@ class _ZTabsState extends State<ZTabs> {
                     child: _buildTabLabel(context, widget.tabs[i], i, t),
                   ),
                 ),
-                if (_indicatorLeft == null)
+                if (_targetLeft == null)
                   AnimatedContainer(
-                    duration: widget.duration,
+                    duration: _effectiveDuration(context),
                     width: active ? lineW : 0,
                     height: lineH,
                     decoration: BoxDecoration(
@@ -833,24 +979,52 @@ class _ZTabsState extends State<ZTabs> {
       ),
     );
 
+    final indicatorController = _indicatorController;
+    final hasIndicatorBounds = _targetLeft != null && _targetRight != null;
+
     final rowWithIndicator = Stack(
       children: [
         tabRow,
-        if (_indicatorLeft != null && _indicatorWidth != null)
-          AnimatedPositioned(
-            duration: widget.duration,
-            curve: Curves.easeOutCubic,
-            left: _indicatorLeft!,
-            bottom: 0,
-            child: Container(
-              width: _indicatorWidth!,
-              height: lineH,
-              decoration: BoxDecoration(
-                color: indicatorColor,
-                borderRadius: BorderRadius.circular(lineH / 2),
+        if (hasIndicatorBounds)
+          if (indicatorController != null)
+            AnimatedBuilder(
+              animation: indicatorController,
+              builder: (context, child) {
+                final bounds = _currentIndicatorBounds()!;
+                return Positioned(
+                  left: bounds.left,
+                  bottom: 0,
+                  child: SizedBox(
+                    key: ZTabs.indicatorKey,
+                    width: bounds.right - bounds.left,
+                    height: lineH,
+                    child: child,
+                  ),
+                );
+              },
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: indicatorColor,
+                  borderRadius: BorderRadius.circular(lineH / 2),
+                ),
+              ),
+            )
+          else
+            Positioned(
+              left: _targetLeft!,
+              bottom: 0,
+              child: SizedBox(
+                key: ZTabs.indicatorKey,
+                width: math.max(0.0, _targetRight! - _targetLeft!),
+                height: lineH,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: indicatorColor,
+                    borderRadius: BorderRadius.circular(lineH / 2),
+                  ),
+                ),
               ),
             ),
-          ),
       ],
     );
 
@@ -858,7 +1032,7 @@ class _ZTabsState extends State<ZTabs> {
       builder: (context, constraints) {
         if (_lastNavWidth != constraints.maxWidth) {
           _lastNavWidth = constraints.maxWidth;
-          _scheduleIndicatorMeasure();
+          _scheduleIndicatorMeasure(animate: false);
         }
         return scrollable
             ? SingleChildScrollView(
@@ -937,7 +1111,7 @@ class _ZTabsState extends State<ZTabs> {
                             i == _activeIndex ? t.verticalActiveBg : navBg,
                         pressedOpacity: widget.tabs[i].disabled ? 1.0 : 0.85,
                         child: AnimatedContainer(
-                          duration: widget.duration,
+                          duration: _effectiveDuration(context),
                           height: t.verticalItemHeight,
                           child: Stack(
                             alignment: Alignment.center,
@@ -1019,7 +1193,7 @@ class _ZTabsState extends State<ZTabs> {
     }
 
     final switched = AnimatedSwitcher(
-      duration: widget.duration,
+      duration: _effectiveDuration(context),
       transitionBuilder: (child, animation) {
         return FadeTransition(opacity: animation, child: child);
       },

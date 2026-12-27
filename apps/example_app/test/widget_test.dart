@@ -196,7 +196,7 @@ void main() {
     expect(find.text('确认提交差旅申请'), findsOneWidget);
 
     await tester.tap(find.byKey(ZDialog.confirmButtonKey));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
 
     // Arrives at approval detail page with ZStepTimeline.
     expect(find.text('审批进度详情'), findsOneWidget);
@@ -204,9 +204,9 @@ void main() {
 
     // Cancel order via danger ZDialog.confirm.
     await tester.tap(find.byKey(ZBottomBar.primaryButtonKey));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.byKey(ZDialog.confirmButtonKey));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('申请人已取消订单'), findsOneWidget);
   });
 }
