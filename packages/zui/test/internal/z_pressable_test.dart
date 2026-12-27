@@ -620,5 +620,88 @@ void main() {
         await tester.pumpAndSettle();
       },
     );
+
+    testWidgets(
+      'pressedScale shrinks on press, restores on release, and skips spatial scale when disableAnimations is true',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            ZPressable(
+              onTap: () {},
+              pressedScale: 0.96,
+              child: const SizedBox(width: 100, height: 48),
+            ),
+          ),
+        );
+
+        final pressableFinder = find.byType(ZPressable);
+        final state = tester.state<State<ZPressable>>(pressableFinder);
+        expect(ZPressable.debugAnimationControllerOf(state), isNull);
+
+        final gesture = await tester.startGesture(
+          tester.getCenter(pressableFinder),
+        );
+        await tester.pump();
+        final controller = ZPressable.debugAnimationControllerOf(state);
+        expect(controller, isNotNull);
+        expect(controller!.duration, ZMotion.fast);
+
+        await tester.pump(ZMotion.fast);
+        final transform = tester.widget<Transform>(
+          find.descendant(
+            of: pressableFinder,
+            matching: find.byType(Transform),
+          ),
+        );
+        expect(transform.transform.storage[0], closeTo(0.96, 0.001));
+
+        await gesture.up();
+        await tester.pumpAndSettle();
+        final restored = tester.widget<Transform>(
+          find.descendant(
+            of: pressableFinder,
+            matching: find.byType(Transform),
+          ),
+        );
+        expect(restored.transform.storage[0], closeTo(1.0, 0.001));
+
+        // Under disableAnimations: duration becomes zero and no Transform.scale is wrapped.
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: _tokens.toMaterialTheme(),
+            home: MediaQuery(
+              data: const MediaQueryData(disableAnimations: true),
+              child: Scaffold(
+                body: Center(
+                  child: ZPressable(
+                    onTap: () {},
+                    pressedScale: 0.96,
+                    child: const SizedBox(width: 100, height: 48),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final reducedFinder = find.byType(ZPressable);
+        final reducedState = tester.state<State<ZPressable>>(reducedFinder);
+        final reducedGesture = await tester.startGesture(
+          tester.getCenter(reducedFinder),
+        );
+        await tester.pump();
+        final reducedController =
+            ZPressable.debugAnimationControllerOf(reducedState);
+        expect(reducedController!.duration, Duration.zero);
+        expect(
+          find.descendant(
+            of: reducedFinder,
+            matching: find.byType(Transform),
+          ),
+          findsNothing,
+        );
+        await reducedGesture.up();
+        await tester.pumpAndSettle();
+      },
+    );
   });
 }

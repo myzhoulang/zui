@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/theme/z_motion.dart';
+
 /// 锚定浮层的首选展开方位。
 enum ZOverlayPlacement {
   bottom,
@@ -13,6 +15,18 @@ enum ZOverlayPlacement {
   topEnd,
   left,
   right,
+}
+
+/// 锚定浮层的进出场过渡模式。
+enum ZOverlayTransition {
+  /// 无动画，立即显隐。
+  none,
+
+  /// 锚点感知缩放与轻微位移淡入（适用于 Popover / Tooltip）。
+  anchoredPop,
+
+  /// 沿展开方向裁切展开与淡入（适用于 DropdownMenu）。
+  dropdownReveal,
 }
 
 /// 浮层展开期间父级 [Scrollable] 滚动时的联动策略。
@@ -40,7 +54,6 @@ class ZAnchoredOverlayController extends ChangeNotifier {
 
   void _attach() {
     _attached = true;
-    _syncPortal();
   }
 
   void _detach() {
@@ -50,20 +63,10 @@ class ZAnchoredOverlayController extends ChangeNotifier {
     _attached = false;
   }
 
-  void _syncPortal() {
-    if (!_attached) return;
-    if (_isShowing && !_portalController.isShowing) {
-      _portalController.show();
-    } else if (!_isShowing && _portalController.isShowing) {
-      _portalController.hide();
-    }
-  }
-
   /// 显示浮层；已显示时为空操作。
   void show() {
     if (_isShowing) return;
     _isShowing = true;
-    _syncPortal();
     notifyListeners();
   }
 
@@ -71,7 +74,6 @@ class ZAnchoredOverlayController extends ChangeNotifier {
   void hide() {
     if (!_isShowing) return;
     _isShowing = false;
-    _syncPortal();
     notifyListeners();
   }
 
@@ -331,6 +333,7 @@ class ZAnchoredOverlay extends StatefulWidget {
     required this.overlayBuilder,
     this.scrimBuilder,
     this.placement = ZOverlayPlacement.bottomStart,
+    this.transition = ZOverlayTransition.anchoredPop,
     this.allowFlip = true,
     this.matchAnchorWidth = false,
     this.offset = 0.0,
@@ -355,6 +358,7 @@ class ZAnchoredOverlay extends StatefulWidget {
     VoidCallback dismiss,
   )? scrimBuilder;
   final ZOverlayPlacement placement;
+  final ZOverlayTransition transition;
   final bool allowFlip;
   final bool matchAnchorWidth;
   final double offset;
@@ -366,13 +370,27 @@ class ZAnchoredOverlay extends StatefulWidget {
   final double minPreferredExtent;
   final VoidCallback? onDismissed;
 
+  /// 测试辅助：返回指定 [ZAnchoredOverlay] 当前持有的懒加载过渡控制器（首次显示前为 null）。
+  @visibleForTesting
+  static AnimationController? debugTransitionControllerOf(
+    State<ZAnchoredOverlay> state,
+  ) {
+    return (state as _ZAnchoredOverlayState)._transitionController;
+  }
+
   @override
   State<ZAnchoredOverlay> createState() => _ZAnchoredOverlayState();
 }
 
-class _ZAnchoredOverlayState extends State<ZAnchoredOverlay> {
+class _ZAnchoredOverlayState extends State<ZAnchoredOverlay>
+    with SingleTickerProviderStateMixin {
   final GlobalKey _anchorKey = GlobalKey();
   final FocusNode _overlayFocusNode = FocusNode();
+
+  AnimationController? _transitionController;
+  CurvedAnimation? _curvedAnimation;
+  Curve? _lastEnterCurve;
+  Curve? _lastExitCurve;
 
   Rect? _anchorRect;
   Size? _lastOverlaySize;
@@ -385,6 +403,9 @@ class _ZAnchoredOverlayState extends State<ZAnchoredOverlay> {
     widget.controller.addListener(_handleControllerChanged);
     widget.controller._attach();
     if (widget.controller.isShowing) {
+      if (!widget.controller._portalController.isShowing) {
+        widget.controller._portalController.show();
+      }
       _onOverlayShown();
     }
   }
@@ -406,9 +427,10 @@ class _ZAnchoredOverlayState extends State<ZAnchoredOverlay> {
       widget.controller.addListener(_handleControllerChanged);
       widget.controller._attach();
       if (widget.controller.isShowing) {
-        _onOverlayShown();
+        _startShow();
       } else {
-        _detachScrollListener();
+        _disposeTransitionImmediately();
+        _onOverlayHidden();
       }
     } else if (oldWidget.scrollBehavior != widget.scrollBehavior) {
       if (widget.controller.isShowing) {
@@ -424,16 +446,133 @@ class _ZAnchoredOverlayState extends State<ZAnchoredOverlay> {
     _detachScrollListener();
     widget.controller.removeListener(_handleControllerChanged);
     widget.controller._detach();
+    _curvedAnimation?.dispose();
+    _curvedAnimation = null;
+    _transitionController?.removeStatusListener(_handleTransitionStatus);
+    _transitionController?.dispose();
+    _transitionController = null;
     _overlayFocusNode.dispose();
     super.dispose();
+  }
+
+  void _disposeTransitionImmediately() {
+    _curvedAnimation?.dispose();
+    _curvedAnimation = null;
+    _transitionController?.stop();
+    if (widget.controller._portalController.isShowing) {
+      widget.controller._portalController.hide();
+    }
+    if (_transitionController != null) {
+      _transitionController!.value = 0.0;
+    }
+  }
+
+  void _handleTransitionStatus(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed && !widget.controller.isShowing) {
+      if (widget.controller._portalController.isShowing) {
+        widget.controller._portalController.hide();
+      }
+      _onOverlayHidden();
+      if (mounted) {
+        setState(() {});
+      }
+    }
+  }
+
+  Duration _resolveEnterDuration(BuildContext context, ZMotionScheme motion) {
+    return switch (widget.transition) {
+      ZOverlayTransition.none => Duration.zero,
+      ZOverlayTransition.anchoredPop => ZMotion.resolve(context, motion.fast),
+      ZOverlayTransition.dropdownReveal =>
+        ZMotion.resolve(context, motion.normal),
+    };
+  }
+
+  Duration _resolveExitDuration(BuildContext context, ZMotionScheme motion) {
+    if (widget.transition == ZOverlayTransition.none) {
+      return Duration.zero;
+    }
+    return ZMotion.resolve(context, motion.exitFast);
+  }
+
+  CurvedAnimation _ensureCurvedAnimation(ZMotionScheme motion) {
+    final controller = _transitionController!;
+    if (_curvedAnimation == null ||
+        _curvedAnimation!.parent != controller ||
+        _lastEnterCurve != motion.enter ||
+        _lastExitCurve != motion.exit) {
+      _curvedAnimation?.dispose();
+      _lastEnterCurve = motion.enter;
+      _lastExitCurve = motion.exit;
+      _curvedAnimation = CurvedAnimation(
+        parent: controller,
+        curve: motion.enter,
+        reverseCurve: motion.exit,
+      );
+    }
+    return _curvedAnimation!;
+  }
+
+  void _startShow() {
+    final motion = ZMotion.of(context);
+    final enterDuration = _resolveEnterDuration(context, motion);
+    final exitDuration = _resolveExitDuration(context, motion);
+
+    if (!widget.controller._portalController.isShowing) {
+      widget.controller._portalController.show();
+    }
+    _onOverlayShown();
+
+    if (enterDuration == Duration.zero) {
+      if (_transitionController != null) {
+        _transitionController!
+          ..duration = Duration.zero
+          ..reverseDuration = Duration.zero
+          ..value = 1.0;
+      }
+      return;
+    }
+
+    final controller = _transitionController ??= AnimationController(
+      vsync: this,
+      duration: enterDuration,
+      reverseDuration: exitDuration,
+    )..addStatusListener(_handleTransitionStatus);
+
+    controller
+      ..duration = enterDuration
+      ..reverseDuration = exitDuration;
+    controller.forward();
+  }
+
+  void _startHide() {
+    final motion = ZMotion.of(context);
+    final exitDuration = _resolveExitDuration(context, motion);
+
+    if (widget.transition == ZOverlayTransition.none ||
+        _transitionController == null ||
+        ZMotion.isReduced(context) ||
+        exitDuration == Duration.zero) {
+      if (widget.controller._portalController.isShowing) {
+        widget.controller._portalController.hide();
+      }
+      if (_transitionController != null) {
+        _transitionController!.value = 0.0;
+      }
+      _onOverlayHidden();
+      return;
+    }
+
+    _transitionController!.reverseDuration = exitDuration;
+    _transitionController!.reverse();
   }
 
   void _handleControllerChanged() {
     if (!mounted) return;
     if (widget.controller.isShowing) {
-      _onOverlayShown();
+      _startShow();
     } else {
-      _onOverlayHidden();
+      _startHide();
     }
     setState(() {});
   }
@@ -517,11 +656,99 @@ class _ZAnchoredOverlayState extends State<ZAnchoredOverlay> {
     });
   }
 
+  Alignment _originAlignmentFor(ZOverlayPlacement placement) {
+    return switch (placement) {
+      ZOverlayPlacement.bottom => Alignment.topCenter,
+      ZOverlayPlacement.bottomStart => Alignment.topLeft,
+      ZOverlayPlacement.bottomEnd => Alignment.topRight,
+      ZOverlayPlacement.top => Alignment.bottomCenter,
+      ZOverlayPlacement.topStart => Alignment.bottomLeft,
+      ZOverlayPlacement.topEnd => Alignment.bottomRight,
+      ZOverlayPlacement.left => Alignment.centerRight,
+      ZOverlayPlacement.right => Alignment.centerLeft,
+    };
+  }
+
+  Offset _slideOffsetFor(ZOverlayPlacement placement) {
+    return switch (placement) {
+      ZOverlayPlacement.bottom ||
+      ZOverlayPlacement.bottomStart ||
+      ZOverlayPlacement.bottomEnd =>
+        const Offset(0, -4),
+      ZOverlayPlacement.top ||
+      ZOverlayPlacement.topStart ||
+      ZOverlayPlacement.topEnd =>
+        const Offset(0, 4),
+      ZOverlayPlacement.left => const Offset(4, 0),
+      ZOverlayPlacement.right => const Offset(-4, 0),
+    };
+  }
+
+  Widget _wrapOverlayTransition(
+    BuildContext context,
+    Widget child,
+    ZOverlayPlacement resolvedPlacement,
+    ZMotionScheme motion,
+  ) {
+    if (_transitionController == null ||
+        widget.transition == ZOverlayTransition.none ||
+        ZMotion.isReduced(context)) {
+      return child;
+    }
+
+    final curved = _ensureCurvedAnimation(motion);
+    return switch (widget.transition) {
+      ZOverlayTransition.none => child,
+      ZOverlayTransition.anchoredPop => FadeTransition(
+          opacity: curved,
+          child: AnimatedBuilder(
+            animation: curved,
+            child: child,
+            builder: (context, inner) {
+              final t = curved.value;
+              final origin = _originAlignmentFor(resolvedPlacement);
+              final slideStart = _slideOffsetFor(resolvedPlacement);
+              return Transform.translate(
+                offset: slideStart * (1.0 - t),
+                child: Transform.scale(
+                  scale: 0.92 + 0.08 * t,
+                  alignment: origin,
+                  child: inner,
+                ),
+              );
+            },
+          ),
+        ),
+      ZOverlayTransition.dropdownReveal => FadeTransition(
+          opacity: curved,
+          child: AnimatedBuilder(
+            animation: curved,
+            child: child,
+            builder: (context, inner) {
+              final isTop = resolvedPlacement == ZOverlayPlacement.top ||
+                  resolvedPlacement == ZOverlayPlacement.topStart ||
+                  resolvedPlacement == ZOverlayPlacement.topEnd;
+              return ClipRect(
+                child: Align(
+                  alignment:
+                      isTop ? Alignment.bottomCenter : Alignment.topCenter,
+                  heightFactor: curved.value.clamp(0.0, 1.0),
+                  child: inner,
+                ),
+              );
+            },
+          ),
+        ),
+    };
+  }
+
   Widget _buildOverlay(BuildContext overlayContext) {
-    if (!widget.controller.isShowing) {
+    final isTransitioning = _transitionController?.isAnimating ?? false;
+    if (!widget.controller.isShowing && !isTransitioning) {
       return const SizedBox.shrink();
     }
 
+    final motion = ZMotion.of(overlayContext);
     final mqSize = MediaQuery.sizeOf(overlayContext);
     final mqPadding = MediaQuery.paddingOf(overlayContext);
     final mqViewInsets = widget.avoidKeyboard
@@ -589,31 +816,57 @@ class _ZAnchoredOverlayState extends State<ZAnchoredOverlay> {
           maxHeight: extent.height,
         );
 
-        final stack = Stack(
-          children: [
-            if (widget.scrimBuilder != null)
-              widget.scrimBuilder!(context, metrics, _dismiss)
-            else if (widget.dismissOnTapOutside)
-              Positioned.fill(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _dismiss,
-                  child: const SizedBox.expand(),
+        final scrimChild = widget.scrimBuilder != null
+            ? (_transitionController != null &&
+                    widget.transition != ZOverlayTransition.none &&
+                    !ZMotion.isReduced(context)
+                ? Positioned.fill(
+                    child: FadeTransition(
+                      opacity: _ensureCurvedAnimation(motion),
+                      child: Stack(
+                        children: [
+                          widget.scrimBuilder!(context, metrics, _dismiss),
+                        ],
+                      ),
+                    ),
+                  )
+                : widget.scrimBuilder!(context, metrics, _dismiss))
+            : (widget.dismissOnTapOutside
+                ? Positioned.fill(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _dismiss,
+                      child: const SizedBox.expand(),
+                    ),
+                  )
+                : null);
+
+        final overlayContent = _wrapOverlayTransition(
+          context,
+          widget.overlayBuilder(context, metrics),
+          resolvedPlacement,
+          motion,
+        );
+
+        final stack = IgnorePointer(
+          ignoring: !widget.controller.isShowing,
+          child: Stack(
+            children: [
+              if (scrimChild != null) scrimChild,
+              CustomSingleChildLayout(
+                delegate: _ZAnchoredOverlayLayoutDelegate(
+                  anchorRect: rect,
+                  safeInsets: safeInsets,
+                  placement: resolvedPlacement,
+                  offset: widget.offset,
+                  matchAnchorWidth: widget.matchAnchorWidth,
+                  maxWidth: extent.width,
+                  maxHeight: extent.height,
                 ),
+                child: overlayContent,
               ),
-            CustomSingleChildLayout(
-              delegate: _ZAnchoredOverlayLayoutDelegate(
-                anchorRect: rect,
-                safeInsets: safeInsets,
-                placement: resolvedPlacement,
-                offset: widget.offset,
-                matchAnchorWidth: widget.matchAnchorWidth,
-                maxWidth: extent.width,
-                maxHeight: extent.height,
-              ),
-              child: widget.overlayBuilder(context, metrics),
-            ),
-          ],
+            ],
+          ),
         );
 
         if (!widget.dismissOnEsc) {

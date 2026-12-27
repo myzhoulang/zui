@@ -28,6 +28,7 @@ Widget _wrapApp({
   double textScale = 1.0,
   EdgeInsets viewPadding = EdgeInsets.zero,
   EdgeInsets viewInsets = EdgeInsets.zero,
+  bool disableAnimations = false,
 }) {
   final effectiveTokens = tokens ?? _themes.first.$2;
   return MaterialApp(
@@ -42,6 +43,7 @@ Widget _wrapApp({
         viewPadding: viewPadding,
         padding: viewPadding,
         viewInsets: viewInsets,
+        disableAnimations: disableAnimations,
       ),
       child: child!,
     ),
@@ -462,6 +464,49 @@ void main() {
       await tester.tap(find.text('打开无头弹层'));
       await tester.pumpAndSettle();
       expect(childPaddingInShow.top, 0.0);
+    });
+
+    testWidgets(
+        'uses FadeTransition and instant snap-back when disableAnimations is true',
+        (tester) async {
+      await tester.pumpWidget(
+        _wrapApp(
+          disableAnimations: true,
+          homeBuilder: (context) => Center(
+            child: ZBaseButton(
+              label: '打开',
+              autoInsertSpace: false,
+              onPressed: () => ZBottomSheet.show<void>(
+                context: context,
+                title: '减弱动效弹层',
+                builder: (_) => const SizedBox(
+                  height: 220,
+                  child: Center(child: Text('内容')),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('打开'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FadeTransition), findsWidgets);
+      final initialTop = tester.getTopLeft(find.text('减弱动效弹层')).dy;
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('减弱动效弹层')),
+      );
+      await gesture.moveBy(const Offset(0, 30));
+      await tester.pump();
+      expect(tester.getTopLeft(find.text('减弱动效弹层')).dy, greaterThan(initialTop));
+
+      await gesture.up();
+      await tester.pump();
+      expect(
+        tester.getTopLeft(find.text('减弱动效弹层')).dy,
+        closeTo(initialTop, 0.5),
+      );
     });
   });
 }

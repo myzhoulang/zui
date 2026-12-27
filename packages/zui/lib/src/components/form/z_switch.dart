@@ -33,7 +33,7 @@ class ZSwitch extends StatelessWidget {
     final thumbColor = disabled ? t.disabledThumbColor : t.thumbColor;
 
     final track = AnimatedContainer(
-      duration: ZMotion.fast,
+      duration: ZMotion.resolve(context, ZMotion.fast),
       curve: Curves.easeOutCubic,
       width: t.trackWidth,
       height: t.trackHeight,
@@ -43,7 +43,7 @@ class ZSwitch extends StatelessWidget {
         borderRadius: BorderRadius.circular(ZRadius.pill),
       ),
       child: AnimatedAlign(
-        duration: ZMotion.fast,
+        duration: ZMotion.resolve(context, ZMotion.fast),
         curve: Curves.easeOutCubic,
         alignment: value ? Alignment.centerRight : Alignment.centerLeft,
         child: DecoratedBox(

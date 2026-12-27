@@ -95,6 +95,7 @@ class _ZDropdownMenuState extends State<ZDropdownMenu> {
   final ZAnchoredOverlayController _overlayController =
       ZAnchoredOverlayController();
   int? _activeIndex;
+  int? _lastRenderedIndex;
 
   @override
   void initState() {
@@ -129,6 +130,7 @@ class _ZDropdownMenuState extends State<ZDropdownMenu> {
 
   void _open(int index) {
     if (widget.items[index].disabled) return;
+    _lastRenderedIndex = index;
     if (_activeIndex != index) {
       setState(() => _activeIndex = index);
     }
@@ -289,6 +291,7 @@ class _ZDropdownMenuState extends State<ZDropdownMenu> {
       controller: _overlayController,
       placement:
           isDown ? ZOverlayPlacement.bottomStart : ZOverlayPlacement.topStart,
+      transition: ZOverlayTransition.dropdownReveal,
       allowFlip: false,
       matchAnchorWidth: true,
       scrollBehavior: ZOverlayScrollBehavior.follow,
@@ -314,7 +317,7 @@ class _ZDropdownMenuState extends State<ZDropdownMenu> {
         );
       },
       overlayBuilder: (overlayContext, metrics) {
-        final index = _activeIndex;
+        final index = _activeIndex ?? _lastRenderedIndex;
         if (index == null || index >= widget.items.length) {
           return const SizedBox.shrink();
         }
@@ -418,7 +421,7 @@ class _ZDropdownMenuState extends State<ZDropdownMenu> {
                               const SizedBox(width: 2),
                               AnimatedRotation(
                                 turns: isOpen ? 0.5 : 0.0,
-                                duration: ZMotion.fast,
+                                duration: ZMotion.resolve(context, ZMotion.fast),
                                 child: Icon(
                                   Icons.arrow_drop_down_rounded,
                                   size: 18,

@@ -195,6 +195,7 @@ class ZCard extends StatelessWidget {
           onTap: onTap,
           normalColor: bg,
           pressedColor: pressedColor,
+          pressedScale: 0.985,
           borderRadius: borderRadius,
           child: content,
         ),

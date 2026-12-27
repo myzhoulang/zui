@@ -577,5 +577,140 @@ void main() {
         }
       }
     });
+
+    testWidgets(
+      'lazy-allocates transition controller, ignores pointers during exit, and supports interruptible re-open',
+      (tester) async {
+        final controller = ZAnchoredOverlayController();
+        addTearDown(controller.dispose);
+        var overlayTapCount = 0;
+
+        await tester.pumpWidget(
+          buildHost(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 100),
+                child: ZAnchoredOverlay(
+                  controller: controller,
+                  transition: ZOverlayTransition.anchoredPop,
+                  overlayBuilder: (context, metrics) => GestureDetector(
+                    key: popupKey,
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => overlayTapCount++,
+                    child: const SizedBox(width: 140, height: 60),
+                  ),
+                  child: const SizedBox(
+                    key: anchorKey,
+                    width: 120,
+                    height: 40,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final overlayState =
+            tester.state<State<ZAnchoredOverlay>>(find.byType(ZAnchoredOverlay));
+        expect(
+          ZAnchoredOverlay.debugTransitionControllerOf(overlayState),
+          isNull,
+        );
+
+        controller.show();
+        await tester.pump();
+        final anim = ZAnchoredOverlay.debugTransitionControllerOf(overlayState);
+        expect(anim, isNotNull);
+        expect(anim!.status, AnimationStatus.forward);
+
+        await tester.pumpAndSettle();
+        expect(anim.value, 1.0);
+        await tester.tap(find.byKey(popupKey));
+        expect(overlayTapCount, 1);
+
+        // Start exit animation: logically hidden, visually still mounted and ignoring taps.
+        controller.hide();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 40));
+        expect(controller.isShowing, isFalse);
+        expect(find.byKey(popupKey), findsOneWidget);
+        expect(anim.status, AnimationStatus.reverse);
+        expect(anim.value, lessThan(1.0));
+        expect(anim.value, greaterThan(0.0));
+
+        await tester.tap(find.byKey(popupKey), warnIfMissed: false);
+        expect(overlayTapCount, 1);
+
+        // Interrupt exit mid-flight by re-opening.
+        final midExitValue = anim.value;
+        controller.show();
+        await tester.pump();
+        expect(controller.isShowing, isTrue);
+        expect(anim.status, AnimationStatus.forward);
+        expect(anim.value, greaterThanOrEqualTo(midExitValue));
+
+        await tester.pumpAndSettle();
+        expect(anim.value, 1.0);
+        await tester.tap(find.byKey(popupKey));
+        expect(overlayTapCount, 2);
+
+        // Complete exit cleanly.
+        controller.hide();
+        await tester.pumpAndSettle();
+        expect(find.byKey(popupKey), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'disableAnimations shows and hides immediately with zero allocated transition controller',
+      (tester) async {
+        final controller = ZAnchoredOverlayController();
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ZTokens.fromPrimary(const Color(0xFF1EAD6F))
+                .toMaterialTheme(),
+            home: MediaQuery(
+              data: const MediaQueryData(
+                size: Size(360, 800),
+                disableAnimations: true,
+              ),
+              child: Scaffold(
+                body: ZAnchoredOverlay(
+                  controller: controller,
+                  overlayBuilder: (context, metrics) => const SizedBox(
+                    key: popupKey,
+                    width: 120,
+                    height: 48,
+                  ),
+                  child: const SizedBox(
+                    key: anchorKey,
+                    width: 100,
+                    height: 40,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final overlayState =
+            tester.state<State<ZAnchoredOverlay>>(find.byType(ZAnchoredOverlay));
+
+        controller.show();
+        await tester.pump();
+        expect(find.byKey(popupKey), findsOneWidget);
+        expect(
+          ZAnchoredOverlay.debugTransitionControllerOf(overlayState),
+          isNull,
+        );
+
+        controller.hide();
+        await tester.pump();
+        expect(find.byKey(popupKey), findsNothing);
+      },
+    );
   });
 }

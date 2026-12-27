@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 
 import '../../core/l10n/z_locale_controller.dart';
 import '../../core/theme/theme.dart';
@@ -86,15 +87,25 @@ class ZFloatingPanel extends StatefulWidget {
   static const Key handleKey = ValueKey<String>('z_floating_panel_handle');
   static const Key contentKey = ValueKey<String>('z_floating_panel_content');
 
+  /// 测试辅助：返回当前持有的懒加载 [AnimationController]（首次动画前为 null）。
+  @visibleForTesting
+  static AnimationController? debugAnimationControllerOf(
+    State<ZFloatingPanel> state,
+  ) {
+    return (state as _ZFloatingPanelState)._animationController;
+  }
+
   @override
   State<ZFloatingPanel> createState() => _ZFloatingPanelState();
 }
 
 class _ZFloatingPanelState extends State<ZFloatingPanel>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _animationController;
-  Animation<double>? _heightAnimation;
+  AnimationController? _animationController;
   double? _currentHeight;
+  double _targetHeight = 0;
+  double _rawDragHeight = 0;
+  double _lastMaxHeight = 0;
   int _anchorIndex = 0;
   int _dragStartAnchorIndex = 0;
   List<double> _resolvedAnchors = const [100.0];
@@ -103,10 +114,6 @@ class _ZFloatingPanelState extends State<ZFloatingPanel>
   void initState() {
     super.initState();
     _anchorIndex = widget.initialAnchorIndex;
-    _animationController = AnimationController(
-      vsync: this,
-      duration: ZMotion.normal,
-    )..addListener(_handleAnimationTick);
     _attachController(widget.controller);
   }
 
@@ -123,9 +130,16 @@ class _ZFloatingPanelState extends State<ZFloatingPanel>
   void dispose() {
     widget.controller?._detach();
     _animationController
-      ..removeListener(_handleAnimationTick)
+      ?..removeListener(_handleAnimationTick)
+      ..removeStatusListener(_handleAnimationStatus)
       ..dispose();
     super.dispose();
+  }
+
+  AnimationController _ensureController() {
+    return _animationController ??= AnimationController.unbounded(vsync: this)
+      ..addListener(_handleAnimationTick)
+      ..addStatusListener(_handleAnimationStatus);
   }
 
   void _attachController(ZFloatingPanelController? controller) {
@@ -136,17 +150,34 @@ class _ZFloatingPanelState extends State<ZFloatingPanel>
   }
 
   void _handleAnimationTick() {
-    final animation = _heightAnimation;
-    if (animation == null || !mounted) return;
+    final controller = _animationController;
+    if (controller == null || !mounted) return;
+    final next = _lastMaxHeight > 0
+        ? controller.value
+            .clamp(math.min(48.0, _lastMaxHeight), _lastMaxHeight)
+            .toDouble()
+        : controller.value;
     setState(() {
-      _currentHeight = animation.value;
+      _currentHeight = next;
     });
     widget.controller?._syncState(
-      height: animation.value,
+      height: next,
       anchorIndex: _anchorIndex,
       notify: true,
     );
-    widget.onHeightChanged?.call(animation.value);
+    widget.onHeightChanged?.call(next);
+  }
+
+  void _handleAnimationStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed && mounted) {
+      setState(() => _currentHeight = _targetHeight);
+      widget.controller?._syncState(
+        height: _targetHeight,
+        anchorIndex: _anchorIndex,
+        notify: true,
+      );
+      widget.onHeightChanged?.call(_targetHeight);
+    }
   }
 
   List<double> _computeAnchors(double maxHeight) {
@@ -180,18 +211,22 @@ class _ZFloatingPanelState extends State<ZFloatingPanel>
     return bestIndex;
   }
 
-  void _animateToHeight(double targetHeight, {int? targetAnchorIndex}) {
+  void _animateToHeight(
+    double targetHeight, {
+    int? targetAnchorIndex,
+    double velocity = 0.0,
+  }) {
     final minH = _resolvedAnchors.first;
     final maxH = _resolvedAnchors.last;
-    final clamped = targetHeight.clamp(minH, maxH);
+    final clamped = targetHeight.clamp(minH, maxH).toDouble();
     final nextAnchor = targetAnchorIndex ?? _nearestAnchorIndex(clamped);
     final anchorChanged = nextAnchor != _anchorIndex;
     _anchorIndex = nextAnchor;
+    _targetHeight = clamped;
 
     final start = _currentHeight ?? clamped;
-    final duration = ZMotion.resolve(context, ZMotion.normal);
-    if (duration == Duration.zero || (start - clamped).abs() < 0.5) {
-      _animationController.stop();
+    if (ZMotion.isReduced(context) || (start - clamped).abs() < 0.5) {
+      _animationController?.stop();
       setState(() => _currentHeight = clamped);
       widget.controller?._syncState(
         height: clamped,
@@ -205,40 +240,62 @@ class _ZFloatingPanelState extends State<ZFloatingPanel>
       return;
     }
 
-    _animationController
-      ..stop()
-      ..duration = duration;
-    _heightAnimation = Tween<double>(begin: start, end: clamped).animate(
-      CurvedAnimation(
-        parent: _animationController,
-        curve: Curves.easeOutCubic,
+    final controller = _ensureController()..stop();
+    controller.animateWith(
+      SpringSimulation(
+        ZMotion.of(context).defaultSpatial,
+        start,
+        clamped,
+        velocity.clamp(-2500.0, 2500.0),
+        tolerance: ZMotion.pixelTolerance,
       ),
     );
-    _animationController.forward(from: 0.0);
     if (anchorChanged) {
       widget.onAnchorChanged?.call(_anchorIndex);
     }
   }
 
-  void _animateToAnchor(int index) {
+  void _animateToAnchor(int index, {double velocity = 0.0}) {
     if (_resolvedAnchors.isEmpty) return;
     final clampedIndex = index.clamp(0, _resolvedAnchors.length - 1);
     _animateToHeight(
       _resolvedAnchors[clampedIndex],
       targetAnchorIndex: clampedIndex,
+      velocity: velocity,
     );
   }
 
   void _handleDragStart(DragStartDetails details) {
-    _animationController.stop();
+    _animationController?.stop();
     _dragStartAnchorIndex = _anchorIndex;
+    _rawDragHeight = _currentHeight ?? _resolvedAnchors.first;
   }
 
   void _handleDragUpdate(DragUpdateDetails details) {
     final minH = _resolvedAnchors.first;
     final maxH = _resolvedAnchors.last;
-    final next =
-        ((_currentHeight ?? minH) - details.delta.dy).clamp(minH, maxH);
+    _rawDragHeight -= details.delta.dy;
+    double next;
+    if (_rawDragHeight < minH) {
+      next = minH -
+          ZMotion.rubberBand(
+            minH - _rawDragHeight,
+            math.max(minH * 0.5, 60.0),
+          );
+    } else if (_rawDragHeight > maxH) {
+      next = maxH +
+          ZMotion.rubberBand(
+            _rawDragHeight - maxH,
+            math.max(_lastMaxHeight - maxH, 60.0),
+          );
+    } else {
+      next = _rawDragHeight;
+    }
+    if (_lastMaxHeight > 0) {
+      next = next
+          .clamp(math.min(48.0, _lastMaxHeight), _lastMaxHeight)
+          .toDouble();
+    }
     if (next == _currentHeight) return;
     setState(() => _currentHeight = next);
     widget.controller?._syncState(
@@ -263,7 +320,7 @@ class _ZFloatingPanelState extends State<ZFloatingPanel>
     } else {
       targetIndex = _nearestAnchorIndex(current);
     }
-    _animateToAnchor(targetIndex);
+    _animateToAnchor(targetIndex, velocity: -vy);
   }
 
   @override
@@ -281,13 +338,15 @@ class _ZFloatingPanelState extends State<ZFloatingPanel>
         final maxHeight = constraints.hasBoundedHeight
             ? constraints.maxHeight
             : MediaQuery.sizeOf(context).height * 0.75;
+        _lastMaxHeight = maxHeight;
         final anchors = _computeAnchors(maxHeight);
         _resolvedAnchors = anchors;
 
         final safeInitialIndex =
             widget.initialAnchorIndex.clamp(0, anchors.length - 1);
         final height = (_currentHeight ?? anchors[safeInitialIndex])
-            .clamp(anchors.first, anchors.last);
+            .clamp(math.min(48.0, maxHeight), maxHeight)
+            .toDouble();
         if (_currentHeight == null) {
           _anchorIndex = safeInitialIndex;
           _currentHeight = height;

@@ -114,4 +114,74 @@ void main() {
       }
     }
   });
+
+  testWidgets('rubber-bands beyond action width and springs back cleanly',
+      (tester) async {
+    final ctrl = ZSwipeCellController();
+    addTearDown(ctrl.dispose);
+
+    await tester.pumpWidget(
+      wrap(
+        ZSwipeCell(
+          controller: ctrl,
+          rightActions: const [
+            ZSwipeAction(
+              label: '删除',
+              width: 80,
+              tone: ZSwipeActionTone.danger,
+            ),
+          ],
+          child: const ZListTile(title: '橡皮筋测试', showDivider: false),
+        ),
+      ),
+    );
+
+    final startLeft = tester.getTopLeft(find.text('橡皮筋测试')).dx;
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('橡皮筋测试')),
+    );
+    await gesture.moveBy(const Offset(-160, 0));
+    await tester.pump();
+    final draggedDelta = startLeft - tester.getTopLeft(find.text('橡皮筋测试')).dx;
+    expect(draggedDelta, greaterThan(80));
+    expect(draggedDelta, lessThan(160));
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(ctrl.isOpen, isTrue);
+    final settledDelta = startLeft - tester.getTopLeft(find.text('橡皮筋测试')).dx;
+    expect(settledDelta, closeTo(80, 1.0));
+  });
+
+  testWidgets('snaps immediately when disableAnimations is true', (tester) async {
+    final ctrl = ZSwipeCellController();
+    addTearDown(ctrl.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ZTokens.fromPrimary(const Color(0xFF1EAD6F)).toMaterialTheme(),
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: Scaffold(
+            body: ZSwipeCell(
+              controller: ctrl,
+              rightActions: const [
+                ZSwipeAction(
+                  label: '删除',
+                  width: 80,
+                  tone: ZSwipeActionTone.danger,
+                ),
+              ],
+              child: const ZListTile(title: '无动效侧滑', showDivider: false),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final startLeft = tester.getTopLeft(find.text('无动效侧滑')).dx;
+    ctrl.openRight();
+    await tester.pump();
+    expect(startLeft - tester.getTopLeft(find.text('无动效侧滑')).dx, closeTo(80, 0.5));
+  });
 }

@@ -50,7 +50,7 @@ class ZCheckbox extends StatelessWidget {
     final descColor = disabled ? t.disabledLabelColor : t.descriptionColor;
 
     final box = AnimatedContainer(
-      duration: ZMotion.fast,
+      duration: ZMotion.resolve(context, ZMotion.fast),
       curve: Curves.easeOutCubic,
       width: t.boxSize,
       height: t.boxSize,

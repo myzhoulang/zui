@@ -17,6 +17,7 @@ class ZPressable extends StatefulWidget {
     this.pressedColor,
     this.hoverColor,
     this.pressedOpacity = 1.0,
+    this.pressedScale = 1.0,
     this.borderRadius,
     this.shapeBorder,
     this.minWidth,
@@ -41,6 +42,7 @@ class ZPressable extends StatefulWidget {
   final Color? pressedColor;
   final Color? hoverColor;
   final double pressedOpacity;
+  final double pressedScale;
   final BorderRadius? borderRadius;
   final ShapeBorder? shapeBorder;
   final double? minWidth;
@@ -83,8 +85,11 @@ class _ZPressableState extends State<ZPressable>
 
   bool get _hasPressOpacityDelta => widget.pressedOpacity < 1.0;
 
+  bool get _hasPressScaleDelta => widget.pressedScale != 1.0;
+
   bool get _hasPressDelta =>
-      _enabled && (_hasPressColorDelta || _hasPressOpacityDelta);
+      _enabled &&
+      (_hasPressColorDelta || _hasPressOpacityDelta || _hasPressScaleDelta);
 
   Color? get _restBgColor {
     if (!_enabled || !_hovered) {
@@ -119,6 +124,7 @@ class _ZPressableState extends State<ZPressable>
     if (!mounted || _pressed == value) {
       return;
     }
+    final reduced = ZMotion.isReduced(context);
     if (value) {
       if (!_hasPressDelta) {
         return;
@@ -126,16 +132,33 @@ class _ZPressableState extends State<ZPressable>
       final created = _controller == null;
       final controller = _controller ??= AnimationController(
         vsync: this,
-        duration: ZMotion.fast,
+        duration: reduced ? Duration.zero : ZMotion.fast,
+        reverseDuration: reduced ? Duration.zero : ZMotion.exitFast,
       );
+      controller
+        ..duration = reduced ? Duration.zero : ZMotion.fast
+        ..reverseDuration = reduced ? Duration.zero : ZMotion.exitFast;
       _pressed = true;
-      controller.forward();
+      if (reduced) {
+        controller.value = 1.0;
+      } else {
+        controller.forward();
+      }
       if (created) {
         setState(() {});
       }
     } else {
       _pressed = false;
-      _controller?.reverse();
+      final controller = _controller;
+      if (controller == null) return;
+      controller
+        ..duration = reduced ? Duration.zero : ZMotion.fast
+        ..reverseDuration = reduced ? Duration.zero : ZMotion.exitFast;
+      if (reduced) {
+        controller.value = 0.0;
+      } else {
+        controller.reverse();
+      }
     }
   }
 
@@ -226,6 +249,14 @@ class _ZPressableState extends State<ZPressable>
                 color: color,
                 borderRadius: widget.borderRadius,
               ),
+              child: result,
+            );
+          }
+          if (_hasPressScaleDelta && ZMotion.shouldAnimateSpatial(context)) {
+            final scale = 1.0 + (widget.pressedScale - 1.0) * t;
+            result = Transform.scale(
+              scale: scale,
+              alignment: Alignment.center,
               child: result,
             );
           }

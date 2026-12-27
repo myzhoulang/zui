@@ -117,4 +117,47 @@ void main() {
       }
     }
   });
+
+  testWidgets(
+      'rubber-bands overscroll past triggerDistance and rotates arrow to 0.5 turns when armed',
+      (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        ZPullRefresh(
+          triggerDistance: 60,
+          maxPullDistance: 100,
+          onRefresh: () async {},
+          child: ListView(
+            physics: const ClampingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
+            ),
+            children: const [
+              SizedBox(height: 1000, child: Center(child: Text('内容'))),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final gesture = await tester.startGesture(const Offset(200, 120));
+    await gesture.moveBy(const Offset(0, 120));
+    await tester.pump();
+
+    final headerHeight =
+        tester.getSize(find.byKey(ZPullRefresh.headerKey)).height;
+    // Header height is capped by maxPullDistance/headerHeight and damped above triggerDistance.
+    expect(headerHeight, greaterThanOrEqualTo(56));
+    expect(find.text('释放即可刷新…'), findsOneWidget);
+
+    final rotation = tester.widget<AnimatedRotation>(
+      find.descendant(
+        of: find.byKey(ZPullRefresh.headerKey),
+        matching: find.byType(AnimatedRotation),
+      ),
+    );
+    expect(rotation.turns, 0.5);
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
 }

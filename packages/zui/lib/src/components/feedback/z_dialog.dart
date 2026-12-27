@@ -259,7 +259,7 @@ class ZDialog extends StatelessWidget {
 
     return AnimatedPadding(
       padding: mq.viewInsets,
-      duration: ZMotion.fast,
+      duration: ZMotion.resolve(context, ZMotion.fast),
       curve: Curves.easeOutCubic,
       child: SafeArea(
         child: Center(
@@ -501,7 +501,7 @@ class _ZDialogRoute<T> extends PopupRoute<T> {
   Duration get transitionDuration => ZMotion.fast;
 
   @override
-  Duration get reverseTransitionDuration => ZMotion.fast;
+  Duration get reverseTransitionDuration => ZMotion.exitFast;
 
   static final Animatable<double> _scaleTween =
       Tween<double>(begin: 0.94, end: 1.0);
@@ -529,10 +529,16 @@ class _ZDialogRoute<T> extends PopupRoute<T> {
       _curvedAnimation?.dispose();
       _curvedAnimation = CurvedAnimation(
         parent: animation,
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
+        curve: ZMotion.enterCurve,
+        reverseCurve: ZMotion.exitCurve,
       );
       _scaleAnimation = _scaleTween.animate(_curvedAnimation!);
+    }
+    if (ZMotion.isReduced(context)) {
+      return FadeTransition(
+        opacity: _curvedAnimation!,
+        child: child,
+      );
     }
     return FadeTransition(
       opacity: _curvedAnimation!,

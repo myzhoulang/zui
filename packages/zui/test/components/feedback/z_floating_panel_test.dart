@@ -144,5 +144,105 @@ void main() {
         expect(tester.takeException(), isNull);
       }
     });
+
+    testWidgets(
+        'lazy-allocates controller, rubber-bands beyond bounds, springs back, and supports interruptible drag',
+        (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          child: const ZFloatingPanel(
+            anchors: [120, 300, 480],
+            initialAnchorIndex: 2,
+            child: Center(child: Text('弹性面板')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final state =
+          tester.state<State<ZFloatingPanel>>(find.byType(ZFloatingPanel));
+      expect(ZFloatingPanel.debugAnimationControllerOf(state), isNull);
+
+      // Drag upward past max anchor (480) -> rubber-banded height strictly between 480 and 580.
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(ZFloatingPanel.handleKey)),
+      );
+      await gesture.moveBy(const Offset(0, -100));
+      await tester.pump();
+      final overHeight =
+          tester.getSize(find.byKey(ZFloatingPanel.rootKey)).height;
+      expect(overHeight, greaterThan(480));
+      expect(overHeight, lessThan(580));
+
+      // Release -> spring snaps back to 480.
+      await gesture.up();
+      await tester.pump();
+      expect(ZFloatingPanel.debugAnimationControllerOf(state), isNotNull);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSize(find.byKey(ZFloatingPanel.rootKey)).height,
+        closeTo(480, 1.0),
+      );
+
+      // Interrupt mid-flight snap with a new drag.
+      final ctrlDrag = await tester.startGesture(
+        tester.getCenter(find.byKey(ZFloatingPanel.handleKey)),
+      );
+      await ctrlDrag.moveBy(const Offset(0, 120));
+      await tester.pump();
+      await ctrlDrag.up();
+      await tester.pump(const Duration(milliseconds: 32));
+      final midGesture = await tester.startGesture(
+        tester.getCenter(find.byKey(ZFloatingPanel.handleKey)),
+      );
+      await midGesture.moveBy(const Offset(0, 10));
+      await tester.pump();
+      await midGesture.up();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('snaps immediately when disableAnimations is true',
+        (tester) async {
+      final controller = ZFloatingPanelController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: ZLocaleController.zhCN,
+          supportedLocales: ZLocaleController.supported,
+          localizationsDelegates: ZLocalizations.localizationsDelegates,
+          theme: ZTokens.fromPrimary(const Color(0xFF1EAD6F)).toMaterialTheme(),
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(400, 600),
+              disableAnimations: true,
+            ),
+            child: Scaffold(
+              body: SizedBox(
+                width: 400,
+                height: 600,
+                child: ZFloatingPanel(
+                  controller: controller,
+                  anchors: const [120, 300, 480],
+                  child: const Center(child: Text('无动效')),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final state =
+          tester.state<State<ZFloatingPanel>>(find.byType(ZFloatingPanel));
+      controller.animateToAnchor(2);
+      await tester.pump();
+      expect(
+        tester.getSize(find.byKey(ZFloatingPanel.rootKey)).height,
+        closeTo(480, 0.5),
+      );
+      expect(ZFloatingPanel.debugAnimationControllerOf(state), isNull);
+    });
   });
 }

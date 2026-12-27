@@ -293,4 +293,39 @@ void main() {
     expect((panelRect.width - anchorRect.width).abs(), lessThanOrEqualTo(1.0));
     expect(panelRect.width, 600.0);
   });
+
+  testWidgets(
+      'keeps panel content rendered during exit reveal animation and removes it after settle',
+      (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        ZDropdownMenu(
+          items: const [
+            ZDropdownMenuItem<Object?>(
+              title: '综合排序',
+              value: 'default',
+              options: [
+                ZDropdownOption(value: 'default', label: '综合排序'),
+                ZDropdownOption(value: 'price', label: '价格最低'),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(ZDropdownMenu.triggerKey(0)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ZDropdownMenu.panelKey), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(find.byKey(ZDropdownMenu.panelKey), findsOneWidget);
+    expect(find.text('价格最低'), findsOneWidget);
+
+    await tester.pumpAndSettle();
+    expect(find.byKey(ZDropdownMenu.panelKey), findsNothing);
+  });
 }

@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'z_motion.dart';
+
+export 'z_motion.dart';
+
 /// 语义层 Token（Semantic）：全 App 共用；不绑定具体业务品牌。
 /// 外部只需传入一个主题色，通过 [ZTokens.fromPrimary] 动态派生整套语义色，
 /// 也可按需覆写任意字段；组件层只依赖语义层，无需随新主题改动。
@@ -25,6 +29,7 @@ class ZTokens extends ThemeExtension<ZTokens> {
     required this.headerGradientMid,
     required this.headerGradientEnd,
     this.brightness = Brightness.light,
+    this.motion = ZMotionScheme.standard,
     this.onPrimaryOverride,
     Color? primaryBadgeSoft,
     Color? warningSoft,
@@ -40,6 +45,7 @@ class ZTokens extends ThemeExtension<ZTokens> {
   factory ZTokens.fromPrimary(
     Color primary, {
     Brightness brightness = Brightness.light,
+    ZMotionScheme motion = ZMotionScheme.standard,
     Color? primaryHover,
     Color? primarySoft,
     Color? danger,
@@ -140,6 +146,7 @@ class ZTokens extends ThemeExtension<ZTokens> {
       headerGradientMid: resolvedHeaderGradientMid,
       headerGradientEnd: resolvedHeaderGradientEnd,
       brightness: brightness,
+      motion: motion,
       onPrimaryOverride: resolvedOnPrimary,
       primaryBadgeSoft: resolvedPrimaryBadgeSoft,
       warningSoft: resolvedWarningSoft,
@@ -184,6 +191,9 @@ class ZTokens extends ThemeExtension<ZTokens> {
 
   /// 明暗模式标记。
   final Brightness brightness;
+
+  /// 组件库双轨动效方案预设。
+  final ZMotionScheme motion;
 
   /// 可选主色前景色覆写，用于在浅色主色或暗黑模式下提供高对比度前景。
   final Color? onPrimaryOverride;
@@ -278,6 +288,7 @@ class ZTokens extends ThemeExtension<ZTokens> {
     Color? headerGradientMid,
     Color? headerGradientEnd,
     Brightness? brightness,
+    ZMotionScheme? motion,
     Color? onPrimaryOverride,
     Color? primaryBadgeSoft,
     Color? warningSoft,
@@ -320,6 +331,7 @@ class ZTokens extends ThemeExtension<ZTokens> {
       headerGradientMid: headerGradientMid ?? this.headerGradientMid,
       headerGradientEnd: headerGradientEnd ?? this.headerGradientEnd,
       brightness: brightness ?? this.brightness,
+      motion: motion ?? this.motion,
       onPrimaryOverride: onPrimaryOverride ?? this.onPrimaryOverride,
       primaryBadgeSoft: primaryBadgeSoft ??
           (primaryBadgeChanged
@@ -364,6 +376,7 @@ class ZTokens extends ThemeExtension<ZTokens> {
       headerGradientMid: c(headerGradientMid, other.headerGradientMid),
       headerGradientEnd: c(headerGradientEnd, other.headerGradientEnd),
       brightness: t < 0.5 ? brightness : other.brightness,
+      motion: t < 0.5 ? motion : other.motion,
       onPrimaryOverride: Color.lerp(onPrimary, other.onPrimary, t),
       primaryBadgeSoft: c(primaryBadgeSoft, other.primaryBadgeSoft),
       warningSoft: c(warningSoft, other.warningSoft),
@@ -395,6 +408,7 @@ class ZTokens extends ThemeExtension<ZTokens> {
         other.headerGradientMid == headerGradientMid &&
         other.headerGradientEnd == headerGradientEnd &&
         other.brightness == brightness &&
+        other.motion == motion &&
         other.onPrimaryOverride == onPrimaryOverride &&
         other.primaryBadgeSoft == primaryBadgeSoft &&
         other.warningSoft == warningSoft &&
@@ -423,6 +437,7 @@ class ZTokens extends ThemeExtension<ZTokens> {
         headerGradientMid,
         headerGradientEnd,
         brightness,
+        motion,
         onPrimaryOverride,
         primaryBadgeSoft,
         warningSoft,
@@ -512,19 +527,4 @@ abstract final class ZTextStyles {
     height: 14 / 10,
     fontWeight: FontWeight.w500,
   );
-}
-
-/// 动效时长与减弱动效策略
-abstract final class ZMotion {
-  static const Duration fast = Duration(milliseconds: 150);
-  static const Duration normal = Duration(milliseconds: 250);
-  static const Duration slow = Duration(milliseconds: 350);
-
-  /// 返回当前上下文是否启用了系统减弱动效设置。
-  static bool isReduced(BuildContext context) =>
-      MediaQuery.disableAnimationsOf(context);
-
-  /// 根据系统减弱动效设置解析动效时长；启用减弱动效时返回 [Duration.zero]。
-  static Duration resolve(BuildContext context, Duration duration) =>
-      isReduced(context) ? Duration.zero : duration;
 }

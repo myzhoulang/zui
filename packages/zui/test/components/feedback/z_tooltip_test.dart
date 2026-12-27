@@ -88,9 +88,10 @@ void main() {
       await tester.pump();
       expect(find.text('自动消失提示'), findsOneWidget);
 
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(find.byKey(ZTooltip.contentKey), findsNothing);
+      await tester.pump(const Duration(milliseconds: 500));
       expect(controller.isShowing, isFalse);
+      await tester.pumpAndSettle();
+      expect(find.byKey(ZTooltip.contentKey), findsNothing);
       expect(dismissed, 1);
 
       // Re-show and immediately dispose before timer fires.

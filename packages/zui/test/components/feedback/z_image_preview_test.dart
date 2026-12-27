@@ -129,5 +129,85 @@ void main() {
       expect(reset, closeTo(1.0, 0.01));
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+        'animates double-tap zoom smoothly and jumps instantly under disableAnimations',
+        (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          child: const ZImagePreview(
+            itemCount: 1,
+            itemBuilder: _buildPreviewBox,
+            closeOnTap: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final viewerFinder = find.byType(InteractiveViewer);
+      final center = tester.getCenter(viewerFinder);
+      await tester.tapAt(center);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(center);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final midScale = tester
+          .widget<InteractiveViewer>(viewerFinder)
+          .transformationController!
+          .value
+          .getMaxScaleOnAxis();
+      expect(midScale, greaterThan(1.0));
+      expect(midScale, lessThan(2.0));
+
+      await tester.pumpAndSettle();
+      final endScale = tester
+          .widget<InteractiveViewer>(viewerFinder)
+          .transformationController!
+          .value
+          .getMaxScaleOnAxis();
+      expect(endScale, closeTo(2.0, 0.01));
+
+      // Under disableAnimations: double-tap jumps straight to target scale.
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: ZLocaleController.zhCN,
+          supportedLocales: ZLocaleController.supported,
+          localizationsDelegates: ZLocalizations.localizationsDelegates,
+          theme: ZTokens.fromPrimary(const Color(0xFF1EAD6F)).toMaterialTheme(),
+          home: const MediaQuery(
+            data: MediaQueryData(
+              size: Size(800, 600),
+              disableAnimations: true,
+            ),
+            child: Scaffold(
+              body: ZImagePreview(
+                key: ValueKey('reduced_preview'),
+                itemCount: 1,
+                itemBuilder: _buildPreviewBox,
+                closeOnTap: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final reducedViewer = find.byType(InteractiveViewer);
+      final reducedCenter = tester.getCenter(reducedViewer);
+      await tester.tapAt(reducedCenter);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(reducedCenter);
+      await tester.pump();
+      final instantScale = tester
+          .widget<InteractiveViewer>(reducedViewer)
+          .transformationController!
+          .value
+          .getMaxScaleOnAxis();
+      expect(instantScale, closeTo(2.0, 0.01));
+      await tester.pumpAndSettle();
+    });
   });
 }
+
+Widget _buildPreviewBox(BuildContext context, int index) =>
+    const SizedBox(width: 300, height: 200);

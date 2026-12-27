@@ -153,7 +153,7 @@ class _ZFocusSurfaceState extends State<ZFocusSurface> {
         widget.constraints != null ||
         widget.materialColor != null) {
       return AnimatedContainer(
-        duration: ZMotion.fast,
+        duration: ZMotion.resolve(context, ZMotion.fast),
         width: widget.width,
         height: widget.height,
         constraints: widget.constraints,

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 
 import '../../../l10n/generated/z_localizations.dart';
 import '../../core/l10n/z_locale_controller.dart';
@@ -729,9 +730,10 @@ class _ZBottomSheetRoute<T> extends PopupRoute<T> {
 
     final curvedAnimation = CurvedAnimation(
       parent: animation,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
+      curve: ZMotion.enterCurve,
+      reverseCurve: ZMotion.exitCurve,
     );
+    final reducedMotion = ZMotion.isReduced(context);
 
     return Align(
       alignment: Alignment.bottomCenter,
@@ -739,6 +741,7 @@ class _ZBottomSheetRoute<T> extends PopupRoute<T> {
         constraints: BoxConstraints(maxHeight: maxHeight),
         child: _ZDraggableSheetHost(
           animation: curvedAnimation,
+          reducedMotion: reducedMotion,
           enableDrag: enableDrag,
           dismissProgressThreshold: t.dismissProgressThreshold,
           dismissVelocityThreshold: t.dismissVelocityThreshold,
@@ -768,6 +771,7 @@ class _ZBottomSheetRoute<T> extends PopupRoute<T> {
 class _ZDraggableSheetHost extends StatefulWidget {
   const _ZDraggableSheetHost({
     required this.animation,
+    required this.reducedMotion,
     required this.enableDrag,
     required this.dismissProgressThreshold,
     required this.dismissVelocityThreshold,
@@ -775,6 +779,7 @@ class _ZDraggableSheetHost extends StatefulWidget {
   });
 
   final Animation<double> animation;
+  final bool reducedMotion;
   final bool enableDrag;
   final double dismissProgressThreshold;
   final double dismissVelocityThreshold;
@@ -790,35 +795,39 @@ class _ZDraggableSheetHost extends StatefulWidget {
 class _ZDraggableSheetHostState extends State<_ZDraggableSheetHost>
     with SingleTickerProviderStateMixin {
   final GlobalKey _sheetKey = GlobalKey();
-  late final AnimationController _snapController;
-  Animation<double>? _snapAnimation;
+  AnimationController? _snapController;
   final ValueNotifier<double> _dragOffset = ValueNotifier<double>(0);
 
   @override
-  void initState() {
-    super.initState();
-    _snapController = AnimationController(
-      vsync: this,
-      duration: ZMotion.fast,
-    )..addListener(() {
-        final anim = _snapAnimation;
-        if (anim != null && mounted) {
-          _dragOffset.value = anim.value;
-        }
-      });
-  }
-
-  @override
   void dispose() {
-    _snapController.dispose();
+    _snapController
+      ?..removeListener(_handleSnapTick)
+      ..removeStatusListener(_handleSnapStatus)
+      ..dispose();
     _dragOffset.dispose();
     super.dispose();
   }
 
-  void _handleDragStart(DragStartDetails details) {
-    if (_snapController.isAnimating) {
-      _snapController.stop();
+  AnimationController _ensureSnapController() {
+    return _snapController ??= AnimationController.unbounded(vsync: this)
+      ..addListener(_handleSnapTick)
+      ..addStatusListener(_handleSnapStatus);
+  }
+
+  void _handleSnapTick() {
+    final controller = _snapController;
+    if (controller == null || !mounted) return;
+    _dragOffset.value = controller.value.clamp(0.0, double.infinity);
+  }
+
+  void _handleSnapStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed && mounted) {
+      _dragOffset.value = 0.0;
     }
+  }
+
+  void _handleDragStart(DragStartDetails details) {
+    _snapController?.stop();
   }
 
   void _handleDragUpdate(DragUpdateDetails details) {
@@ -841,10 +850,22 @@ class _ZDraggableSheetHostState extends State<_ZDraggableSheetHost>
       return;
     }
 
-    _snapAnimation = Tween<double>(begin: currentOffset, end: 0).animate(
-      CurvedAnimation(parent: _snapController, curve: Curves.easeOutCubic),
+    if (ZMotion.isReduced(context) || currentOffset < 0.5) {
+      _snapController?.stop();
+      _dragOffset.value = 0.0;
+      return;
+    }
+
+    final controller = _ensureSnapController()..stop();
+    controller.animateWith(
+      SpringSimulation(
+        ZMotion.of(context).defaultSpatial,
+        currentOffset,
+        0.0,
+        velocity.clamp(-2500.0, 2500.0),
+        tolerance: ZMotion.pixelTolerance,
+      ),
     );
-    _snapController.forward(from: 0);
   }
 
   Widget _wrapHeader(Widget header) {
@@ -859,24 +880,33 @@ class _ZDraggableSheetHostState extends State<_ZDraggableSheetHost>
 
   @override
   Widget build(BuildContext context) {
+    final sheetBody = ValueListenableBuilder<double>(
+      valueListenable: _dragOffset,
+      builder: (context, dragOffset, child) {
+        return Transform.translate(
+          offset: Offset(0, dragOffset),
+          child: child,
+        );
+      },
+      child: KeyedSubtree(
+        key: _sheetKey,
+        child: widget.childBuilder(context, _wrapHeader),
+      ),
+    );
+
+    if (widget.reducedMotion) {
+      return FadeTransition(
+        opacity: widget.animation,
+        child: sheetBody,
+      );
+    }
+
     return SlideTransition(
       position: Tween<Offset>(
         begin: const Offset(0, 1),
         end: Offset.zero,
       ).animate(widget.animation),
-      child: ValueListenableBuilder<double>(
-        valueListenable: _dragOffset,
-        builder: (context, dragOffset, child) {
-          return Transform.translate(
-            offset: Offset(0, dragOffset),
-            child: child,
-          );
-        },
-        child: KeyedSubtree(
-          key: _sheetKey,
-          child: widget.childBuilder(context, _wrapHeader),
-        ),
-      ),
+      child: sheetBody,
     );
   }
 }

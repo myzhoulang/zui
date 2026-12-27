@@ -103,12 +103,13 @@ Future<void> showZImagePreview({
   ValueChanged<int>? onPageChanged,
   bool useRootNavigator = true,
 }) {
-  final duration = ZMotion.resolve(context, ZMotion.normal);
+  final enterDuration = ZMotion.resolve(context, ZMotion.normal);
+  final exitDuration = ZMotion.resolve(context, ZMotion.exitFast);
   return Navigator.of(context, rootNavigator: useRootNavigator).push<void>(
     PageRouteBuilder<void>(
       opaque: true,
-      transitionDuration: duration,
-      reverseTransitionDuration: duration,
+      transitionDuration: enterDuration,
+      reverseTransitionDuration: exitDuration,
       pageBuilder: (routeContext, _, __) {
         return ZImagePreview(
           images: images,
@@ -125,10 +126,26 @@ Future<void> showZImagePreview({
           onClose: () => Navigator.of(routeContext).maybePop(),
         );
       },
-      transitionsBuilder: (_, animation, __, child) {
+      transitionsBuilder: (routeContext, animation, __, child) {
+        final curved = animation.drive(
+          CurveTween(
+            curve: animation.status == AnimationStatus.reverse
+                ? ZMotion.exitCurve.flipped
+                : ZMotion.enterCurve,
+          ),
+        );
+        if (!ZMotion.shouldAnimateSpatial(routeContext)) {
+          return FadeTransition(
+            opacity: curved,
+            child: child,
+          );
+        }
         return FadeTransition(
-          opacity: animation,
-          child: child,
+          opacity: curved,
+          child: ScaleTransition(
+            scale: curved.drive(Tween<double>(begin: 0.96, end: 1.0)),
+            child: child,
+          ),
         );
       },
     ),
@@ -357,39 +374,75 @@ class _ZImagePreviewPage extends StatefulWidget {
   State<_ZImagePreviewPage> createState() => _ZImagePreviewPageState();
 }
 
-class _ZImagePreviewPageState extends State<_ZImagePreviewPage> {
+class _ZImagePreviewPageState extends State<_ZImagePreviewPage>
+    with SingleTickerProviderStateMixin {
   final TransformationController _transformationController =
       TransformationController();
+  AnimationController? _zoomController;
+  Animation<Matrix4>? _zoomAnimation;
   Offset? _doubleTapPosition;
 
   @override
   void didUpdateWidget(_ZImagePreviewPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.isActive && !widget.isActive) {
+      _zoomController?.stop();
       _transformationController.value = Matrix4.identity();
     }
   }
 
   @override
   void dispose() {
+    _zoomController
+      ?..removeListener(_handleZoomTick)
+      ..dispose();
     _transformationController.dispose();
     super.dispose();
+  }
+
+  void _handleZoomTick() {
+    final anim = _zoomAnimation;
+    if (anim == null || !mounted) return;
+    _transformationController.value = anim.value;
+  }
+
+  void _animateTransformTo(Matrix4 target) {
+    final duration = ZMotion.resolve(context, ZMotion.normal);
+    if (duration == Duration.zero) {
+      _zoomController?.stop();
+      _transformationController.value = target;
+      return;
+    }
+
+    final controller = _zoomController ??= AnimationController(
+      vsync: this,
+      duration: duration,
+    )..addListener(_handleZoomTick);
+    controller
+      ..stop()
+      ..duration = duration;
+    _zoomAnimation = Matrix4Tween(
+      begin: _transformationController.value.clone(),
+      end: target,
+    ).chain(CurveTween(curve: ZMotion.standardCurve)).animate(controller);
+    controller.forward(from: 0.0);
   }
 
   void _handleDoubleTap() {
     final currentScale = _transformationController.value.getMaxScaleOnAxis();
     final targetScale = math.min(2.0, widget.maxScale);
     if (currentScale > widget.minScale + 0.05) {
-      _transformationController.value = Matrix4.identity();
+      _animateTransformTo(Matrix4.identity());
       return;
     }
 
     final position = _doubleTapPosition ?? Offset.zero;
     final dx = -position.dx * (targetScale - 1);
     final dy = -position.dy * (targetScale - 1);
-    _transformationController.value = Matrix4.identity()
+    final target = Matrix4.identity()
       ..translateByDouble(dx, dy, 0.0, 1.0)
       ..scaleByDouble(targetScale, targetScale, 1.0, 1.0);
+    _animateTransformTo(target);
   }
 
   @override
@@ -403,6 +456,7 @@ class _ZImagePreviewPageState extends State<_ZImagePreviewPage> {
         transformationController: _transformationController,
         minScale: widget.minScale,
         maxScale: widget.maxScale,
+        onInteractionStart: (_) => _zoomController?.stop(),
         child: Center(child: widget.child),
       ),
     );

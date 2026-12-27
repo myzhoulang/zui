@@ -441,11 +441,12 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
     _enterController = AnimationController(
       vsync: this,
       duration: ZMotion.fast,
+      reverseDuration: ZMotion.exitFast,
     );
     final curved = CurvedAnimation(
       parent: _enterController,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
+      curve: ZMotion.enterCurve,
+      reverseCurve: ZMotion.exitCurve,
     );
     _fadeAnim = curved;
     _scaleAnim = Tween<double>(begin: 0.94, end: 1.0).animate(curved);
@@ -454,6 +455,18 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
     widget.controller._config.addListener(_onConfigChanged);
     _syncConfig(widget.controller._config.value);
     unawaited(_enterController.forward());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduced = ZMotion.isReduced(context);
+    _enterController
+      ..duration = reduced ? Duration.zero : ZMotion.fast
+      ..reverseDuration = reduced ? Duration.zero : ZMotion.exitFast;
+    if (reduced && !_dismissing && _enterController.status == AnimationStatus.forward) {
+      _enterController.value = 1.0;
+    }
   }
 
   void _onConfigChanged() {
@@ -496,7 +509,11 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
     _dismissTimer?.cancel();
     _dismissTimer = null;
     if (mounted) {
-      await _enterController.reverse();
+      if (ZMotion.isReduced(context)) {
+        _enterController.value = 0.0;
+      } else {
+        await _enterController.reverse();
+      }
     }
     widget.controller._finishAnimatedDismiss();
   }
@@ -580,26 +597,30 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
             ),
           );
 
+    final semanticBox = Semantics(
+      liveRegion: true,
+      label: config.message,
+      child: DecoratedBox(
+        key: ZToast.toastBoxKey,
+        decoration: BoxDecoration(
+          color: t.bg,
+          borderRadius: BorderRadius.circular(t.radius),
+          border: t.borderColor != null
+              ? Border.all(color: t.borderColor!, width: 1)
+              : null,
+        ),
+        child: boxContent,
+      ),
+    );
+
     final toastBox = FadeTransition(
       opacity: _fadeAnim,
-      child: ScaleTransition(
-        scale: _scaleAnim,
-        child: Semantics(
-          liveRegion: true,
-          label: config.message,
-          child: DecoratedBox(
-            key: ZToast.toastBoxKey,
-            decoration: BoxDecoration(
-              color: t.bg,
-              borderRadius: BorderRadius.circular(t.radius),
-              border: t.borderColor != null
-                  ? Border.all(color: t.borderColor!, width: 1)
-                  : null,
+      child: ZMotion.isReduced(context)
+          ? semanticBox
+          : ScaleTransition(
+              scale: _scaleAnim,
+              child: semanticBox,
             ),
-            child: boxContent,
-          ),
-        ),
-      ),
     );
 
     final interactiveToast = config.closeOnClick

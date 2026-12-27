@@ -1028,4 +1028,87 @@ void main() {
       }
     });
   });
+
+  group('ZMotionScheme & ZMotion', () {
+    test('ZTokens supports motion copyWith, lerp, equality, and hashCode', () {
+      final standard = ZTokens.fromPrimary(const Color(0xFF1EAD6F));
+      final expressive = standard.copyWith(motion: ZMotionScheme.expressive);
+      final expressiveCopy = ZTokens.fromPrimary(
+        const Color(0xFF1EAD6F),
+        motion: ZMotionScheme.expressive,
+      );
+
+      expect(standard.motion, ZMotionScheme.standard);
+      expect(expressive.motion, ZMotionScheme.expressive);
+      expect(expressive, equals(expressiveCopy));
+      expect(expressive.hashCode, equals(expressiveCopy.hashCode));
+      expect(standard, isNot(equals(expressive)));
+      expect(standard.lerp(expressive, 0.25).motion, ZMotionScheme.standard);
+      expect(standard.lerp(expressive, 0.75).motion, ZMotionScheme.expressive);
+      expect(
+        ZMotionScheme.standard.copyWith(fast: const Duration(milliseconds: 120))
+            .fast,
+        const Duration(milliseconds: 120),
+      );
+      expect(ZMotionScheme.standard, isNot(equals(ZMotionScheme.expressive)));
+    });
+
+    testWidgets('ZMotion.of and shouldAnimateSpatial read context correctly',
+        (tester) async {
+      late ZMotionScheme scheme;
+      late bool animateSpatial;
+      final tokens = ZTokens.fromPrimary(
+        const Color(0xFF1EAD6F),
+        motion: ZMotionScheme.expressive,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: tokens.toMaterialTheme(),
+          home: MediaQuery(
+            data: const MediaQueryData(disableAnimations: false),
+            child: Builder(
+              builder: (context) {
+                scheme = ZMotion.of(context);
+                animateSpatial = ZMotion.shouldAnimateSpatial(context);
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        ),
+      );
+      expect(scheme, ZMotionScheme.expressive);
+      expect(animateSpatial, isTrue);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: tokens.toMaterialTheme(),
+          home: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: Builder(
+              builder: (context) {
+                animateSpatial = ZMotion.shouldAnimateSpatial(context);
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        ),
+      );
+      expect(animateSpatial, isFalse);
+    });
+
+    test('ZMotion.rubberBand damps symmetrically and guards invalid dimension',
+        () {
+      expect(ZMotion.rubberBand(0, 200), 0.0);
+      expect(ZMotion.rubberBand(40, 0), 0.0);
+      expect(ZMotion.rubberBand(40, -10), 0.0);
+
+      final pos = ZMotion.rubberBand(100, 200);
+      final neg = ZMotion.rubberBand(-100, 200);
+      expect(pos, greaterThan(0));
+      expect(pos, lessThan(100));
+      expect(neg, closeTo(-pos, 0.0001));
+      expect(ZMotion.rubberBand(500, 200), greaterThan(pos));
+    });
+  });
 }

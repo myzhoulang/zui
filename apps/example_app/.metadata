@@ -15,7 +15,7 @@ migration:
     - platform: root
       create_revision: 4496580ac8668b23e2dfbd0b732c889f818e6e05
       base_revision: 4496580ac8668b23e2dfbd0b732c889f818e6e05
-    - platform: ios
+    - platform: ohos
       create_revision: 4496580ac8668b23e2dfbd0b732c889f818e6e05
       base_revision: 4496580ac8668b23e2dfbd0b732c889f818e6e05
 

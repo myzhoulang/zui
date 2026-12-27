@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -57,6 +58,7 @@ class ZPullRefresh extends StatefulWidget {
 class _ZPullRefreshState extends State<ZPullRefresh> {
   ZPullRefreshState _state = ZPullRefreshState.idle;
   double _pullDistance = 0;
+  double _rawPullDistance = 0;
   bool _isDragging = false;
   Timer? _resetTimer;
 
@@ -66,8 +68,17 @@ class _ZPullRefreshState extends State<ZPullRefresh> {
     super.dispose();
   }
 
-  void _updatePull(double distance) {
-    final clamped = distance.clamp(0.0, widget.maxPullDistance);
+  void _updatePull(double rawDistance) {
+    _rawPullDistance = math.max(0.0, rawDistance);
+    final double damped;
+    if (_rawPullDistance <= widget.triggerDistance) {
+      damped = _rawPullDistance;
+    } else {
+      final extra = math.max(0.0, widget.maxPullDistance - widget.triggerDistance);
+      damped = widget.triggerDistance +
+          ZMotion.rubberBand(_rawPullDistance - widget.triggerDistance, extra);
+    }
+    final clamped = damped.clamp(0.0, widget.maxPullDistance).toDouble();
     final nextState = clamped >= widget.triggerDistance
         ? ZPullRefreshState.armed
         : (clamped > 0 ? ZPullRefreshState.pulling : ZPullRefreshState.idle);
@@ -84,6 +95,7 @@ class _ZPullRefreshState extends State<ZPullRefresh> {
     setState(() {
       _state = ZPullRefreshState.refreshing;
       _pullDistance = widget.triggerDistance;
+      _rawPullDistance = widget.triggerDistance;
     });
     try {
       await widget.onRefresh();
@@ -98,6 +110,7 @@ class _ZPullRefreshState extends State<ZPullRefresh> {
       setState(() {
         _state = ZPullRefreshState.idle;
         _pullDistance = 0;
+        _rawPullDistance = 0;
       });
     });
   }
@@ -106,9 +119,10 @@ class _ZPullRefreshState extends State<ZPullRefresh> {
     _isDragging = false;
     if (_state == ZPullRefreshState.armed) {
       unawaited(_triggerRefresh());
-    } else if (_pullDistance > 0) {
+    } else if (_pullDistance > 0 || _rawPullDistance > 0) {
       setState(() {
         _pullDistance = 0;
+        _rawPullDistance = 0;
         _state = ZPullRefreshState.idle;
       });
     }
@@ -140,7 +154,7 @@ class _ZPullRefreshState extends State<ZPullRefresh> {
         notification.dragDetails != null &&
         notification.overscroll < 0) {
       _isDragging = true;
-      _updatePull(_pullDistance - notification.overscroll);
+      _updatePull(_rawPullDistance - notification.overscroll);
     } else if (notification is ScrollEndNotification) {
       if (_isDragging || _pullDistance > 0) {
         _handleRelease();
@@ -161,7 +175,7 @@ class _ZPullRefreshState extends State<ZPullRefresh> {
           t.textColor,
         ),
       ZPullRefreshState.armed => (
-          Icons.arrow_upward_rounded,
+          Icons.arrow_downward_rounded,
           widget.loosingText ?? l10n.pullRefreshLoosing,
           t.indicatorColor,
         ),
@@ -212,7 +226,15 @@ class _ZPullRefreshState extends State<ZPullRefresh> {
             else if (icon != null)
               Transform.scale(
                 scale: 0.7 + 0.3 * progress,
-                child: Icon(icon, size: 16, color: color),
+                child: (_state == ZPullRefreshState.pulling ||
+                        _state == ZPullRefreshState.armed)
+                    ? AnimatedRotation(
+                        turns: _state == ZPullRefreshState.armed ? 0.5 : 0.0,
+                        duration: ZMotion.resolve(context, ZMotion.fast),
+                        curve: ZMotion.standardCurve,
+                        child: Icon(icon, size: 16, color: color),
+                      )
+                    : Icon(icon, size: 16, color: color),
               ),
             const SizedBox(width: ZSpacing.s2),
             Text(
@@ -262,7 +284,8 @@ class _ZPullRefreshState extends State<ZPullRefresh> {
                 duration: _state == ZPullRefreshState.pulling ||
                         _state == ZPullRefreshState.armed
                     ? Duration.zero
-                    : ZMotion.fast,
+                    : ZMotion.resolve(context, ZMotion.fast),
+                curve: ZMotion.standardCurve,
                 height: headerH,
                 width: double.infinity,
                 color: t.bg,

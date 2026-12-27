@@ -23,8 +23,8 @@ class CenterPickupPin extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            curve: Curves.easeOut,
+            duration: ZMotion.resolve(context, ZMotion.fast),
+            curve: ZMotion.standardCurve,
             transform: Matrix4.translationValues(0, isDragging ? -10 : 0, 0),
             child: Column(
               mainAxisSize: MainAxisSize.min,

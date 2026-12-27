@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 
 import '../../core/theme/theme.dart';
@@ -122,12 +123,12 @@ class ZSwipeCell extends StatefulWidget {
 
 class _ZSwipeCellState extends State<ZSwipeCell>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _anim;
+  AnimationController? _anim;
   ZSwipeCellController? _ownedController;
   double _offset = 0; // >0 shows left actions, <0 shows right actions
   double _dragStartOffset = 0;
-  double _snapFrom = 0;
-  double _snapTo = 0;
+  double _rawDragOffset = 0;
+  double _targetOffset = 0;
 
   ZSwipeCellController get _controller {
     if (widget.controller != null) return widget.controller!;
@@ -146,9 +147,13 @@ class _ZSwipeCellState extends State<ZSwipeCell>
   @override
   void initState() {
     super.initState();
-    _anim = AnimationController(vsync: this, duration: ZMotion.normal)
-      ..addListener(_handleTick);
     _attachController();
+  }
+
+  AnimationController _ensureAnim() {
+    return _anim ??= AnimationController.unbounded(vsync: this)
+      ..addListener(_handleTick)
+      ..addStatusListener(_handleStatus);
   }
 
   void _attachController() {
@@ -174,21 +179,34 @@ class _ZSwipeCellState extends State<ZSwipeCell>
     _controller._detach();
     _ownedController?.dispose();
     _anim
-      ..removeListener(_handleTick)
+      ?..removeListener(_handleTick)
+      ..removeStatusListener(_handleStatus)
       ..dispose();
     super.dispose();
   }
 
   void _handleTick() {
+    final anim = _anim;
+    if (anim == null || !mounted) return;
     setState(() {
-      _offset = _snapFrom +
-          (_snapTo - _snapFrom) * Curves.easeOutCubic.transform(_anim.value);
+      _offset = anim.value;
     });
   }
 
-  void _animateTo(double target, ZSwipeSide? side) {
-    _snapFrom = _offset;
-    _snapTo = target;
+  void _handleStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed &&
+        mounted &&
+        _offset != _targetOffset) {
+      setState(() => _offset = _targetOffset);
+    }
+  }
+
+  void _animateTo(
+    double target,
+    ZSwipeSide? side, {
+    double velocity = 0.0,
+  }) {
+    _targetOffset = target;
     _controller._setSide(side);
     if (side != null) {
       widget.groupController?._notifyOpened(_controller);
@@ -197,9 +215,23 @@ class _ZSwipeCellState extends State<ZSwipeCell>
       widget.groupController?._notifyClosed(_controller);
       widget.onClose?.call();
     }
-    _anim
-      ..reset()
-      ..forward();
+
+    if (ZMotion.isReduced(context) || (_offset - target).abs() < 0.5) {
+      _anim?.stop();
+      setState(() => _offset = target);
+      return;
+    }
+
+    final anim = _ensureAnim()..stop();
+    anim.animateWith(
+      SpringSimulation(
+        ZMotion.of(context).fastSpatial,
+        _offset,
+        target,
+        velocity.clamp(-2500.0, 2500.0),
+        tolerance: ZMotion.pixelTolerance,
+      ),
+    );
   }
 
   void _openSide(ZSwipeSide side) {
@@ -336,16 +368,40 @@ class _ZSwipeCellState extends State<ZSwipeCell>
                 onHorizontalDragStart: widget.disabled || !hasAny
                     ? null
                     : (_) {
-                        _anim.stop();
+                        _anim?.stop();
                         _dragStartOffset = _offset;
+                        _rawDragOffset = _offset;
                       },
                 onHorizontalDragUpdate: widget.disabled || !hasAny
                     ? null
                     : (d) {
-                        setState(() {
-                          _offset =
-                              (_offset + d.delta.dx).clamp(-rightW, leftW);
-                        });
+                        _rawDragOffset += d.delta.dx;
+                        final double next;
+                        if (_rawDragOffset > 0) {
+                          if (leftW <= 0) {
+                            next = 0;
+                          } else if (_rawDragOffset > leftW) {
+                            next = leftW +
+                                ZMotion.rubberBand(_rawDragOffset - leftW, 60);
+                          } else {
+                            next = _rawDragOffset;
+                          }
+                        } else if (_rawDragOffset < 0) {
+                          if (rightW <= 0) {
+                            next = 0;
+                          } else if (_rawDragOffset < -rightW) {
+                            next = -rightW -
+                                ZMotion.rubberBand(
+                                  -rightW - _rawDragOffset,
+                                  60,
+                                );
+                          } else {
+                            next = _rawDragOffset;
+                          }
+                        } else {
+                          next = 0;
+                        }
+                        setState(() => _offset = next);
                       },
                 onHorizontalDragEnd: widget.disabled || !hasAny
                     ? null
@@ -354,13 +410,13 @@ class _ZSwipeCellState extends State<ZSwipeCell>
                         if (leftW > 0 &&
                             (_offset > leftW * 0.5 ||
                                 (vx > 300 && _offset > _dragStartOffset))) {
-                          _animateTo(leftW, ZSwipeSide.left);
+                          _animateTo(leftW, ZSwipeSide.left, velocity: vx);
                         } else if (rightW > 0 &&
                             (_offset < -rightW * 0.5 ||
                                 (vx < -300 && _offset < _dragStartOffset))) {
-                          _animateTo(-rightW, ZSwipeSide.right);
+                          _animateTo(-rightW, ZSwipeSide.right, velocity: vx);
                         } else {
-                          _animateTo(0, null);
+                          _animateTo(0, null, velocity: vx);
                         }
                       },
                 child: IgnorePointer(

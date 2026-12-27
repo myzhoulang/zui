@@ -165,7 +165,7 @@ class _ZCollapseState extends State<ZCollapse> {
                             const SizedBox(width: ZSpacing.s1),
                             AnimatedRotation(
                               turns: isExpanded ? 0.5 : 0.0,
-                              duration: ZMotion.fast,
+                              duration: ZMotion.resolve(context, ZMotion.fast),
                               child: Icon(
                                 Icons.keyboard_arrow_down_rounded,
                                 size: 20,
@@ -178,7 +178,7 @@ class _ZCollapseState extends State<ZCollapse> {
                     ),
                   ),
                   AnimatedSize(
-                    duration: ZMotion.normal,
+                    duration: ZMotion.resolve(context, ZMotion.normal),
                     curve: Curves.easeOutCubic,
                     alignment: Alignment.topCenter,
                     child: isExpanded
