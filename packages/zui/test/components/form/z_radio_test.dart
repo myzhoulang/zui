@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zui/src/internal/z_pressable.dart';
 import 'package:zui/zui.dart';
 
 final _themes = <(String, ZTokens)>[
@@ -126,5 +127,40 @@ void main() {
         expect(tester.takeException(), isNull);
       }
     });
+
+    testWidgets(
+      'pressing labeled radio does not scale text via Transform',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            ZRadio<String>(
+              value: 'a',
+              groupValue: 'b',
+              label: '企业公对公月结账户结算',
+              onChanged: (_) {},
+            ),
+          ),
+        );
+
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.text('企业公对公月结账户结算')),
+        );
+        await tester.pump(const Duration(milliseconds: 120));
+
+        expect(
+          find.descendant(
+            of: find.byType(ZPressable),
+            matching: find.ancestor(
+              of: find.text('企业公对公月结账户结算'),
+              matching: find.byType(Transform),
+            ),
+          ),
+          findsNothing,
+        );
+
+        await gesture.up();
+        await tester.pumpAndSettle();
+      },
+    );
   });
 }

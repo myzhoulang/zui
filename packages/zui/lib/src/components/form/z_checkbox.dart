@@ -51,7 +51,7 @@ class ZCheckbox extends StatelessWidget {
 
     final box = AnimatedContainer(
       duration: ZMotion.resolve(context, ZMotion.fast),
-      curve: Curves.easeOutCubic,
+      curve: ZMotion.effectsCurve,
       width: t.boxSize,
       height: t.boxSize,
       decoration: BoxDecoration(
@@ -64,15 +64,32 @@ class ZCheckbox extends StatelessWidget {
             : BoxShape.rectangle,
         border: Border.all(color: borderColor, width: t.borderWidth),
       ),
-      child: isFilled
-          ? Center(
-              child: Icon(
-                indeterminate ? Icons.remove : Icons.check,
-                size: t.iconSize,
-                color: iconColor,
-              ),
-            )
-          : null,
+      child: AnimatedSwitcher(
+        duration: ZMotion.resolve(context, ZMotion.fast),
+        switchInCurve: ZMotion.enterCurve,
+        switchOutCurve: ZMotion.exitCurve,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: ZMotion.shouldAnimateSpatial(context)
+              ? ScaleTransition(
+                  scale: animation.drive(Tween<double>(begin: 0.5, end: 1.0)),
+                  child: child,
+                )
+              : child,
+        ),
+        child: isFilled
+            ? Center(
+                key: ValueKey<String>(
+                  indeterminate ? 'indeterminate' : 'checked',
+                ),
+                child: Icon(
+                  indeterminate ? Icons.remove : Icons.check,
+                  size: t.iconSize,
+                  color: iconColor,
+                ),
+              )
+            : const SizedBox.shrink(key: ValueKey<String>('empty')),
+      ),
     );
 
     final hasText = labelWidget != null || (label != null && label!.isNotEmpty);

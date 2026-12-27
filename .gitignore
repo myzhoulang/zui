@@ -43,6 +43,8 @@ Thumbs.db
 **/ohos/entry/.preview/
 **/ohos/entry/oh_modules/
 **/ohos/local.properties
+**/ohos/.sign/
+**/sign-config.json5
 *.hap
 *.har
 *.hsp

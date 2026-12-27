@@ -292,9 +292,8 @@ class _ZFloatingPanelState extends State<ZFloatingPanel>
       next = _rawDragHeight;
     }
     if (_lastMaxHeight > 0) {
-      next = next
-          .clamp(math.min(48.0, _lastMaxHeight), _lastMaxHeight)
-          .toDouble();
+      next =
+          next.clamp(math.min(48.0, _lastMaxHeight), _lastMaxHeight).toDouble();
     }
     if (next == _currentHeight) return;
     setState(() => _currentHeight = next);

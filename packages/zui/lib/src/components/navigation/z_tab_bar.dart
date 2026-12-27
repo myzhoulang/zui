@@ -84,7 +84,7 @@ class ZTabBar extends StatelessWidget {
   }
 }
 
-class _ZTabBarTile extends StatelessWidget {
+class _ZTabBarTile extends StatefulWidget {
   const _ZTabBarTile({
     super.key,
     required this.item,
@@ -99,27 +99,81 @@ class _ZTabBarTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_ZTabBarTile> createState() => _ZTabBarTileState();
+}
+
+class _ZTabBarTileState extends State<_ZTabBarTile>
+    with SingleTickerProviderStateMixin {
+  static final Animatable<double> _bounceTween = TweenSequence<double>([
+    TweenSequenceItem(tween: Tween<double>(begin: 1.0, end: 0.88), weight: 30),
+    TweenSequenceItem(tween: Tween<double>(begin: 0.88, end: 1.10), weight: 40),
+    TweenSequenceItem(tween: Tween<double>(begin: 1.10, end: 1.0), weight: 30),
+  ]);
+
+  AnimationController? _bounceController;
+  Animation<double>? _bounceScale;
+
+  @override
+  void didUpdateWidget(_ZTabBarTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.active &&
+        widget.active &&
+        ZMotion.shouldAnimateSpatial(context)) {
+      final controller = _bounceController ??= AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 180),
+      );
+      _bounceScale ??= controller.drive(_bounceTween);
+      controller.forward(from: 0.0);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ZMotion.isReduced(context) &&
+        _bounceController != null &&
+        _bounceController!.isAnimating) {
+      _bounceController!
+        ..stop()
+        ..value = 1.0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _bounceController?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final t = context.zTokens.tabBar;
-    final color = active ? t.activeColor : t.inactiveColor;
+    final color = widget.active ? t.activeColor : t.inactiveColor;
 
-    final iconWidget = ZBadge(
-      count: item.badgeCount,
-      content: item.badgeContent,
-      dot: item.dot,
+    final rawIcon = ZBadge(
+      count: widget.item.badgeCount,
+      content: widget.item.badgeContent,
+      dot: widget.item.dot,
       child: Icon(
-        active ? (item.activeIcon ?? item.icon) : item.icon,
+        widget.active
+            ? (widget.item.activeIcon ?? widget.item.icon)
+            : widget.item.icon,
         size: t.iconSize,
         color: color,
       ),
     );
 
+    final iconWidget = _bounceScale != null
+        ? ScaleTransition(scale: _bounceScale!, child: rawIcon)
+        : rawIcon;
+
     return Semantics(
       button: true,
-      selected: active,
-      label: item.semanticLabel ?? item.label,
+      selected: widget.active,
+      label: widget.item.semanticLabel ?? widget.item.label,
       child: ZPressable(
-        onTap: onTap,
+        onTap: widget.onTap,
         minHeight: t.minHeight,
         pressedOpacity: 0.72,
         semanticButton: false,
@@ -133,16 +187,17 @@ class _ZTabBarTile extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               iconWidget,
-              if (showLabel) ...[
+              if (widget.showLabel) ...[
                 SizedBox(height: t.itemGap),
                 Text(
-                  item.label,
+                  widget.item.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
                   style: ZTextStyles.tag.copyWith(
                     color: color,
-                    fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                    fontWeight:
+                        widget.active ? FontWeight.w600 : FontWeight.w400,
                   ),
                 ),
               ],

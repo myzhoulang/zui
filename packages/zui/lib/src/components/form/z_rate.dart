@@ -57,6 +57,16 @@ class ZRate extends StatefulWidget {
 
 class _ZRateState extends State<ZRate> {
   final FocusNode _focusNode = FocusNode();
+  int? _pressedStarIndex;
+
+  @override
+  void didUpdateWidget(ZRate oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ((widget.disabled || widget.readonly || widget.onChanged == null) &&
+        _pressedStarIndex != null) {
+      _pressedStarIndex = null;
+    }
+  }
 
   @override
   void dispose() {
@@ -65,6 +75,18 @@ class _ZRateState extends State<ZRate> {
   }
 
   double get _step => widget.allowHalf ? 0.5 : 1.0;
+
+  int _starIndexFromLocalX(double dx, double starSize, double gutter) {
+    final unit = starSize + gutter;
+    if (unit <= 0) return 0;
+    return (dx / unit).floor().clamp(0, widget.count - 1);
+  }
+
+  void _setPressedStar(int? index) {
+    if (_pressedStarIndex != index && mounted) {
+      setState(() => _pressedStarIndex = index);
+    }
+  }
 
   double _valueFromLocalX(double dx, double starSize, double gutter) {
     final unit = starSize + gutter;
@@ -99,6 +121,9 @@ class _ZRateState extends State<ZRate> {
         !widget.readonly &&
         !(field?.isReadOnly ?? false) &&
         widget.onChanged != null;
+    if (!interactive && _pressedStarIndex != null) {
+      _pressedStarIndex = null;
+    }
 
     final starSize = widget.size ?? t.iconSize;
     final gutter = widget.gutter ?? t.gutter;
@@ -135,7 +160,16 @@ class _ZRateState extends State<ZRate> {
                 iconData = widget.voidIcon;
                 color = voidColor;
               }
-              return Icon(iconData, size: starSize, color: color);
+              return AnimatedScale(
+                scale: (interactive &&
+                        _pressedStarIndex == i &&
+                        ZMotion.shouldAnimateSpatial(context))
+                    ? 1.18
+                    : 1.0,
+                duration: ZMotion.resolve(context, ZMotion.fast),
+                curve: ZMotion.enterCurve,
+                child: Icon(iconData, size: starSize, color: color),
+              );
             },
           ),
         ],
@@ -179,9 +213,20 @@ class _ZRateState extends State<ZRate> {
               : null,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
+            onTapDown: !interactive
+                ? null
+                : (d) => _setPressedStar(
+                      _starIndexFromLocalX(
+                        d.localPosition.dx,
+                        starSize,
+                        gutter,
+                      ),
+                    ),
+            onTapCancel: !interactive ? null : () => _setPressedStar(null),
             onTapUp: !interactive
                 ? null
                 : (d) {
+                    _setPressedStar(null);
                     _focusNode.requestFocus();
                     _emit(
                       _valueFromLocalX(d.localPosition.dx, starSize, gutter),
@@ -191,10 +236,23 @@ class _ZRateState extends State<ZRate> {
                   },
             onHorizontalDragUpdate: !interactive
                 ? null
-                : (d) => _emit(
+                : (d) {
+                    _setPressedStar(
+                      _starIndexFromLocalX(
+                        d.localPosition.dx,
+                        starSize,
+                        gutter,
+                      ),
+                    );
+                    _emit(
                       _valueFromLocalX(d.localPosition.dx, starSize, gutter),
                       field,
-                    ),
+                    );
+                  },
+            onHorizontalDragEnd:
+                !interactive ? null : (_) => _setPressedStar(null),
+            onHorizontalDragCancel:
+                !interactive ? null : () => _setPressedStar(null),
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: t.minTouchTarget),
               child: Align(

@@ -216,7 +216,8 @@ abstract final class ZMotion {
       return 0.0;
     }
     final abs = overscroll.abs();
-    final damped = (1.0 - (1.0 / ((abs * factor / dimension) + 1.0))) * dimension;
+    final damped =
+        (1.0 - (1.0 / ((abs * factor / dimension) + 1.0))) * dimension;
     return overscroll.isNegative ? -damped : damped;
   }
 }

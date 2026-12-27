@@ -266,5 +266,83 @@ void main() {
         expect(formController.validate(scrollToFirstError: false), isFalse);
       },
     );
+
+    testWidgets(
+      'smoothly transitions background color on selection toggle and snaps under disableAnimations',
+      (tester) async {
+        var selected = false;
+        late StateSetter setHostState;
+
+        await tester.pumpWidget(
+          _wrap(
+            StatefulBuilder(
+              builder: (context, setState) {
+                setHostState = setState;
+                return ZFilterChip(
+                  label: '动效筛选',
+                  selected: selected,
+                  onTap: () {},
+                );
+              },
+            ),
+          ),
+        );
+
+        setHostState(() => selected = true);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        final midContainer = tester.widget<Container>(
+          find.descendant(
+            of: find.byType(ZFilterChip),
+            matching: find.byType(Container),
+          ),
+        );
+        expect(midContainer.color, isNot(_greenTokens.filterChip.unselectedBg));
+        expect(midContainer.color, isNot(_greenTokens.filterChip.selectedBg));
+
+        await tester.pumpAndSettle();
+        final settledContainer = tester.widget<Container>(
+          find.descendant(
+            of: find.byType(ZFilterChip),
+            matching: find.byType(Container),
+          ),
+        );
+        expect(settledContainer.color, _greenTokens.filterChip.selectedBg);
+
+        // Under disableAnimations: jumps directly to selected color.
+        var reducedSelected = false;
+        late StateSetter setReducedState;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: _greenTokens.toMaterialTheme(),
+            home: MediaQuery(
+              data: const MediaQueryData(disableAnimations: true),
+              child: Scaffold(
+                body: StatefulBuilder(
+                  builder: (context, setState) {
+                    setReducedState = setState;
+                    return ZFilterChip(
+                      label: '减弱动效筛选',
+                      selected: reducedSelected,
+                      onTap: () {},
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        setReducedState(() => reducedSelected = true);
+        await tester.pump();
+        final instantContainer = tester.widget<Container>(
+          find.descendant(
+            of: find.byType(ZFilterChip),
+            matching: find.byType(Container),
+          ),
+        );
+        expect(instantContainer.color, _greenTokens.filterChip.selectedBg);
+      },
+    );
   });
 }

@@ -103,4 +103,79 @@ void main() {
       }
     }
   });
+
+  testWidgets(
+      'scales pressed star to 1.18 and skips scaling when disableAnimations is true',
+      (tester) async {
+    await tester.pumpWidget(
+      wrap(ZRate(value: 2, onChanged: (_) {})),
+    );
+
+    final firstStar = find.byType(AnimatedScale).first;
+    final gesture = await tester.startGesture(tester.getCenter(firstStar));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(tester.widget<AnimatedScale>(firstStar).scale, closeTo(1.18, 0.001));
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(tester.widget<AnimatedScale>(firstStar).scale, closeTo(1.0, 0.001));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ZTokens.fromPrimary(const Color(0xFF1EAD6F)).toMaterialTheme(),
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: Scaffold(
+            body: ZRate(value: 2, onChanged: (_) {}),
+          ),
+        ),
+      ),
+    );
+    final reducedStar = find.byType(AnimatedScale).first;
+    final reducedGesture =
+        await tester.startGesture(tester.getCenter(reducedStar));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(
+      tester.widget<AnimatedScale>(reducedStar).scale,
+      closeTo(1.0, 0.001),
+    );
+    await reducedGesture.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('resets pressed star scale when disabled mid-press',
+      (tester) async {
+    var disabled = false;
+    var rating = 2.0;
+    late StateSetter setHostState;
+
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) {
+          setHostState = setState;
+          return wrap(
+            ZRate(
+              value: rating,
+              disabled: disabled,
+              onChanged: (v) => setState(() => rating = v),
+            ),
+          );
+        },
+      ),
+    );
+
+    final firstStar = find.byType(AnimatedScale).first;
+    final gesture = await tester.startGesture(tester.getCenter(firstStar));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(tester.widget<AnimatedScale>(firstStar).scale, closeTo(1.18, 0.001));
+
+    setHostState(() => disabled = true);
+    await tester.pumpAndSettle();
+    expect(tester.widget<AnimatedScale>(firstStar).scale, closeTo(1.0, 0.001));
+
+    await gesture.up();
+    setHostState(() => disabled = false);
+    await tester.pumpAndSettle();
+    expect(tester.widget<AnimatedScale>(firstStar).scale, closeTo(1.0, 0.001));
+  });
 }

@@ -153,7 +153,8 @@ void main() {
     expect(settledDelta, closeTo(80, 1.0));
   });
 
-  testWidgets('snaps immediately when disableAnimations is true', (tester) async {
+  testWidgets('snaps immediately when disableAnimations is true',
+      (tester) async {
     final ctrl = ZSwipeCellController();
     addTearDown(ctrl.dispose);
 
@@ -182,6 +183,9 @@ void main() {
     final startLeft = tester.getTopLeft(find.text('无动效侧滑')).dx;
     ctrl.openRight();
     await tester.pump();
-    expect(startLeft - tester.getTopLeft(find.text('无动效侧滑')).dx, closeTo(80, 0.5));
+    expect(
+      startLeft - tester.getTopLeft(find.text('无动效侧滑')).dx,
+      closeTo(80, 0.5),
+    );
   });
 }

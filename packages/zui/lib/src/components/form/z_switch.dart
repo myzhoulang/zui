@@ -34,7 +34,7 @@ class ZSwitch extends StatelessWidget {
 
     final track = AnimatedContainer(
       duration: ZMotion.resolve(context, ZMotion.fast),
-      curve: Curves.easeOutCubic,
+      curve: ZMotion.effectsCurve,
       width: t.trackWidth,
       height: t.trackHeight,
       padding: EdgeInsets.all(t.thumbPadding),
@@ -44,7 +44,7 @@ class ZSwitch extends StatelessWidget {
       ),
       child: AnimatedAlign(
         duration: ZMotion.resolve(context, ZMotion.fast),
-        curve: Curves.easeOutCubic,
+        curve: ZMotion.standardCurve,
         alignment: value ? Alignment.centerRight : Alignment.centerLeft,
         child: DecoratedBox(
           decoration: BoxDecoration(
@@ -61,17 +61,21 @@ class ZSwitch extends StatelessWidget {
           child: SizedBox(
             width: t.thumbSize,
             height: t.thumbSize,
-            child: loading
-                ? Padding(
-                    padding: const EdgeInsets.all(ZSpacing.s1),
-                    child: CircularProgressIndicator(
-                      strokeWidth: 1.8,
-                      color: value
-                          ? t.loadingIndicatorColor
-                          : t.inactiveTrackColor,
-                    ),
-                  )
-                : null,
+            child: AnimatedSwitcher(
+              duration: ZMotion.resolve(context, ZMotion.fast),
+              child: loading
+                  ? Padding(
+                      key: const ValueKey<String>('loading'),
+                      padding: const EdgeInsets.all(ZSpacing.s1),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 1.8,
+                        color: value
+                            ? t.loadingIndicatorColor
+                            : t.inactiveTrackColor,
+                      ),
+                    )
+                  : const SizedBox.shrink(key: ValueKey<String>('idle')),
+            ),
           ),
         ),
       ),
@@ -88,6 +92,7 @@ class ZSwitch extends StatelessWidget {
         minWidth: t.minTouchTarget,
         minHeight: t.minTouchTarget,
         pressedOpacity: 0.85,
+        pressedScale: 0.96,
         semanticButton: false,
         child: Center(
           widthFactor: 1,
