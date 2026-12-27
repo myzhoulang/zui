@@ -299,7 +299,9 @@ class _ZIndexBarState extends State<ZIndexBar>
     final idx = (ratio * widget.sections.length).floor();
     final target = widget.sections[idx].index;
     final centerY = _resolveCenterYForGlobal(globalPosition);
-    if (target != _activeIndex || !_showingBubble || centerY != _bubbleCenterY) {
+    if (target != _activeIndex ||
+        !_showingBubble ||
+        centerY != _bubbleCenterY) {
       _selectIndex(target, centerY: centerY, autoHide: false);
     }
   }
@@ -371,7 +373,7 @@ class _ZIndexBarState extends State<ZIndexBar>
         final maxHeight =
             constraints.hasBoundedHeight ? constraints.maxHeight : 400.0;
         final rawCenterY = _bubbleCenterY ?? (maxHeight / 2);
-        final minTop = ZSpacing.s2;
+        const minTop = ZSpacing.s2;
         final maxTop = math.max(minTop, maxHeight - _bubbleSize - ZSpacing.s2);
         final bubbleTop =
             (rawCenterY - _bubbleSize / 2).clamp(minTop, maxTop).toDouble();

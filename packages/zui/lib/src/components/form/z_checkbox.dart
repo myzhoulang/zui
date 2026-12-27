@@ -69,7 +69,8 @@ class _ZCheckboxState extends State<ZCheckbox> {
     final borderColor = widget.disabled
         ? t.disabledBorder
         : (isFilled ? t.checkedBorder : t.uncheckedBorder);
-    final iconColor = widget.disabled ? t.disabledIconColor : t.checkedIconColor;
+    final iconColor =
+        widget.disabled ? t.disabledIconColor : t.checkedIconColor;
     final labelColor = widget.disabled ? t.disabledLabelColor : t.labelColor;
     final descColor =
         widget.disabled ? t.disabledLabelColor : t.descriptionColor;

@@ -179,7 +179,8 @@ void main() {
     expect(tester.widget<AnimatedScale>(firstStar).scale, closeTo(1.0, 0.001));
   });
 
-  testWidgets('tap triggers staggered pop across selected stars and degrades under disableAnimations',
+  testWidgets(
+      'tap triggers staggered pop across selected stars and degrades under disableAnimations',
       (tester) async {
     var rating = 0.0;
     await tester.pumpWidget(

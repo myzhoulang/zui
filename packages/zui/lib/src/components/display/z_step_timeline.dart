@@ -459,7 +459,7 @@ class _ZStepActiveBeaconState extends State<_ZStepActiveBeacon>
   bool _animating = false;
 
   void _syncTicker() {
-    final enabled = TickerMode.of(context);
+    final enabled = TickerMode.valuesOf(context).enabled;
     final reduced = ZMotion.isReduced(context);
     final period = ZMotion.of(context).pulse;
     final shouldRun = enabled && !reduced && period > Duration.zero;

@@ -1138,11 +1138,17 @@ void main() {
 
       expect(diffMicro.micro, const Duration(milliseconds: 60));
       expect(diffMicro, isNot(equals(ZMotionScheme.standard)));
-      expect(diffMicro.hashCode, isNot(equals(ZMotionScheme.standard.hashCode)));
+      expect(
+        diffMicro.hashCode,
+        isNot(equals(ZMotionScheme.standard.hashCode)),
+      );
 
       expect(diffPulse.pulse, const Duration(milliseconds: 2200));
       expect(diffPulse, isNot(equals(ZMotionScheme.standard)));
-      expect(diffPulse.hashCode, isNot(equals(ZMotionScheme.standard.hashCode)));
+      expect(
+        diffPulse.hashCode,
+        isNot(equals(ZMotionScheme.standard.hashCode)),
+      );
 
       expect(diffHaptics.hapticsEnabled, isFalse);
       expect(diffHaptics, isNot(equals(ZMotionScheme.standard)));

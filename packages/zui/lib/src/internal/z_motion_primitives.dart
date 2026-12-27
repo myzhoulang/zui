@@ -228,8 +228,7 @@ class _ZStrokePathIconState extends State<ZStrokePathIcon>
     } else {
       _effectiveDuration =
           widget.duration ?? ZMotion.duration(context, (m) => m.fast);
-      _effectiveCurve =
-          widget.curve ?? ZMotion.curve(context, (m) => m.enter);
+      _effectiveCurve = widget.curve ?? ZMotion.curve(context, (m) => m.enter);
       if (_reduced) {
         _effectiveDuration = Duration.zero;
       }

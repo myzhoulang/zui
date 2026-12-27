@@ -379,8 +379,9 @@ class _ZSideBarState extends State<ZSideBar> with TickerProviderStateMixin {
 
       final spring = ZMotion.of(context).fastSpatial;
       if (topDelta >= 0.5) {
-        final topVelocity =
-            _topController?.isAnimating == true ? _topController!.velocity : 0.0;
+        final topVelocity = _topController?.isAnimating == true
+            ? _topController!.velocity
+            : 0.0;
         final topController = _ensureTopController()..stop();
         topController.animateWith(
           SpringSimulation(

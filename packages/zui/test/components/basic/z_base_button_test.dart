@@ -1386,8 +1386,8 @@ void main() {
         // Reduced motion skips allocating press scale controller.
         await tester.pumpWidget(
           MaterialApp(
-            theme: ZTokens.fromPrimary(const Color(0xFF1EAD6F))
-                .toMaterialTheme(),
+            theme:
+                ZTokens.fromPrimary(const Color(0xFF1EAD6F)).toMaterialTheme(),
             home: MediaQuery(
               data: const MediaQueryData(disableAnimations: true),
               child: Scaffold(

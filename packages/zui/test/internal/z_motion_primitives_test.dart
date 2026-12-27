@@ -470,7 +470,10 @@ void main() {
       expect(find.text('state:99'), findsOneWidget);
       // 首次懒挂载 AnimatedBuilder 触发一次 reparent build，后续所有动画 tick 为 0 次。
       final targetBuildsAfterLazyMount = targetBuilds;
-      expect(targetBuildsAfterLazyMount - targetBuildsBefore, lessThanOrEqualTo(1));
+      expect(
+        targetBuildsAfterLazyMount - targetBuildsBefore,
+        lessThanOrEqualTo(1),
+      );
       expect(siblingBuilds, siblingBuildsBefore);
 
       await tester.pump(const Duration(milliseconds: 30));
@@ -691,8 +694,7 @@ void main() {
       }
     });
 
-    testWidgets(
-        'swallows PlatformException and MissingPluginException safely',
+    testWidgets('swallows PlatformException and MissingPluginException safely',
         (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       try {

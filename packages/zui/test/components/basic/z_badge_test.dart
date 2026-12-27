@@ -187,21 +187,22 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 40));
       expect(badgeClipRect, findsOneWidget);
-      final translations = tester
-          .widgetList<FractionalTranslation>(badgeTranslations)
-          .toList();
+      final translations =
+          tester.widgetList<FractionalTranslation>(badgeTranslations).toList();
       expect(translations, hasLength(2));
       expect(translations[0].translation.dy, lessThan(0.0)); // outgoing up
-      expect(translations[1].translation.dy, greaterThan(0.0)); // incoming from below
+      expect(
+        translations[1].translation.dy,
+        greaterThan(0.0),
+      ); // incoming from below
       await tester.pumpAndSettle();
 
       // Decrement rolls downward (incoming negative Y -> 0).
       setHostState(() => count = 4);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 40));
-      final downTrans = tester
-          .widgetList<FractionalTranslation>(badgeTranslations)
-          .toList();
+      final downTrans =
+          tester.widgetList<FractionalTranslation>(badgeTranslations).toList();
       expect(downTrans[0].translation.dy, greaterThan(0.0)); // outgoing down
       expect(downTrans[1].translation.dy, lessThan(0.0)); // incoming from above
       await tester.pumpAndSettle();

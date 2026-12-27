@@ -189,7 +189,8 @@ class _ZFilterChipState extends State<ZFilterChip>
                       !_wasSelected &&
                       ZMotion.shouldAnimateSpatial(context))
                   ? 0.4 +
-                      0.6 * ZMotion.curve(context, (m) => m.enter).transform(raw)
+                      0.6 *
+                          ZMotion.curve(context, (m) => m.enter).transform(raw)
                   : 1.0;
               return _buildChipContent(
                 context,

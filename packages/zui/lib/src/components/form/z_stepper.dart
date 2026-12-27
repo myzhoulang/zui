@@ -300,8 +300,7 @@ class _ZStepperState extends State<ZStepper> {
       minWidth: t.minTouchTarget,
       minHeight: t.minTouchTarget,
       borderRadius: BorderRadius.circular(isRound ? ZRadius.pill : t.radius),
-      pressedColor:
-          isRound ? null : t.buttonPressedBg.withValues(alpha: 0.4),
+      pressedColor: isRound ? null : t.buttonPressedBg.withValues(alpha: 0.4),
       pressedOpacity: 0.78,
       pressedScale: 0.92,
       semanticButton: false,

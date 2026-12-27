@@ -189,7 +189,8 @@ void main() {
     );
   });
 
-  testWidgets('collapseAndDismiss smoothly shrinks height to 0 and resolves future',
+  testWidgets(
+      'collapseAndDismiss smoothly shrinks height to 0 and resolves future',
       (tester) async {
     final controller = ZSwipeCellController();
     addTearDown(controller.dispose);
@@ -221,7 +222,8 @@ void main() {
     final initialHeight = tester.getSize(find.byType(ZSwipeCell)).height;
     expect(initialHeight, closeTo(60, 1.0));
 
-    final future = controller.collapseAndDismiss().then((_) => dismissed = true);
+    final future =
+        controller.collapseAndDismiss().then((_) => dismissed = true);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     final midHeight = tester.getSize(find.byType(ZSwipeCell)).height;

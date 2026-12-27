@@ -704,7 +704,10 @@ void main() {
         await tester.pump(const Duration(milliseconds: 80));
         final failIconState =
             tester.state<State<ZStrokePathIcon>>(find.byType(ZStrokePathIcon));
-        expect(ZStrokePathIcon.debugProgressOf(failIconState), greaterThan(0.0));
+        expect(
+          ZStrokePathIcon.debugProgressOf(failIconState),
+          greaterThan(0.0),
+        );
         loadingCtrl.close();
         await tester.pumpAndSettle();
         expect(SchedulerBinding.instance.transientCallbackCount, 0);

@@ -238,8 +238,8 @@ class _ZPressableState extends State<ZPressable>
         animation: controller,
         child: inner,
         builder: (context, child) {
-          final t =
-              ZMotion.curve(context, (m) => m.effects).transform(controller.value);
+          final t = ZMotion.curve(context, (m) => m.effects)
+              .transform(controller.value);
           Widget result = child!;
           if (_hasPressOpacityDelta) {
             final opacity =

@@ -453,13 +453,15 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
       reduced
           ? Duration.zero
           : Duration(
-              milliseconds: math.max(1, (motion.fast.inMilliseconds * 0.8).round()),
+              milliseconds:
+                  math.max(1, (motion.fast.inMilliseconds * 0.8).round()),
             );
 
   Duration _strokeAnimDuration(ZMotionScheme motion, bool reduced) => reduced
       ? Duration.zero
       : Duration(
-          milliseconds: math.max(1, (motion.normal.inMilliseconds * 0.8).round()),
+          milliseconds:
+              math.max(1, (motion.normal.inMilliseconds * 0.8).round()),
         );
 
   @override
@@ -554,8 +556,9 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
       final hasCustomIcon = config.icon != null;
       final isStrokeType =
           config.type == ZToastType.success || config.type == ZToastType.fail;
-      final transitionedToStroke =
-          isStrokeType && !hasCustomIcon && (_lastType != config.type || _lastHadCustomIcon);
+      final transitionedToStroke = isStrokeType &&
+          !hasCustomIcon &&
+          (_lastType != config.type || _lastHadCustomIcon);
       if (transitionedToStroke) {
         final reduced = ZMotion.isReduced(context);
         final motion = _motionOf(context);

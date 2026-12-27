@@ -132,7 +132,8 @@ void main() {
     expect(find.text('J-0'), findsOneWidget);
   });
 
-  testWidgets('bubble follows vertical Y position on tap/drag and degrades under disableAnimations',
+  testWidgets(
+      'bubble follows vertical Y position on tap/drag and degrades under disableAnimations',
       (tester) async {
     final sections = [
       for (final ch in ['A', 'B', 'C', 'D', 'E', 'F', 'G'])
