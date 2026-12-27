@@ -68,11 +68,18 @@ class ZSlider extends StatefulWidget {
 
 class _ZSliderState extends State<ZSlider> {
   final FocusNode _focusNode = FocusNode();
+  bool _isDragging = false;
 
   @override
   void dispose() {
     _focusNode.dispose();
     super.dispose();
+  }
+
+  void _setDragging(bool value) {
+    if (_isDragging != value && mounted) {
+      setState(() => _isDragging = value);
+    }
   }
 
   double get _keyboardStep => (widget.step != null && widget.step! > 0)
@@ -173,15 +180,26 @@ class _ZSliderState extends State<ZSlider> {
                 onTapDown: effectiveDisabled
                     ? null
                     : (d) {
+                        _setDragging(true);
                         _focusNode.requestFocus();
                         _emit(dxToValue(d.localPosition.dx), field, end: true);
                       },
+                onTapUp: effectiveDisabled ? null : (_) => _setDragging(false),
+                onTapCancel:
+                    effectiveDisabled ? null : () => _setDragging(false),
+                onHorizontalDragStart:
+                    effectiveDisabled ? null : (_) => _setDragging(true),
                 onHorizontalDragUpdate: effectiveDisabled
                     ? null
                     : (d) => _emit(dxToValue(d.localPosition.dx), field),
                 onHorizontalDragEnd: effectiveDisabled
                     ? null
-                    : (_) => widget.onChangeEnd?.call(clamped),
+                    : (_) {
+                        _setDragging(false);
+                        widget.onChangeEnd?.call(clamped);
+                      },
+                onHorizontalDragCancel:
+                    effectiveDisabled ? null : () => _setDragging(false),
                 child: SizedBox(
                   height: t.minTouchTarget,
                   child: Stack(
@@ -215,46 +233,63 @@ class _ZSliderState extends State<ZSlider> {
                           left: (thumbX - 24)
                               .clamp(0.0, math.max(0.0, totalWidth - 48)),
                           top: -12,
-                          child: Container(
-                            constraints: const BoxConstraints(minWidth: 28),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: ZSpacing.s1,
-                              vertical: 1,
-                            ),
-                            decoration: BoxDecoration(
-                              color: t.valueLabelBg,
-                              borderRadius: BorderRadius.circular(ZRadius.sm),
-                            ),
-                            child: Text(
-                              fmt(clamped),
-                              textAlign: TextAlign.center,
-                              textHeightBehavior:
-                                  ZTextStyles.defaultTextHeightBehavior,
-                              style: ZTextStyles.tag.copyWith(
-                                color: t.valueLabelText,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
+                          child: AnimatedScale(
+                            scale: (_isDragging &&
+                                    ZMotion.shouldAnimateSpatial(context))
+                                ? 1.06
+                                : 1.0,
+                            duration: ZMotion.resolve(context, ZMotion.fast),
+                            curve: ZMotion.enterCurve,
+                            child: Container(
+                              constraints: const BoxConstraints(minWidth: 28),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: ZSpacing.s1,
+                                vertical: 1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: t.valueLabelBg,
+                                borderRadius: BorderRadius.circular(ZRadius.sm),
+                              ),
+                              child: Text(
+                                fmt(clamped),
+                                textAlign: TextAlign.center,
+                                textHeightBehavior:
+                                    ZTextStyles.defaultTextHeightBehavior,
+                                style: ZTextStyles.tag.copyWith(
+                                  color: t.valueLabelText,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                         ),
                       Positioned(
                         left: thumbX - t.thumbSize / 2,
-                        child: Container(
-                          width: t.thumbSize,
-                          height: t.thumbSize,
-                          decoration: BoxDecoration(
-                            color: t.thumbColor,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: thumbBorder, width: 2),
-                            boxShadow: [
-                              BoxShadow(
-                                color: ZTokens.pureDark.withValues(alpha: 0.12),
-                                blurRadius: 4,
-                                offset: const Offset(0, 1),
-                              ),
-                            ],
+                        child: AnimatedScale(
+                          scale: (_isDragging &&
+                                  ZMotion.shouldAnimateSpatial(context))
+                              ? 1.16
+                              : 1.0,
+                          duration: ZMotion.resolve(context, ZMotion.fast),
+                          curve: ZMotion.enterCurve,
+                          child: Container(
+                            width: t.thumbSize,
+                            height: t.thumbSize,
+                            decoration: BoxDecoration(
+                              color: t.thumbColor,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: thumbBorder, width: 2),
+                              boxShadow: [
+                                BoxShadow(
+                                  color:
+                                      ZTokens.pureDark.withValues(alpha: 0.12),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 1),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -464,6 +499,7 @@ class _ZRangeSliderState extends State<ZRangeSlider> {
     required Key semanticsKey,
     required FocusNode focusNode,
     required bool enabled,
+    required bool isActive,
     required String? increasedValue,
     required String? decreasedValue,
     required VoidCallback onIncrease,
@@ -503,20 +539,27 @@ class _ZRangeSliderState extends State<ZRangeSlider> {
             onIncrease: enabled ? onIncrease : null,
             onDecrease: enabled ? onDecrease : null,
             child: Center(
-              child: Container(
-                width: t.thumbSize,
-                height: t.thumbSize,
-                decoration: BoxDecoration(
-                  color: t.thumbColor,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: thumbBorder, width: 2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: ZTokens.pureDark.withValues(alpha: 0.12),
-                      blurRadius: 4,
-                      offset: const Offset(0, 1),
-                    ),
-                  ],
+              child: AnimatedScale(
+                scale: (isActive && ZMotion.shouldAnimateSpatial(context))
+                    ? 1.16
+                    : 1.0,
+                duration: ZMotion.resolve(context, ZMotion.fast),
+                curve: ZMotion.enterCurve,
+                child: Container(
+                  width: t.thumbSize,
+                  height: t.thumbSize,
+                  decoration: BoxDecoration(
+                    color: t.thumbColor,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: thumbBorder, width: 2),
+                    boxShadow: [
+                      BoxShadow(
+                        color: ZTokens.pureDark.withValues(alpha: 0.12),
+                        blurRadius: 4,
+                        offset: const Offset(0, 1),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -559,30 +602,37 @@ class _ZRangeSliderState extends State<ZRangeSlider> {
         }
 
         void pickThumb(double dx) {
+          int? next;
           if ((startX - endX).abs() < 1) {
             if (startVal <= widget.min) {
-              _activeThumb = 1;
+              next = 1;
               _pendingOverlap = false;
             } else if (endVal >= widget.max) {
-              _activeThumb = 0;
+              next = 0;
               _pendingOverlap = false;
             } else {
-              _activeThumb = null;
+              next = null;
               _pendingOverlap = true;
               _overlapOriginX = dx;
             }
-            return;
+          } else {
+            _pendingOverlap = false;
+            next = (dx - startX).abs() <= (dx - endX).abs() ? 0 : 1;
           }
-          _pendingOverlap = false;
-          _activeThumb = (dx - startX).abs() <= (dx - endX).abs() ? 0 : 1;
+          if (_activeThumb != next && mounted) {
+            setState(() => _activeThumb = next);
+          }
         }
 
         void handleDragUpdate(double dx) {
           if (_pendingOverlap) {
             final delta = dx - _overlapOriginX;
             if (delta.abs() < 1) return;
-            _activeThumb = delta > 0 ? 1 : 0;
+            final next = delta > 0 ? 1 : 0;
             _pendingOverlap = false;
+            if (_activeThumb != next && mounted) {
+              setState(() => _activeThumb = next);
+            }
           }
           if (_activeThumb == 0) {
             _updateStart(dxToValue(dx), current, field);
@@ -606,9 +656,19 @@ class _ZRangeSliderState extends State<ZRangeSlider> {
               onHorizontalDragEnd: effectiveDisabled
                   ? null
                   : (_) {
-                      _activeThumb = null;
+                      if (_activeThumb != null && mounted) {
+                        setState(() => _activeThumb = null);
+                      }
                       _pendingOverlap = false;
                       widget.onChangeEnd?.call(current);
+                    },
+              onHorizontalDragCancel: effectiveDisabled
+                  ? null
+                  : () {
+                      if (_activeThumb != null && mounted) {
+                        setState(() => _activeThumb = null);
+                      }
+                      _pendingOverlap = false;
                     },
               child: SizedBox(
                 height: t.minTouchTarget,
@@ -647,6 +707,7 @@ class _ZRangeSliderState extends State<ZRangeSlider> {
                       semanticsKey: ZRangeSlider.startSemanticsKey,
                       focusNode: _startFocusNode,
                       enabled: !effectiveDisabled,
+                      isActive: _activeThumb == 0,
                       increasedValue: fmt(
                         _snapToStep(
                           startVal + _keyboardStep,
@@ -686,6 +747,7 @@ class _ZRangeSliderState extends State<ZRangeSlider> {
                       semanticsKey: ZRangeSlider.endSemanticsKey,
                       focusNode: _endFocusNode,
                       enabled: !effectiveDisabled,
+                      isActive: _activeThumb == 1,
                       increasedValue: fmt(
                         _snapToStep(
                           endVal + _keyboardStep,

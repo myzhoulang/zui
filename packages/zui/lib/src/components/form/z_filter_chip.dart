@@ -8,7 +8,7 @@ import 'z_form.dart';
 /// 筛选 chip：选中态主色底白字 + 右下角浅色角标勾（角标底为派生色）。
 /// 支持可选前置 [icon]、禁用态 [disabled]。
 /// 只引用组件层 tokens（`context.zTokens.filterChip`）。
-class ZFilterChip extends StatelessWidget {
+class ZFilterChip extends StatefulWidget {
   const ZFilterChip({
     super.key,
     required this.label,
@@ -31,81 +31,181 @@ class ZFilterChip extends StatelessWidget {
   final bool autofocus;
 
   @override
-  Widget build(BuildContext context) {
-    final t = context.zTokens.filterChip;
-    final interactive = !disabled && onTap != null;
-    final bgColor =
-        disabled ? t.disabledBg : (selected ? t.selectedBg : t.unselectedBg);
-    final fgColor = disabled
-        ? t.disabledText
-        : (selected ? t.selectedText : t.unselectedText);
-    final effectiveIconColor = disabled
-        ? t.disabledText
-        : (iconColor ?? (selected ? t.iconColor : t.unselectedText));
+  State<ZFilterChip> createState() => _ZFilterChipState();
+}
 
+class _ZFilterChipState extends State<ZFilterChip>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _selectController;
+  bool _wasSelected = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _wasSelected = widget.selected;
+  }
+
+  @override
+  void didUpdateWidget(ZFilterChip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selected != widget.selected) {
+      _wasSelected = oldWidget.selected;
+      if (!ZMotion.isReduced(context)) {
+        final controller = _selectController ??= AnimationController(
+          vsync: this,
+          duration: ZMotion.fast,
+        );
+        controller
+          ..duration = ZMotion.fast
+          ..forward(from: 0.0);
+      } else {
+        _selectController?.stop();
+        if (_selectController != null) {
+          _selectController!.value = 1.0;
+        }
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _selectController?.dispose();
+    super.dispose();
+  }
+
+  Widget _buildChipContent(
+    BuildContext context,
+    ZFilterChipTokens t,
+    Color bgColor,
+    Color fgColor,
+    Color effectiveIconColor,
+    double badgeScale,
+  ) {
     final textWidget = Text(
-      label,
+      widget.label,
       textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
       style: ZTextStyles.caption.copyWith(color: fgColor),
     );
+    final badge = CustomPaint(
+      size: const Size(9, 10),
+      painter: _ZCornerCheckBadgePainter(
+        bgColor: t.badgeBg,
+        checkColor: t.badgeCheck,
+      ),
+    );
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(t.radius),
+      clipBehavior: widget.selected && !widget.disabled
+          ? Clip.antiAliasWithSaveLayer
+          : Clip.antiAlias,
+      child: Container(
+        height: t.height,
+        color: bgColor,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: ZSpacing.s3),
+              child: widget.icon == null
+                  ? textWidget
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconTheme(
+                          data: IconThemeData(
+                            size: t.iconSize,
+                            color: effectiveIconColor,
+                          ),
+                          child: widget.icon!,
+                        ),
+                        SizedBox(width: t.iconGap),
+                        textWidget,
+                      ],
+                    ),
+            ),
+            if (widget.selected && !widget.disabled)
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: badgeScale < 1.0
+                    ? Transform.scale(
+                        scale: badgeScale,
+                        alignment: Alignment.bottomRight,
+                        child: badge,
+                      )
+                    : badge,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.zTokens.filterChip;
+    final interactive = !widget.disabled && widget.onTap != null;
+    final bgColor = widget.disabled
+        ? t.disabledBg
+        : (widget.selected ? t.selectedBg : t.unselectedBg);
+    final prevBgColor = widget.disabled
+        ? t.disabledBg
+        : (_wasSelected ? t.selectedBg : t.unselectedBg);
+    final fgColor = widget.disabled
+        ? t.disabledText
+        : (widget.selected ? t.selectedText : t.unselectedText);
+    final effectiveIconColor = widget.disabled
+        ? t.disabledText
+        : (widget.iconColor ?? (widget.selected ? t.iconColor : t.unselectedText));
+
+    final controller = _selectController;
+    final Widget body = (controller != null && controller.isAnimating)
+        ? AnimatedBuilder(
+            animation: controller,
+            builder: (context, _) {
+              final raw = controller.value;
+              final effectsT = ZMotion.effectsCurve.transform(raw);
+              final lerpedBg = Color.lerp(prevBgColor, bgColor, effectsT)!;
+              final badgeScale = (!widget.disabled &&
+                      widget.selected &&
+                      !_wasSelected &&
+                      ZMotion.shouldAnimateSpatial(context))
+                  ? 0.4 + 0.6 * ZMotion.enterCurve.transform(raw)
+                  : 1.0;
+              return _buildChipContent(
+                context,
+                t,
+                lerpedBg,
+                fgColor,
+                effectiveIconColor,
+                badgeScale,
+              );
+            },
+          )
+        : _buildChipContent(
+            context,
+            t,
+            bgColor,
+            fgColor,
+            effectiveIconColor,
+            1.0,
+          );
+
     return Semantics(
       button: true,
       enabled: interactive,
-      selected: selected,
-      label: label,
+      selected: widget.selected,
+      label: widget.label,
       child: ZPressable(
         disabled: !interactive,
-        onTap: interactive ? onTap : null,
+        onTap: interactive ? widget.onTap : null,
         borderRadius: BorderRadius.circular(t.radius),
+        pressedScale: 0.96,
         semanticButton: false,
-        focusNode: focusNode,
-        autofocus: autofocus,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(t.radius),
-          clipBehavior: selected && !disabled
-              ? Clip.antiAliasWithSaveLayer
-              : Clip.antiAlias,
-          child: Container(
-            height: t.height,
-            color: bgColor,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: ZSpacing.s3),
-                  child: icon == null
-                      ? textWidget
-                      : Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconTheme(
-                              data: IconThemeData(
-                                size: t.iconSize,
-                                color: effectiveIconColor,
-                              ),
-                              child: icon!,
-                            ),
-                            SizedBox(width: t.iconGap),
-                            textWidget,
-                          ],
-                        ),
-                ),
-                if (selected && !disabled)
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: CustomPaint(
-                      size: const Size(9, 10),
-                      painter: _ZCornerCheckBadgePainter(
-                        bgColor: t.badgeBg,
-                        checkColor: t.badgeCheck,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
+        focusNode: widget.focusNode,
+        autofocus: widget.autofocus,
+        child: body,
       ),
     );
   }

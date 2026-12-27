@@ -176,5 +176,34 @@ void main() {
       final third = tester.widget<ZCheckbox>(find.byType(ZCheckbox).at(2));
       expect(third.disabled, isTrue);
     });
+
+    testWidgets(
+      'uses AnimatedSwitcher with ZMotion.fast and Duration.zero under disableAnimations',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            ZCheckbox(value: true, onChanged: (_) {}),
+          ),
+        );
+        final normalSwitcher =
+            tester.widget<AnimatedSwitcher>(find.byType(AnimatedSwitcher));
+        expect(normalSwitcher.duration, ZMotion.fast);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: _themes.first.$2.toMaterialTheme(),
+            home: MediaQuery(
+              data: const MediaQueryData(disableAnimations: true),
+              child: Scaffold(
+                body: ZCheckbox(value: true, onChanged: (_) {}),
+              ),
+            ),
+          ),
+        );
+        final reducedSwitcher =
+            tester.widget<AnimatedSwitcher>(find.byType(AnimatedSwitcher));
+        expect(reducedSwitcher.duration, Duration.zero);
+      },
+    );
   });
 }

@@ -43,7 +43,7 @@ class ZRadio<T> extends StatelessWidget {
 
     final ring = AnimatedContainer(
       duration: ZMotion.resolve(context, ZMotion.fast),
-      curve: Curves.easeOutCubic,
+      curve: ZMotion.effectsCurve,
       width: t.outerSize,
       height: t.outerSize,
       decoration: BoxDecoration(
@@ -55,7 +55,7 @@ class ZRadio<T> extends StatelessWidget {
         child: AnimatedScale(
           scale: selected ? 1.0 : 0.0,
           duration: ZMotion.resolve(context, ZMotion.fast),
-          curve: Curves.easeOutCubic,
+          curve: selected ? ZMotion.enterCurve : ZMotion.exitCurve,
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: dotColor,
@@ -118,6 +118,7 @@ class ZRadio<T> extends StatelessWidget {
         minWidth: t.minTouchTarget,
         minHeight: t.minTouchTarget,
         pressedOpacity: 0.78,
+        pressedScale: 0.94,
         semanticButton: false,
         child: Align(
           alignment: Alignment.centerLeft,

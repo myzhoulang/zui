@@ -96,5 +96,96 @@ void main() {
         expect(tester.takeException(), isNull);
       }
     });
+
+    testWidgets(
+      'slides indicator smoothly between items and jumps instantly under disableAnimations',
+      (tester) async {
+        var activeIndex = 0;
+        late StateSetter setHostState;
+
+        await tester.pumpWidget(
+          _wrap(
+            child: StatefulBuilder(
+              builder: (context, setState) {
+                setHostState = setState;
+                return ZSideBar(
+                  activeIndex: activeIndex,
+                  onChanged: (i) => setState(() => activeIndex = i),
+                  items: const [
+                    ZSideBarItem(label: '推荐'),
+                    ZSideBarItem(label: '机票'),
+                    ZSideBarItem(label: '酒店'),
+                  ],
+                );
+              },
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final initialTop =
+            tester.getTopLeft(find.byKey(ZSideBar.indicatorKey(0))).dy;
+
+        setHostState(() => activeIndex = 2);
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 32));
+        final midTop =
+            tester.getTopLeft(find.byKey(ZSideBar.indicatorKey(2))).dy;
+
+        await tester.pumpAndSettle();
+        final finalTop =
+            tester.getTopLeft(find.byKey(ZSideBar.indicatorKey(2))).dy;
+
+        expect(finalTop, greaterThan(initialTop + 80));
+        expect(midTop, greaterThan(initialTop));
+        expect(midTop, lessThan(finalTop));
+
+        // Under disableAnimations: jumps straight to final position.
+        var reducedIndex = 0;
+        late StateSetter setReducedState;
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: ZLocaleController.zhCN,
+            supportedLocales: ZLocaleController.supported,
+            localizationsDelegates: ZLocalizations.localizationsDelegates,
+            theme: ZTokens.fromPrimary(const Color(0xFF1EAD6F))
+                .toMaterialTheme(),
+            home: MediaQuery(
+              data: const MediaQueryData(
+                size: Size(400, 600),
+                disableAnimations: true,
+              ),
+              child: Scaffold(
+                body: SizedBox(
+                  height: 400,
+                  child: StatefulBuilder(
+                    builder: (context, setState) {
+                      setReducedState = setState;
+                      return ZSideBar(
+                        activeIndex: reducedIndex,
+                        onChanged: (i) => setState(() => reducedIndex = i),
+                        items: const [
+                          ZSideBarItem(label: '推荐'),
+                          ZSideBarItem(label: '机票'),
+                          ZSideBarItem(label: '酒店'),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        setReducedState(() => reducedIndex = 2);
+        await tester.pump();
+        await tester.pump();
+        final instantTop =
+            tester.getTopLeft(find.byKey(ZSideBar.indicatorKey(2))).dy;
+        expect(instantTop, closeTo(finalTop, 1.0));
+      },
+    );
   });
 }

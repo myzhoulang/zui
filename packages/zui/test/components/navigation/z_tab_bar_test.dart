@@ -88,4 +88,57 @@ void main() {
       }
     }
   });
+
+  testWidgets('plays icon bounce on tab activation and settles at scale 1.0',
+      (tester) async {
+    var currentIndex = 0;
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) => wrap(
+          ZTabBar(
+            items: items,
+            currentIndex: currentIndex,
+            onTap: (i) => setState(() => currentIndex = i),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // No ScaleTransition mounted before first tab switch.
+    expect(
+      find.descendant(
+        of: find.byKey(ZTabBar.itemKey(2)),
+        matching: find.byType(ScaleTransition),
+      ),
+      findsNothing,
+    );
+
+    await tester.tap(find.byKey(ZTabBar.itemKey(2)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final midScale = tester
+        .widget<ScaleTransition>(
+          find.descendant(
+            of: find.byKey(ZTabBar.itemKey(2)),
+            matching: find.byType(ScaleTransition),
+          ),
+        )
+        .scale
+        .value;
+    expect(midScale, isNot(closeTo(1.0, 0.005)));
+
+    await tester.pumpAndSettle();
+    final endScale = tester
+        .widget<ScaleTransition>(
+          find.descendant(
+            of: find.byKey(ZTabBar.itemKey(2)),
+            matching: find.byType(ScaleTransition),
+          ),
+        )
+        .scale
+        .value;
+    expect(endScale, closeTo(1.0, 0.001));
+  });
 }

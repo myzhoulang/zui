@@ -177,4 +177,44 @@ void main() {
       }
     }
   });
+
+  testWidgets('scales ZSlider thumb to 1.16 during drag and restores on release',
+      (tester) async {
+    var val = 30.0;
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) => wrap(
+          SizedBox(
+            width: 300,
+            child: ZSlider(
+              value: val,
+              showValueLabel: true,
+              onChanged: (v) => setState(() => val = v),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final scales = find.descendant(
+      of: find.byType(ZSlider),
+      matching: find.byType(AnimatedScale),
+    );
+    // Two AnimatedScale widgets: value label (0) and thumb (1).
+    expect(tester.widgetList<AnimatedScale>(scales), hasLength(2));
+
+    final gesture = await tester.startGesture(tester.getCenter(find.byType(ZSlider)));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(
+      tester.widget<AnimatedScale>(scales.at(1)).scale,
+      closeTo(1.16, 0.001),
+    );
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<AnimatedScale>(scales.at(1)).scale,
+      closeTo(1.0, 0.001),
+    );
+  });
 }
