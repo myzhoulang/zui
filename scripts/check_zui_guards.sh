@@ -47,6 +47,24 @@ check_absent \
   '(/Users/|C:\\Users\\)' \
   pubspec.yaml
 
+tracked_sign_files="$(git ls-files | grep -E '(ohos/\.sign/|sign-config\.json5$)' || true)"
+if [[ -n "$tracked_sign_files" ]]; then
+  echo "FAIL: No tracked HarmonyOS signing config files"
+  echo "$tracked_sign_files"
+  failures=$((failures + 1))
+else
+  echo "PASS: No tracked HarmonyOS signing config files"
+fi
+
+tracked_secret_matches="$(git grep -nE '"(keyPassword|storePassword)"[[:space:]]*:' -- apps packages 2>/dev/null || true)"
+if [[ -n "$tracked_secret_matches" ]]; then
+  echo "FAIL: No keystore passwords tracked in apps or packages"
+  echo "$tracked_secret_matches"
+  failures=$((failures + 1))
+else
+  echo "PASS: No keystore passwords tracked in apps or packages"
+fi
+
 if (( failures > 0 )); then
   echo ""
   echo "ZUI guard checks failed: $failures error(s)."
