@@ -178,4 +178,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<AnimatedScale>(firstStar).scale, closeTo(1.0, 0.001));
   });
+
+  testWidgets('tap triggers staggered pop across selected stars and degrades under disableAnimations',
+      (tester) async {
+    var rating = 0.0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ZTokens.fromPrimary(const Color(0xFF1EAD6F)).toMaterialTheme(),
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => ZRate(
+              value: rating,
+              onChanged: (v) => setState(() => rating = v),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final fourthStar = find.byType(AnimatedScale).at(3);
+    await tester.tapAt(tester.getCenter(fourthStar));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(rating, 4.0);
+    // AnimatedBuilder wraps stars during staggered pop wave.
+    expect(
+      find.descendant(
+        of: find.byType(ZRate),
+        matching: find.byType(Transform),
+      ),
+      findsWidgets,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 }

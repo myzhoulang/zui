@@ -131,4 +131,42 @@ void main() {
     expect(controller.offset, greaterThan(0.0));
     expect(find.text('J-0'), findsOneWidget);
   });
+
+  testWidgets('bubble follows vertical Y position on tap/drag and degrades under disableAnimations',
+      (tester) async {
+    final sections = [
+      for (final ch in ['A', 'B', 'C', 'D', 'E', 'F', 'G'])
+        ZIndexBarSection(
+          index: ch,
+          children: [
+            SizedBox(height: 60, child: Text('组 $ch')),
+          ],
+        ),
+    ];
+    await tester.pumpWidget(wrap(ZIndexBar(sections: sections)));
+
+    await tester.tap(find.byKey(ZIndexBar.indexKey('A')));
+    await tester.pump();
+    final topBubbleY = tester.getCenter(find.byKey(ZIndexBar.bubbleKey)).dy;
+
+    await tester.tap(find.byKey(ZIndexBar.indexKey('G')));
+    await tester.pump();
+    final botBubbleY = tester.getCenter(find.byKey(ZIndexBar.bubbleKey)).dy;
+    expect(botBubbleY, greaterThan(topBubbleY));
+
+    // Wait for auto-hide (500ms + 100ms exitFast).
+    await tester.pump(const Duration(milliseconds: 650));
+    expect(find.byKey(ZIndexBar.bubbleKey), findsNothing);
+
+    // Drag keeps bubble visible past 600ms until drag ends.
+    final start = tester.getCenter(find.byKey(ZIndexBar.indexKey('B')));
+    final end = tester.getCenter(find.byKey(ZIndexBar.indexKey('F')));
+    final g = await tester.startGesture(start);
+    await g.moveTo(end);
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.byKey(ZIndexBar.bubbleKey), findsOneWidget);
+    await g.up();
+    await tester.pump(const Duration(milliseconds: 650));
+    expect(find.byKey(ZIndexBar.bubbleKey), findsNothing);
+  });
 }

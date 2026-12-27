@@ -144,4 +144,85 @@ void main() {
     await tester.pump();
     expect(find.text('5'), findsNothing);
   });
+
+  testWidgets(
+    'rolls count vertically in direction of change, stays quiet when capped text unchanged, and preserves pulse for content',
+    (tester) async {
+      int? count = 5;
+      String? content;
+      late StateSetter setHostState;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ZTokens.fromPrimary(const Color(0xFF1EAD6F)).toMaterialTheme(),
+          home: Scaffold(
+            body: Center(
+              child: StatefulBuilder(
+                builder: (context, setState) {
+                  setHostState = setState;
+                  return ZBadge(
+                    count: count,
+                    content: content,
+                    max: 99,
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final badgeFinder = find.byType(ZBadge);
+      final badgeClipRect = find.descendant(
+        of: badgeFinder,
+        matching: find.byType(ClipRect),
+      );
+      final badgeTranslations = find.descendant(
+        of: badgeFinder,
+        matching: find.byType(FractionalTranslation),
+      );
+
+      // Increment rolls upward (incoming positive Y -> 0).
+      setHostState(() => count = 6);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(badgeClipRect, findsOneWidget);
+      final translations = tester
+          .widgetList<FractionalTranslation>(badgeTranslations)
+          .toList();
+      expect(translations, hasLength(2));
+      expect(translations[0].translation.dy, lessThan(0.0)); // outgoing up
+      expect(translations[1].translation.dy, greaterThan(0.0)); // incoming from below
+      await tester.pumpAndSettle();
+
+      // Decrement rolls downward (incoming negative Y -> 0).
+      setHostState(() => count = 4);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      final downTrans = tester
+          .widgetList<FractionalTranslation>(badgeTranslations)
+          .toList();
+      expect(downTrans[0].translation.dy, greaterThan(0.0)); // outgoing down
+      expect(downTrans[1].translation.dy, lessThan(0.0)); // incoming from above
+      await tester.pumpAndSettle();
+
+      // 100 -> 105 both render '99+': no roll ClipRect.
+      setHostState(() => count = 100);
+      await tester.pumpAndSettle();
+      setHostState(() => count = 105);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(badgeClipRect, findsNothing);
+      expect(find.text('99+'), findsOneWidget);
+
+      // Text content change uses pulse (no ClipRect).
+      setHostState(() => content = 'NEW');
+      await tester.pumpAndSettle();
+      setHostState(() => content = 'HOT');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(badgeClipRect, findsNothing);
+      expect(find.text('HOT'), findsOneWidget);
+    },
+  );
 }

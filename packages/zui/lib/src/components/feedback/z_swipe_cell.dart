@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 
 import '../../core/theme/theme.dart';
+import '../../internal/z_motion_primitives.dart';
 import '../../internal/z_pressable.dart';
 
 /// 滑动操作按钮色调。
@@ -35,6 +38,7 @@ class ZSwipeCellController extends ChangeNotifier {
   VoidCallback? _openLeft;
   VoidCallback? _openRight;
   VoidCallback? _close;
+  Future<void> Function()? _collapseAndDismiss;
   ZSwipeSide? _openSide;
 
   ZSwipeSide? get openSide => _openSide;
@@ -44,16 +48,19 @@ class ZSwipeCellController extends ChangeNotifier {
     required VoidCallback openLeft,
     required VoidCallback openRight,
     required VoidCallback close,
+    required Future<void> Function() collapseAndDismiss,
   }) {
     _openLeft = openLeft;
     _openRight = openRight;
     _close = close;
+    _collapseAndDismiss = collapseAndDismiss;
   }
 
   void _detach() {
     _openLeft = null;
     _openRight = null;
     _close = null;
+    _collapseAndDismiss = null;
   }
 
   void _setSide(ZSwipeSide? side) {
@@ -65,6 +72,10 @@ class ZSwipeCellController extends ChangeNotifier {
   void openLeft() => _openLeft?.call();
   void openRight() => _openRight?.call();
   void close() => _close?.call();
+
+  /// 平滑淡出并塌缩高度至 0；完成后返回，供业务安全移除列表项。
+  Future<void> collapseAndDismiss() =>
+      _collapseAndDismiss?.call() ?? Future<void>.value();
 }
 
 /// 组控制器：同一时间仅保持一个 [ZSwipeCell] 处于展开状态。
@@ -122,13 +133,18 @@ class ZSwipeCell extends StatefulWidget {
 }
 
 class _ZSwipeCellState extends State<ZSwipeCell>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   AnimationController? _anim;
+  AnimationController? _collapseAnim;
+  Completer<void>? _collapseCompleter;
   ZSwipeCellController? _ownedController;
   double _offset = 0; // >0 shows left actions, <0 shows right actions
   double _dragStartOffset = 0;
   double _rawDragOffset = 0;
   double _targetOffset = 0;
+  bool _crossedLockThreshold = false;
+  bool _isCollapsing = false;
+  bool _isCollapsed = false;
 
   ZSwipeCellController get _controller {
     if (widget.controller != null) return widget.controller!;
@@ -161,7 +177,52 @@ class _ZSwipeCellState extends State<ZSwipeCell>
       openLeft: () => _openSide(ZSwipeSide.left),
       openRight: () => _openSide(ZSwipeSide.right),
       close: _close,
+      collapseAndDismiss: _collapseAndDismiss,
     );
+  }
+
+  Future<void> _collapseAndDismiss() {
+    final existing = _collapseCompleter;
+    if (existing != null) {
+      return existing.future;
+    }
+    final completer = _collapseCompleter = Completer<void>();
+    if (!mounted) {
+      completer.complete();
+      return completer.future;
+    }
+
+    _anim?.stop();
+    _controller._setSide(null);
+    widget.groupController?._notifyClosed(_controller);
+    _isCollapsing = true;
+
+    final duration = ZMotion.duration(context, (m) => m.normal);
+    if (ZMotion.isReduced(context) || duration <= Duration.zero) {
+      setState(() => _isCollapsed = true);
+      completer.complete();
+      return completer.future;
+    }
+
+    final controller = _collapseAnim ??= AnimationController(
+      vsync: this,
+      duration: duration,
+    );
+    controller
+      ..duration = duration
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.completed) {
+          if (mounted) {
+            setState(() => _isCollapsed = true);
+          }
+          if (!completer.isCompleted) {
+            completer.complete();
+          }
+        }
+      });
+    setState(() {});
+    unawaited(controller.forward(from: 0.0));
+    return completer.future;
   }
 
   @override
@@ -175,6 +236,10 @@ class _ZSwipeCellState extends State<ZSwipeCell>
 
   @override
   void dispose() {
+    final completer = _collapseCompleter;
+    if (completer != null && !completer.isCompleted) {
+      completer.complete();
+    }
     widget.groupController?._notifyClosed(_controller);
     _controller._detach();
     _ownedController?.dispose();
@@ -182,6 +247,7 @@ class _ZSwipeCellState extends State<ZSwipeCell>
       ?..removeListener(_handleTick)
       ..removeStatusListener(_handleStatus)
       ..dispose();
+    _collapseAnim?.dispose();
     super.dispose();
   }
 
@@ -319,6 +385,10 @@ class _ZSwipeCellState extends State<ZSwipeCell>
 
   @override
   Widget build(BuildContext context) {
+    if (_isCollapsed) {
+      return const SizedBox.shrink();
+    }
+
     final t = context.zTokens.swipeCell;
     final leftW = _actionsWidth(widget.leftActions, t);
     final rightW = _actionsWidth(widget.rightActions, t);
@@ -330,7 +400,7 @@ class _ZSwipeCellState extends State<ZSwipeCell>
           CustomSemanticsAction(label: a.label): a.onPressed!,
     };
 
-    return Semantics(
+    final Widget cell = Semantics(
       customSemanticsActions:
           widget.disabled || customActions.isEmpty ? null : customActions,
       child: ClipRect(
@@ -365,60 +435,81 @@ class _ZSwipeCellState extends State<ZSwipeCell>
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: _controller.isOpen ? _close : null,
-                onHorizontalDragStart: widget.disabled || !hasAny
-                    ? null
-                    : (_) {
-                        _anim?.stop();
-                        _dragStartOffset = _offset;
-                        _rawDragOffset = _offset;
-                      },
-                onHorizontalDragUpdate: widget.disabled || !hasAny
-                    ? null
-                    : (d) {
-                        _rawDragOffset += d.delta.dx;
-                        final double next;
-                        if (_rawDragOffset > 0) {
-                          if (leftW <= 0) {
-                            next = 0;
-                          } else if (_rawDragOffset > leftW) {
-                            next = leftW +
-                                ZMotion.rubberBand(_rawDragOffset - leftW, 60);
-                          } else {
-                            next = _rawDragOffset;
-                          }
-                        } else if (_rawDragOffset < 0) {
-                          if (rightW <= 0) {
-                            next = 0;
-                          } else if (_rawDragOffset < -rightW) {
-                            next = -rightW -
-                                ZMotion.rubberBand(
-                                  -rightW - _rawDragOffset,
-                                  60,
-                                );
-                          } else {
-                            next = _rawDragOffset;
-                          }
-                        } else {
-                          next = 0;
-                        }
-                        setState(() => _offset = next);
-                      },
-                onHorizontalDragEnd: widget.disabled || !hasAny
-                    ? null
-                    : (d) {
-                        final vx = d.velocity.pixelsPerSecond.dx;
-                        if (leftW > 0 &&
-                            (_offset > leftW * 0.5 ||
-                                (vx > 300 && _offset > _dragStartOffset))) {
-                          _animateTo(leftW, ZSwipeSide.left, velocity: vx);
-                        } else if (rightW > 0 &&
-                            (_offset < -rightW * 0.5 ||
-                                (vx < -300 && _offset < _dragStartOffset))) {
-                          _animateTo(-rightW, ZSwipeSide.right, velocity: vx);
-                        } else {
-                          _animateTo(0, null, velocity: vx);
-                        }
-                      },
+                onHorizontalDragStart:
+                    widget.disabled || !hasAny || _isCollapsing
+                        ? null
+                        : (_) {
+                            _anim?.stop();
+                            _dragStartOffset = _offset;
+                            _rawDragOffset = _offset;
+                            _crossedLockThreshold = (leftW > 0 &&
+                                    _offset > leftW * 0.5) ||
+                                (rightW > 0 && _offset < -rightW * 0.5);
+                          },
+                onHorizontalDragUpdate:
+                    widget.disabled || !hasAny || _isCollapsing
+                        ? null
+                        : (d) {
+                            _rawDragOffset += d.delta.dx;
+                            final double next;
+                            if (_rawDragOffset > 0) {
+                              if (leftW <= 0) {
+                                next = 0;
+                              } else if (_rawDragOffset > leftW) {
+                                next = leftW +
+                                    ZMotion.rubberBand(
+                                      _rawDragOffset - leftW,
+                                      60,
+                                    );
+                              } else {
+                                next = _rawDragOffset;
+                              }
+                            } else if (_rawDragOffset < 0) {
+                              if (rightW <= 0) {
+                                next = 0;
+                              } else if (_rawDragOffset < -rightW) {
+                                next = -rightW -
+                                    ZMotion.rubberBand(
+                                      -rightW - _rawDragOffset,
+                                      60,
+                                    );
+                              } else {
+                                next = _rawDragOffset;
+                              }
+                            } else {
+                              next = 0;
+                            }
+                            final nowCrossed = (leftW > 0 &&
+                                    next > leftW * 0.5) ||
+                                (rightW > 0 && next < -rightW * 0.5);
+                            if (nowCrossed && !_crossedLockThreshold) {
+                              ZHaptics.lightImpact(context);
+                            }
+                            _crossedLockThreshold = nowCrossed;
+                            setState(() => _offset = next);
+                          },
+                onHorizontalDragEnd:
+                    widget.disabled || !hasAny || _isCollapsing
+                        ? null
+                        : (d) {
+                            final vx = d.velocity.pixelsPerSecond.dx;
+                            if (leftW > 0 &&
+                                (_offset > leftW * 0.5 ||
+                                    (vx > 300 && _offset > _dragStartOffset))) {
+                              _animateTo(leftW, ZSwipeSide.left, velocity: vx);
+                            } else if (rightW > 0 &&
+                                (_offset < -rightW * 0.5 ||
+                                    (vx < -300 &&
+                                        _offset < _dragStartOffset))) {
+                              _animateTo(
+                                -rightW,
+                                ZSwipeSide.right,
+                                velocity: vx,
+                              );
+                            } else {
+                              _animateTo(0, null, velocity: vx);
+                            }
+                          },
                 child: IgnorePointer(
                   ignoring: _controller.isOpen,
                   child: ConstrainedBox(
@@ -432,5 +523,32 @@ class _ZSwipeCellState extends State<ZSwipeCell>
         ),
       ),
     );
+
+    final collapseAnim = _collapseAnim;
+    if (_isCollapsing && collapseAnim != null) {
+      final effectsCurve = ZMotion.curve(context, (m) => m.effects);
+      return IgnorePointer(
+        child: AnimatedBuilder(
+          animation: collapseAnim,
+          child: cell,
+          builder: (context, child) {
+            final tProgress = effectsCurve.transform(collapseAnim.value);
+            final opacity = (1.0 - (collapseAnim.value / 0.6).clamp(0.0, 1.0));
+            return Opacity(
+              opacity: opacity,
+              child: ClipRect(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  heightFactor: (1.0 - tProgress).clamp(0.0, 1.0),
+                  child: child,
+                ),
+              ),
+            );
+          },
+        ),
+      );
+    }
+
+    return cell;
   }
 }

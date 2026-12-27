@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/l10n/z_locale_controller.dart';
 import '../../core/theme/theme.dart';
+import '../../internal/z_motion_primitives.dart';
 import 'z_form.dart';
 
 /// 跨端通用评分组件（支持全星/半星、滑动评分、再次点击清零、键盘步进与 [ZForm] 集成）。
@@ -55,23 +58,89 @@ class ZRate extends StatefulWidget {
   State<ZRate> createState() => _ZRateState();
 }
 
-class _ZRateState extends State<ZRate> {
+class _ZRateState extends State<ZRate> with SingleTickerProviderStateMixin {
+  static const int _staggerMs = 30;
+  static const double _popPeakDelta = 0.18;
+
   final FocusNode _focusNode = FocusNode();
   int? _pressedStarIndex;
+  int? _lastDragStarIndex;
+  AnimationController? _popController;
+  int _popStartIndex = 0;
+  int _popEndIndex = -1;
+  int _singlePopMs = 150;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ZMotion.isReduced(context) &&
+        _popController != null &&
+        _popController!.isAnimating) {
+      _popController!
+        ..stop()
+        ..value = 1.0;
+    }
+  }
 
   @override
   void didUpdateWidget(ZRate oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if ((widget.disabled || widget.readonly || widget.onChanged == null) &&
-        _pressedStarIndex != null) {
-      _pressedStarIndex = null;
+    if (widget.disabled || widget.readonly || widget.onChanged == null) {
+      if (_pressedStarIndex != null) {
+        _pressedStarIndex = null;
+      }
+      _lastDragStarIndex = null;
+      if (_popController != null && _popController!.isAnimating) {
+        _popController!
+          ..stop()
+          ..value = 1.0;
+      }
     }
   }
 
   @override
   void dispose() {
+    _popController?.dispose();
     _focusNode.dispose();
     super.dispose();
+  }
+
+  void _triggerPopRange(int start, int end) {
+    if (!mounted || end < start || ZMotion.isReduced(context)) return;
+    final fastDur = ZMotion.duration(context, (m) => m.fast);
+    if (fastDur <= Duration.zero) return;
+    final singleMs = math.max(1, fastDur.inMilliseconds);
+    final totalMs = (end - start) * _staggerMs + singleMs;
+    _popStartIndex = start;
+    _popEndIndex = end;
+    _singlePopMs = singleMs;
+    final created = _popController == null;
+    final controller = _popController ??= AnimationController(
+      vsync: this,
+      duration: Duration(milliseconds: totalMs),
+    );
+    controller
+      ..duration = Duration(milliseconds: totalMs)
+      ..forward(from: 0.0);
+    if (created) {
+      setState(() {});
+    }
+  }
+
+  double _popScaleForStar(int index) {
+    final controller = _popController;
+    if (controller == null ||
+        !controller.isAnimating ||
+        index < _popStartIndex ||
+        index > _popEndIndex) {
+      return 1.0;
+    }
+    final totalMs = controller.duration?.inMilliseconds ?? _singlePopMs;
+    final elapsedMs = controller.value * totalMs;
+    final starOffsetMs = (index - _popStartIndex) * _staggerMs;
+    final localT = ((elapsedMs - starOffsetMs) / _singlePopMs).clamp(0.0, 1.0);
+    if (localT <= 0.0 || localT >= 1.0) return 1.0;
+    return 1.0 + _popPeakDelta * math.sin(math.pi * localT);
   }
 
   double get _step => widget.allowHalf ? 0.5 : 1.0;
@@ -140,6 +209,10 @@ class _ZRateState extends State<ZRate> {
           : c.toStringAsFixed(1);
     }
 
+    final popController = _popController;
+    final fastDur = ZMotion.duration(context, (m) => m.fast);
+    final enterCurve = ZMotion.curve(context, (m) => m.enter);
+
     final row = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -160,15 +233,29 @@ class _ZRateState extends State<ZRate> {
                 iconData = widget.voidIcon;
                 color = voidColor;
               }
-              return AnimatedScale(
+              final baseStar = AnimatedScale(
                 scale: (interactive &&
                         _pressedStarIndex == i &&
                         ZMotion.shouldAnimateSpatial(context))
                     ? 1.18
                     : 1.0,
-                duration: ZMotion.resolve(context, ZMotion.fast),
-                curve: ZMotion.enterCurve,
+                duration: fastDur,
+                curve: enterCurve,
                 child: Icon(iconData, size: starSize, color: color),
+              );
+              if (popController == null || !interactive) {
+                return baseStar;
+              }
+              return AnimatedBuilder(
+                animation: popController,
+                child: baseStar,
+                builder: (context, child) {
+                  final s = ZMotion.shouldAnimateSpatial(context)
+                      ? _popScaleForStar(i)
+                      : 1.0;
+                  if (s == 1.0) return child!;
+                  return Transform.scale(scale: s, child: child);
+                },
               );
             },
           ),
@@ -228,31 +315,57 @@ class _ZRateState extends State<ZRate> {
                 : (d) {
                     _setPressedStar(null);
                     _focusNode.requestFocus();
-                    _emit(
-                      _valueFromLocalX(d.localPosition.dx, starSize, gutter),
-                      field,
-                      isTap: true,
-                    );
+                    final rawVal =
+                        _valueFromLocalX(d.localPosition.dx, starSize, gutter);
+                    final clamped =
+                        rawVal.clamp(0.0, widget.count.toDouble()).toDouble();
+                    final finalVal =
+                        (widget.allowClear && clamped == widget.value)
+                            ? 0.0
+                            : clamped;
+                    _emit(rawVal, field, isTap: true);
+                    if (finalVal > 0) {
+                      ZHaptics.selectionClick(context);
+                      _triggerPopRange(0, finalVal.ceil() - 1);
+                    }
+                  },
+            onHorizontalDragStart: !interactive
+                ? null
+                : (_) {
+                    _lastDragStarIndex = null;
+                    _setPressedStar(null);
                   },
             onHorizontalDragUpdate: !interactive
                 ? null
                 : (d) {
-                    _setPressedStar(
-                      _starIndexFromLocalX(
-                        d.localPosition.dx,
-                        starSize,
-                        gutter,
-                      ),
+                    final starIdx = _starIndexFromLocalX(
+                      d.localPosition.dx,
+                      starSize,
+                      gutter,
                     );
+                    if (_lastDragStarIndex != starIdx) {
+                      _lastDragStarIndex = starIdx;
+                      _setPressedStar(null);
+                      ZHaptics.selectionClick(context);
+                      _triggerPopRange(starIdx, starIdx);
+                    }
                     _emit(
                       _valueFromLocalX(d.localPosition.dx, starSize, gutter),
                       field,
                     );
                   },
-            onHorizontalDragEnd:
-                !interactive ? null : (_) => _setPressedStar(null),
-            onHorizontalDragCancel:
-                !interactive ? null : () => _setPressedStar(null),
+            onHorizontalDragEnd: !interactive
+                ? null
+                : (_) {
+                    _lastDragStarIndex = null;
+                    _setPressedStar(null);
+                  },
+            onHorizontalDragCancel: !interactive
+                ? null
+                : () {
+                    _lastDragStarIndex = null;
+                    _setPressedStar(null);
+                  },
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: t.minTouchTarget),
               child: Align(

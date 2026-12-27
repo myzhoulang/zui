@@ -188,4 +188,74 @@ void main() {
       closeTo(80, 0.5),
     );
   });
+
+  testWidgets('collapseAndDismiss smoothly shrinks height to 0 and resolves future',
+      (tester) async {
+    final controller = ZSwipeCellController();
+    addTearDown(controller.dispose);
+    var dismissed = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ZTokens.fromPrimary(const Color(0xFF1EAD6F)).toMaterialTheme(),
+        home: Scaffold(
+          body: ZSwipeCell(
+            controller: controller,
+            rightActions: [
+              ZSwipeAction(
+                label: '删除',
+                tone: ZSwipeActionTone.danger,
+                onPressed: () {},
+              ),
+            ],
+            child: const SizedBox(
+              height: 60,
+              width: double.infinity,
+              child: Text('待删除行'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final initialHeight = tester.getSize(find.byType(ZSwipeCell)).height;
+    expect(initialHeight, closeTo(60, 1.0));
+
+    final future = controller.collapseAndDismiss().then((_) => dismissed = true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final midHeight = tester.getSize(find.byType(ZSwipeCell)).height;
+    expect(midHeight, lessThan(initialHeight));
+    expect(midHeight, greaterThan(0.0));
+    expect(dismissed, isFalse);
+
+    await tester.pumpAndSettle();
+    await future;
+    expect(dismissed, isTrue);
+    expect(tester.getSize(find.byType(ZSwipeCell)).height, 0.0);
+
+    // Reduced motion resolves immediately.
+    final reducedCtrl = ZSwipeCellController();
+    addTearDown(reducedCtrl.dispose);
+    var reducedDone = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ZTokens.fromPrimary(const Color(0xFF1EAD6F)).toMaterialTheme(),
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: Scaffold(
+            body: ZSwipeCell(
+              controller: reducedCtrl,
+              child: const SizedBox(height: 60, child: Text('无动效行')),
+            ),
+          ),
+        ),
+      ),
+    );
+    final rf = reducedCtrl.collapseAndDismiss().then((_) => reducedDone = true);
+    await tester.pump();
+    await rf;
+    expect(reducedDone, isTrue);
+    expect(tester.getSize(find.byType(ZSwipeCell)).height, 0.0);
+  });
 }

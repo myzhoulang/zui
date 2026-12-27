@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/l10n/z_locale_controller.dart';
 import '../../core/theme/theme.dart';
+import '../../internal/z_motion_primitives.dart';
 import '../../internal/z_pressable.dart';
 import 'z_form.dart';
 
@@ -81,12 +82,14 @@ class ZStepper extends StatefulWidget {
 }
 
 class _ZStepperState extends State<ZStepper> {
+  final ZMicroShakeController _shakeController = ZMicroShakeController();
   late TextEditingController _textController;
   late FocusNode _inputFocusNode;
   late FocusNode _groupFocusNode;
   Timer? _longPressDelayTimer;
   Timer? _longPressRepeatTimer;
   int _stepDirection = 1;
+  ZFormFieldState<double>? _latestField;
 
   double get _scaleFactor => math.pow(10, widget.decimalLength).toDouble();
 
@@ -150,6 +153,7 @@ class _ZStepperState extends State<ZStepper> {
   @override
   void dispose() {
     _cancelLongPress();
+    _shakeController.dispose();
     _inputFocusNode
       ..removeListener(_handleInputFocusChange)
       ..dispose();
@@ -171,15 +175,46 @@ class _ZStepperState extends State<ZStepper> {
     _longPressRepeatTimer = null;
   }
 
-  void _startLongPress(VoidCallback action) {
+  void _startLongPress(bool Function() action) {
     if (!widget.longPress) return;
     _cancelLongPress();
     _longPressDelayTimer = Timer(const Duration(milliseconds: 450), () {
       _longPressRepeatTimer = Timer.periodic(
         const Duration(milliseconds: 110),
-        (_) => action(),
+        (_) {
+          if (!mounted || !action()) {
+            _cancelLongPress();
+          }
+        },
       );
     });
+  }
+
+  bool _performStep({required bool isPlus}) {
+    final field = _latestField;
+    final effectiveDisabled = widget.disabled ||
+        (field?.isDisabled ?? false) ||
+        widget.onChanged == null;
+    final effectiveReadOnly = field?.isReadOnly ?? false;
+    final hardDisabled = effectiveDisabled ||
+        effectiveReadOnly ||
+        (isPlus ? widget.disablePlus : widget.disableMinus);
+    if (hardDisabled) return false;
+
+    final current = _normalize(widget.value);
+    final atBoundary = isPlus ? current >= widget.max : current <= widget.min;
+    if (atBoundary) {
+      _shakeController.shake();
+      ZHaptics.lightImpact(context);
+      return false;
+    }
+
+    ZHaptics.selectionClick(context);
+    _commitValue(
+      _addScaled(current, isPlus ? widget.step : -widget.step),
+      field,
+    );
+    return true;
   }
 
   void _commitValue(double next, ZFormFieldState<double>? field) {
@@ -218,7 +253,8 @@ class _ZStepperState extends State<ZStepper> {
     required String semanticLabel,
     required bool isPlus,
     required bool enabled,
-    required VoidCallback onStep,
+    required bool hardDisabled,
+    required bool Function() onStep,
   }) {
     final t = context.zTokens.stepper;
     final isRound = widget.theme == ZStepperTheme.round;
@@ -257,6 +293,29 @@ class _ZStepperState extends State<ZStepper> {
       ),
     );
 
+    final pressable = ZPressable(
+      key: key,
+      disabled: !enabled,
+      onTap: enabled ? () => onStep() : null,
+      minWidth: t.minTouchTarget,
+      minHeight: t.minTouchTarget,
+      borderRadius: BorderRadius.circular(isRound ? ZRadius.pill : t.radius),
+      pressedColor:
+          isRound ? null : t.buttonPressedBg.withValues(alpha: 0.4),
+      pressedOpacity: 0.78,
+      pressedScale: 0.92,
+      semanticButton: false,
+      child: Center(child: visual),
+    );
+
+    final interactiveButton = (!enabled && !hardDisabled)
+        ? GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onStep(),
+            child: pressable,
+          )
+        : pressable;
+
     return Listener(
       onPointerDown: enabled ? (_) => _startLongPress(onStep) : null,
       onPointerUp: (_) => _cancelLongPress(),
@@ -265,26 +324,13 @@ class _ZStepperState extends State<ZStepper> {
         button: true,
         enabled: enabled,
         label: semanticLabel,
-        child: ZPressable(
-          key: key,
-          disabled: !enabled,
-          onTap: enabled ? onStep : null,
-          minWidth: t.minTouchTarget,
-          minHeight: t.minTouchTarget,
-          borderRadius:
-              BorderRadius.circular(isRound ? ZRadius.pill : t.radius),
-          pressedColor:
-              isRound ? null : t.buttonPressedBg.withValues(alpha: 0.4),
-          pressedOpacity: 0.78,
-          pressedScale: 0.92,
-          semanticButton: false,
-          child: Center(child: visual),
-        ),
+        child: interactiveButton,
       ),
     );
   }
 
   Widget _buildBody(BuildContext context, ZFormFieldState<double>? field) {
+    _latestField = field;
     final t = context.zTokens.stepper;
     final l10n = context.zL10n;
     final effectiveDisabled = widget.disabled ||
@@ -293,24 +339,15 @@ class _ZStepperState extends State<ZStepper> {
     final effectiveReadOnly = field?.isReadOnly ?? false;
     final current = _normalize(widget.value);
 
-    final canMinus = !effectiveDisabled &&
-        !effectiveReadOnly &&
-        !widget.disableMinus &&
-        current > widget.min;
-    final canPlus = !effectiveDisabled &&
-        !effectiveReadOnly &&
-        !widget.disablePlus &&
-        current < widget.max;
+    final hardDisableMinus =
+        effectiveDisabled || effectiveReadOnly || widget.disableMinus;
+    final hardDisablePlus =
+        effectiveDisabled || effectiveReadOnly || widget.disablePlus;
+    final canMinus = !hardDisableMinus && current > widget.min;
+    final canPlus = !hardDisablePlus && current < widget.max;
 
-    void stepMinus() {
-      if (!canMinus) return;
-      _commitValue(_addScaled(current, -widget.step), field);
-    }
-
-    void stepPlus() {
-      if (!canPlus) return;
-      _commitValue(_addScaled(current, widget.step), field);
-    }
+    bool stepMinus() => _performStep(isPlus: false);
+    bool stepPlus() => _performStep(isPlus: true);
 
     final inputDisabled =
         effectiveDisabled || effectiveReadOnly || widget.disableInput;
@@ -332,9 +369,9 @@ class _ZStepperState extends State<ZStepper> {
           ? ExcludeSemantics(
               child: ClipRect(
                 child: AnimatedSwitcher(
-                  duration: ZMotion.resolve(context, ZMotion.fast),
-                  switchInCurve: ZMotion.enterCurve,
-                  switchOutCurve: ZMotion.exitCurve,
+                  duration: ZMotion.duration(context, (m) => m.fast),
+                  switchInCurve: ZMotion.curve(context, (m) => m.enter),
+                  switchOutCurve: ZMotion.curve(context, (m) => m.exit),
                   transitionBuilder: (child, animation) {
                     final formatted = _format(current);
                     final isIncoming = child.key == ValueKey<String>(formatted);
@@ -443,9 +480,15 @@ class _ZStepperState extends State<ZStepper> {
                   semanticLabel: l10n.stepperDecrease,
                   isPlus: false,
                   enabled: canMinus,
+                  hardDisabled: hardDisableMinus,
                   onStep: stepMinus,
                 ),
-              Flexible(child: valueWidget),
+              Flexible(
+                child: ZMicroShake(
+                  controller: _shakeController,
+                  child: valueWidget,
+                ),
+              ),
               if (widget.showPlus)
                 _buildStepperButton(
                   context: context,
@@ -454,6 +497,7 @@ class _ZStepperState extends State<ZStepper> {
                   semanticLabel: l10n.stepperIncrease,
                   isPlus: true,
                   enabled: canPlus,
+                  hardDisabled: hardDisablePlus,
                   onStep: stepPlus,
                 ),
             ],
