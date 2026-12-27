@@ -29,6 +29,9 @@ class ZMotionScheme {
     required this.slowSpatial,
     required this.fastEffects,
     required this.defaultEffects,
+    this.micro = const Duration(milliseconds: 80),
+    this.pulse = const Duration(milliseconds: 1700),
+    this.hapticsEnabled = true,
   });
 
   /// 高效克制（Productive）默认动效方案。
@@ -49,6 +52,9 @@ class ZMotionScheme {
     fastEffects: SpringDescription(mass: 1.0, stiffness: 1400.0, damping: 75.0),
     defaultEffects:
         SpringDescription(mass: 1.0, stiffness: 800.0, damping: 57.0),
+    micro: Duration(milliseconds: 80),
+    pulse: Duration(milliseconds: 1700),
+    hapticsEnabled: true,
   );
 
   /// 灵动表现（Expressive）动效方案，空间弹簧略带回弹，效果弹簧仍保持临界阻尼。
@@ -69,6 +75,9 @@ class ZMotionScheme {
     fastEffects: SpringDescription(mass: 1.0, stiffness: 1400.0, damping: 75.0),
     defaultEffects:
         SpringDescription(mass: 1.0, stiffness: 800.0, damping: 57.0),
+    micro: Duration(milliseconds: 80),
+    pulse: Duration(milliseconds: 1700),
+    hapticsEnabled: true,
   );
 
   final Duration fast;
@@ -88,6 +97,15 @@ class ZMotionScheme {
   final SpringDescription fastEffects;
   final SpringDescription defaultEffects;
 
+  /// 按压微缩与高频瞬时反馈时长（默认 80ms）。
+  final Duration micro;
+
+  /// 时间轴当前节点等循环呼吸脉冲周期（默认 1700ms）。
+  final Duration pulse;
+
+  /// 是否全局允许触发触觉反馈（默认 true，便于业务或测试统一开关）。
+  final bool hapticsEnabled;
+
   ZMotionScheme copyWith({
     Duration? fast,
     Duration? normal,
@@ -103,6 +121,9 @@ class ZMotionScheme {
     SpringDescription? slowSpatial,
     SpringDescription? fastEffects,
     SpringDescription? defaultEffects,
+    Duration? micro,
+    Duration? pulse,
+    bool? hapticsEnabled,
   }) {
     return ZMotionScheme(
       fast: fast ?? this.fast,
@@ -119,6 +140,9 @@ class ZMotionScheme {
       slowSpatial: slowSpatial ?? this.slowSpatial,
       fastEffects: fastEffects ?? this.fastEffects,
       defaultEffects: defaultEffects ?? this.defaultEffects,
+      micro: micro ?? this.micro,
+      pulse: pulse ?? this.pulse,
+      hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
     );
   }
 
@@ -145,7 +169,10 @@ class ZMotionScheme {
         _springEquals(other.defaultSpatial, defaultSpatial) &&
         _springEquals(other.slowSpatial, slowSpatial) &&
         _springEquals(other.fastEffects, fastEffects) &&
-        _springEquals(other.defaultEffects, defaultEffects);
+        _springEquals(other.defaultEffects, defaultEffects) &&
+        other.micro == micro &&
+        other.pulse == pulse &&
+        other.hapticsEnabled == hapticsEnabled;
   }
 
   @override
@@ -164,6 +191,9 @@ class ZMotionScheme {
         _springHash(slowSpatial),
         _springHash(fastEffects),
         _springHash(defaultEffects),
+        micro,
+        pulse,
+        hapticsEnabled,
       );
 }
 
@@ -205,6 +235,20 @@ abstract final class ZMotion {
   /// 根据系统减弱动效设置解析动效时长；启用减弱动效时返回 [Duration.zero]。
   static Duration resolve(BuildContext context, Duration duration) =>
       isReduced(context) ? Duration.zero : duration;
+
+  /// 读取当前上下文 [ZMotionScheme] 中指定字段的时长；启用减弱动效时返回 [Duration.zero]。
+  static Duration duration(
+    BuildContext context,
+    Duration Function(ZMotionScheme m) selector,
+  ) =>
+      resolve(context, selector(of(context)));
+
+  /// 读取当前上下文 [ZMotionScheme] 中指定字段的缓动曲线。
+  static Curve curve(
+    BuildContext context,
+    Curve Function(ZMotionScheme m) selector,
+  ) =>
+      selector(of(context));
 
   /// 越界拖拽非线性橡皮筋阻尼函数，保留 [overscroll] 符号；[dimension] ≤ 0 时返回 0。
   static double rubberBand(
