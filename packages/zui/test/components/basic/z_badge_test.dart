@@ -88,4 +88,60 @@ void main() {
       }
     }
   });
+
+  testWidgets(
+      'animates visibility toggle, pulses on count change, and snaps when disableAnimations enables mid-flight',
+      (tester) async {
+    final disableNotifier = ValueNotifier<bool>(false);
+    addTearDown(disableNotifier.dispose);
+    var visible = false;
+    var count = 1;
+    late StateSetter setHostState;
+
+    await tester.pumpWidget(
+      ValueListenableBuilder<bool>(
+        valueListenable: disableNotifier,
+        builder: (context, disable, _) => MaterialApp(
+          theme: ZTokens.fromPrimary(const Color(0xFF1EAD6F)).toMaterialTheme(),
+          home: MediaQuery(
+            data: MediaQueryData(disableAnimations: disable),
+            child: Scaffold(
+              body: Center(
+                child: StatefulBuilder(
+                  builder: (context, setState) {
+                    setHostState = setState;
+                    return ZBadge(
+                      visible: visible,
+                      count: count,
+                      child: const Icon(Icons.notifications_outlined),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('1'), findsNothing);
+
+    setHostState(() => visible = true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('1'), findsOneWidget);
+    await tester.pumpAndSettle();
+
+    // Update count -> triggers pulse; toggle disableAnimations mid-flight -> settles cleanly.
+    setHostState(() => count = 5);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+    disableNotifier.value = true;
+    await tester.pump();
+    expect(find.text('5'), findsOneWidget);
+
+    // Hide under reduced motion -> immediately unmounts.
+    setHostState(() => visible = false);
+    await tester.pump();
+    expect(find.text('5'), findsNothing);
+  });
 }

@@ -61,22 +61,27 @@ class ZStepTimeline extends StatelessWidget {
     final t = context.zTokens.stepTimeline;
 
     return direction == ZStepTimelineDirection.vertical
-        ? _buildVertical(t)
-        : _buildHorizontal(t);
+        ? _buildVertical(context, t)
+        : _buildHorizontal(context, t);
   }
 
-  Widget _buildVertical(ZStepTimelineTokens t) {
+  Widget _buildVertical(BuildContext context, ZStepTimelineTokens t) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var i = 0; i < steps.length; i++)
-          _buildVerticalItem(t, i, steps[i]),
+          _buildVerticalItem(context, t, i, steps[i]),
       ],
     );
   }
 
-  Widget _buildVerticalItem(ZStepTimelineTokens t, int index, ZStepItem item) {
+  Widget _buildVerticalItem(
+    BuildContext context,
+    ZStepTimelineTokens t,
+    int index,
+    ZStepItem item,
+  ) {
     final status = _resolveStatus(index, item);
     final isLast = index == steps.length - 1;
     final lineColor = status == ZStepStatus.completed
@@ -99,16 +104,22 @@ class ZStepTimeline extends StatelessWidget {
               children: [
                 SizedBox(
                   height: t.activeNodeSize,
-                  child: Center(child: _buildNode(t, status, item.icon)),
+                  child:
+                      Center(child: _buildNode(context, t, status, item.icon)),
                 ),
                 if (!isLast)
                   Expanded(
                     child: Align(
                       alignment: Alignment.topCenter,
-                      child: SizedBox(
-                        width: t.lineThickness,
-                        height: double.infinity,
-                        child: ColoredBox(color: lineColor),
+                      child: TweenAnimationBuilder<Color?>(
+                        tween: ColorTween(end: lineColor),
+                        duration: ZMotion.resolve(context, ZMotion.normal),
+                        curve: ZMotion.effectsCurve,
+                        builder: (context, color, _) => SizedBox(
+                          width: t.lineThickness,
+                          height: double.infinity,
+                          child: ColoredBox(color: color ?? lineColor),
+                        ),
                       ),
                     ),
                   ),
@@ -194,7 +205,7 @@ class ZStepTimeline extends StatelessWidget {
     );
   }
 
-  Widget _buildHorizontal(ZStepTimelineTokens t) {
+  Widget _buildHorizontal(BuildContext context, ZStepTimelineTokens t) {
     final scrollable = steps.length > 4;
 
     Widget buildItem(int i) {
@@ -227,18 +238,28 @@ class ZStepTimeline extends StatelessWidget {
                 Expanded(
                   child: isFirst
                       ? const SizedBox.shrink()
-                      : SizedBox(
-                          height: t.lineThickness,
-                          child: ColoredBox(color: leftColor),
+                      : TweenAnimationBuilder<Color?>(
+                          tween: ColorTween(end: leftColor),
+                          duration: ZMotion.resolve(context, ZMotion.normal),
+                          curve: ZMotion.effectsCurve,
+                          builder: (context, color, _) => SizedBox(
+                            height: t.lineThickness,
+                            child: ColoredBox(color: color ?? leftColor),
+                          ),
                         ),
                 ),
-                _buildNode(t, status, item.icon),
+                _buildNode(context, t, status, item.icon),
                 Expanded(
                   child: isLast
                       ? const SizedBox.shrink()
-                      : SizedBox(
-                          height: t.lineThickness,
-                          child: ColoredBox(color: rightColor),
+                      : TweenAnimationBuilder<Color?>(
+                          tween: ColorTween(end: rightColor),
+                          duration: ZMotion.resolve(context, ZMotion.normal),
+                          curve: ZMotion.effectsCurve,
+                          builder: (context, color, _) => SizedBox(
+                            height: t.lineThickness,
+                            child: ColoredBox(color: color ?? rightColor),
+                          ),
                         ),
                 ),
               ],
@@ -308,8 +329,13 @@ class ZStepTimeline extends StatelessWidget {
     );
   }
 
-  Widget _buildNode(ZStepTimelineTokens t, ZStepStatus status, Widget? icon) {
-    return switch (status) {
+  Widget _buildNode(
+    BuildContext context,
+    ZStepTimelineTokens t,
+    ZStepStatus status,
+    Widget? icon,
+  ) {
+    final Widget node = switch (status) {
       ZStepStatus.completed => DecoratedBox(
           decoration: BoxDecoration(
             color: t.completedNodeColor,
@@ -384,5 +410,24 @@ class ZStepTimeline extends StatelessWidget {
           ),
         ),
     };
+
+    return AnimatedSwitcher(
+      duration: ZMotion.resolve(context, ZMotion.fast),
+      switchInCurve: ZMotion.enterCurve,
+      switchOutCurve: ZMotion.exitCurve,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: ZMotion.shouldAnimateSpatial(context)
+            ? ScaleTransition(
+                scale: animation.drive(Tween<double>(begin: 0.7, end: 1.0)),
+                child: child,
+              )
+            : child,
+      ),
+      child: KeyedSubtree(
+        key: ValueKey<ZStepStatus>(status),
+        child: node,
+      ),
+    );
   }
 }

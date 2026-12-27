@@ -178,4 +178,50 @@ void main() {
       }
     }
   });
+
+  testWidgets(
+      'uses AnimatedSwitcher rolling transition in disableInput mode and Duration.zero under disableAnimations',
+      (tester) async {
+    var value = 1.0;
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) => wrap(
+          ZStepper(
+            value: value,
+            disableInput: true,
+            onChanged: (v) => setState(() => value = v),
+          ),
+        ),
+      ),
+    );
+    final normalSwitcher =
+        tester.widget<AnimatedSwitcher>(find.byType(AnimatedSwitcher));
+    expect(normalSwitcher.duration, ZMotion.fast);
+
+    await tester.tap(find.byKey(ZStepper.plusButtonKey));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(SlideTransition), findsWidgets);
+    await tester.pumpAndSettle();
+    expect(find.text('2'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ZTokens.fromPrimary(const Color(0xFF1EAD6F)).toMaterialTheme(),
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: Scaffold(
+            body: ZStepper(
+              value: 2,
+              disableInput: true,
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    final reducedSwitcher =
+        tester.widget<AnimatedSwitcher>(find.byType(AnimatedSwitcher));
+    expect(reducedSwitcher.duration, Duration.zero);
+  });
 }

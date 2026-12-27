@@ -620,5 +620,35 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets(
+      'morphs icon and size smoothly when updating from loading to success',
+      (tester) async {
+        late BuildContext ctx;
+        await tester.pumpWidget(
+          _wrap(
+            Builder(
+              builder: (context) {
+                ctx = context;
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        );
+
+        final controller = ZToast.loading(ctx, message: '提交中');
+        await tester.pump();
+        expect(find.byType(AnimatedSize), findsOneWidget);
+        expect(find.byType(AnimatedSwitcher), findsOneWidget);
+
+        controller.update(type: ZToastType.success, message: '提交成功');
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.text('提交成功'), findsOneWidget);
+
+        controller.close(immediate: true);
+        await tester.pumpAndSettle();
+      },
+    );
   });
 }

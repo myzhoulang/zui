@@ -1266,5 +1266,39 @@ void main() {
         expect(find.byType(CircularProgressIndicator), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'static button skips AnimatedSwitcher/AnimatedSize/AnimatedOpacity until loading activates',
+      (tester) async {
+        var loading = false;
+        late StateSetter setHostState;
+        await tester.pumpWidget(
+          _wrap(
+            StatefulBuilder(
+              builder: (context, setState) {
+                setHostState = setState;
+                return ZBaseButton(
+                  label: '提交',
+                  loading: loading,
+                  onPressed: () {},
+                );
+              },
+            ),
+          ),
+        );
+
+        expect(find.byType(AnimatedSwitcher), findsNothing);
+        expect(find.byType(AnimatedSize), findsNothing);
+        expect(find.byType(AnimatedOpacity), findsNothing);
+
+        setHostState(() => loading = true);
+        await tester.pump();
+        expect(find.byType(AnimatedSwitcher), findsOneWidget);
+        expect(find.byType(AnimatedSize), findsOneWidget);
+        expect(find.byType(AnimatedOpacity), findsOneWidget);
+        await tester.pump(ZMotion.fast);
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      },
+    );
   });
 }

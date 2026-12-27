@@ -103,6 +103,7 @@ class _ZBaseButtonState extends State<ZBaseButton> {
   static final RegExp _twoChineseChars = RegExp(r'^[\u4e00-\u9fa5]{2}$');
 
   late bool _innerLoading;
+  bool _hasAnimatedLoading = false;
   Timer? _delayTimer;
   bool _hovered = false;
   bool _pressed = false;
@@ -112,6 +113,9 @@ class _ZBaseButtonState extends State<ZBaseButton> {
     super.initState();
     _innerLoading = widget.loading &&
         (widget.loadingDelay == null || widget.loadingDelay == Duration.zero);
+    if (_innerLoading) {
+      _hasAnimatedLoading = true;
+    }
     if (widget.loading && !_innerLoading) {
       _startDelayTimer();
     }
@@ -127,6 +131,7 @@ class _ZBaseButtonState extends State<ZBaseButton> {
         final delay = widget.loadingDelay;
         if (delay == null || delay <= Duration.zero) {
           _innerLoading = true;
+          _hasAnimatedLoading = true;
         } else {
           _innerLoading = false;
           _startDelayTimer();
@@ -146,7 +151,10 @@ class _ZBaseButtonState extends State<ZBaseButton> {
   void _startDelayTimer() {
     _delayTimer = Timer(widget.loadingDelay!, () {
       if (mounted) {
-        setState(() => _innerLoading = true);
+        setState(() {
+          _innerLoading = true;
+          _hasAnimatedLoading = true;
+        });
       }
     });
   }
@@ -610,12 +618,36 @@ class _ZBaseButtonState extends State<ZBaseButton> {
             ))
         : widget.icon;
 
-    final Widget? styledIcon = leadingOrTrailingIcon == null
+    final Widget? rawStyledIcon = leadingOrTrailingIcon == null
         ? null
         : IconTheme(
             data: IconThemeData(size: iconSize, color: colors.fg),
             child: leadingOrTrailingIcon,
           );
+
+    final Widget? styledIcon = _hasAnimatedLoading
+        ? AnimatedSwitcher(
+            duration: ZMotion.resolve(context, ZMotion.fast),
+            switchInCurve: ZMotion.enterCurve,
+            switchOutCurve: ZMotion.exitCurve,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: ZMotion.shouldAnimateSpatial(context)
+                  ? ScaleTransition(
+                      scale:
+                          animation.drive(Tween<double>(begin: 0.7, end: 1.0)),
+                      child: child,
+                    )
+                  : child,
+            ),
+            child: rawStyledIcon == null
+                ? const SizedBox.shrink(key: ValueKey<String>('empty'))
+                : KeyedSubtree(
+                    key: ValueKey<String>(_innerLoading ? 'loading' : 'icon'),
+                    child: rawStyledIcon,
+                  ),
+          )
+        : rawStyledIcon;
 
     final Widget? textOrChild = widget.child != null
         ? DefaultTextStyle.merge(style: textStyle, child: widget.child!)
@@ -627,23 +659,36 @@ class _ZBaseButtonState extends State<ZBaseButton> {
               )
             : null;
 
-    final Widget content;
+    Widget content;
     if (textOrChild == null) {
       content = styledIcon ?? const SizedBox.shrink();
-    } else if (styledIcon == null) {
+    } else if (rawStyledIcon == null && !_hasAnimatedLoading) {
       content = textOrChild;
     } else {
+      final hasIconSlot = rawStyledIcon != null;
       final children = widget.iconPosition == ZBaseButtonIconPosition.start
-          ? [styledIcon, SizedBox(width: iconGap), Flexible(child: textOrChild)]
+          ? [
+              if (styledIcon != null) styledIcon,
+              if (hasIconSlot) SizedBox(width: iconGap),
+              Flexible(child: textOrChild),
+            ]
           : [
               Flexible(child: textOrChild),
-              SizedBox(width: iconGap),
-              styledIcon,
+              if (hasIconSlot) SizedBox(width: iconGap),
+              if (styledIcon != null) styledIcon,
             ];
       content = Row(
         mainAxisSize: widget.block ? MainAxisSize.max : MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: children,
+      );
+    }
+
+    if (_hasAnimatedLoading) {
+      content = AnimatedSize(
+        duration: ZMotion.resolve(context, ZMotion.fast),
+        curve: ZMotion.standardCurve,
+        child: content,
       );
     }
 
@@ -657,7 +702,14 @@ class _ZBaseButtonState extends State<ZBaseButton> {
       ),
     );
 
-    if (_innerLoading) {
+    if (_hasAnimatedLoading) {
+      buttonBody = AnimatedOpacity(
+        opacity: _innerLoading ? 0.65 : 1.0,
+        duration: ZMotion.resolve(context, ZMotion.fast),
+        curve: ZMotion.effectsCurve,
+        child: buttonBody,
+      );
+    } else if (_innerLoading) {
       buttonBody = Opacity(opacity: 0.65, child: buttonBody);
     }
 

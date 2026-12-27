@@ -66,14 +66,25 @@ class ZPasscodeInput extends StatefulWidget {
   State<ZPasscodeInput> createState() => _ZPasscodeInputState();
 }
 
-class _ZPasscodeInputState extends State<ZPasscodeInput> {
+class _ZPasscodeInputState extends State<ZPasscodeInput>
+    with SingleTickerProviderStateMixin {
+  static final Animatable<double> _shakeTween = TweenSequence<double>([
+    TweenSequenceItem(tween: Tween<double>(begin: 0.0, end: -6.0), weight: 15),
+    TweenSequenceItem(tween: Tween<double>(begin: -6.0, end: 6.0), weight: 25),
+    TweenSequenceItem(tween: Tween<double>(begin: 6.0, end: -4.0), weight: 25),
+    TweenSequenceItem(tween: Tween<double>(begin: -4.0, end: 4.0), weight: 20),
+    TweenSequenceItem(tween: Tween<double>(begin: 4.0, end: 0.0), weight: 15),
+  ]);
+
   final GlobalKey<ZFormFieldState<String>> _formFieldKey =
       GlobalKey<ZFormFieldState<String>>();
   TextEditingController? _ownedController;
   FocusNode? _ownedFocusNode;
+  AnimationController? _shakeController;
   bool _isFocused = false;
   bool _isResetting = false;
   String? _lastCompletedValue;
+  String? _lastErrorText;
 
   bool get _needsFormField =>
       widget.name != null || widget.validator != null || widget.onSaved != null;
@@ -173,7 +184,20 @@ class _ZPasscodeInputState extends State<ZPasscodeInput> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ZMotion.isReduced(context) &&
+        _shakeController != null &&
+        _shakeController!.isAnimating) {
+      _shakeController!
+        ..stop()
+        ..value = 0.0;
+    }
+  }
+
+  @override
   void dispose() {
+    _shakeController?.dispose();
     widget.controller?.removeListener(_handleControllerChanged);
     _ownedController?.removeListener(_handleControllerChanged);
     _ownedController?.dispose();
@@ -181,6 +205,19 @@ class _ZPasscodeInputState extends State<ZPasscodeInput> {
     _ownedFocusNode?.removeListener(_handleFocusChanged);
     _ownedFocusNode?.dispose();
     super.dispose();
+  }
+
+  void _triggerShake() {
+    if (!mounted || !ZMotion.shouldAnimateSpatial(context)) return;
+    final created = _shakeController == null;
+    final controller = _shakeController ??= AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 260),
+    );
+    controller.forward(from: 0.0);
+    if (created) {
+      setState(() {});
+    }
   }
 
   void _handleFocusChanged() {
@@ -274,6 +311,12 @@ class _ZPasscodeInputState extends State<ZPasscodeInput> {
     final effectiveReadOnly = widget.readOnly || (scope?.readOnly ?? false);
     final effectiveError = widget.errorText ?? fieldError;
     final hasError = effectiveError != null && effectiveError.isNotEmpty;
+    if (effectiveError != _lastErrorText) {
+      _lastErrorText = effectiveError;
+      if (hasError && ZMotion.shouldAnimateSpatial(context)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _triggerShake());
+      }
+    }
     final hasHelper =
         !hasError && widget.helperText != null && widget.helperText!.isNotEmpty;
 
@@ -286,8 +329,9 @@ class _ZPasscodeInputState extends State<ZPasscodeInput> {
     final semanticValue =
         widget.obscureText ? '${chars.length}/${widget.length}' : text;
 
-    final cellsWidget = widget.separated
+    final rawCellsWidget = widget.separated
         ? _buildSeparatedCells(
+            context: context,
             t: t,
             chars: chars,
             activeIndex: activeIndex,
@@ -296,6 +340,7 @@ class _ZPasscodeInputState extends State<ZPasscodeInput> {
             hasError: hasError,
           )
         : _buildJoinedCells(
+            context: context,
             t: t,
             chars: chars,
             activeIndex: activeIndex,
@@ -303,6 +348,19 @@ class _ZPasscodeInputState extends State<ZPasscodeInput> {
             disabled: effectiveDisabled,
             hasError: hasError,
           );
+
+    final shakeController = _shakeController;
+    final cellsWidget = (shakeController != null &&
+            ZMotion.shouldAnimateSpatial(context))
+        ? AnimatedBuilder(
+            animation: shakeController,
+            child: rawCellsWidget,
+            builder: (context, child) => Transform.translate(
+              offset: Offset(_shakeTween.transform(shakeController.value), 0),
+              child: child,
+            ),
+          )
+        : rawCellsWidget;
 
     final Widget interactiveCells = widget.useSystemKeyboard
         ? Stack(
@@ -391,6 +449,7 @@ class _ZPasscodeInputState extends State<ZPasscodeInput> {
   }
 
   Widget _buildSeparatedCells({
+    required BuildContext context,
     required ZPasscodeInputTokens t,
     required List<String> chars,
     required int activeIndex,
@@ -404,6 +463,7 @@ class _ZPasscodeInputState extends State<ZPasscodeInput> {
           if (i > 0) SizedBox(width: t.cellGap),
           Expanded(
             child: _buildCellDecoration(
+              context: context,
               t: t,
               index: i,
               char: i < chars.length ? chars[i] : null,
@@ -418,6 +478,7 @@ class _ZPasscodeInputState extends State<ZPasscodeInput> {
   }
 
   Widget _buildJoinedCells({
+    required BuildContext context,
     required ZPasscodeInputTokens t,
     required List<String> chars,
     required int activeIndex,
@@ -432,7 +493,8 @@ class _ZPasscodeInputState extends State<ZPasscodeInput> {
         (hasError || showActiveFocus) ? t.focusedBorderWidth : t.borderWidth;
 
     return AnimatedContainer(
-      duration: ZMotion.fast,
+      duration: ZMotion.resolve(context, ZMotion.fast),
+      curve: ZMotion.effectsCurve,
       decoration: BoxDecoration(
         color: disabled ? t.disabledBg : t.cellBg,
         borderRadius: BorderRadius.circular(t.cellRadius),
@@ -458,6 +520,7 @@ class _ZPasscodeInputState extends State<ZPasscodeInput> {
                 ),
               Expanded(
                 child: _buildCellBody(
+                  context: context,
                   t: t,
                   index: i,
                   char: i < chars.length ? chars[i] : null,
@@ -473,6 +536,7 @@ class _ZPasscodeInputState extends State<ZPasscodeInput> {
   }
 
   Widget _buildCellDecoration({
+    required BuildContext context,
     required ZPasscodeInputTokens t,
     required int index,
     required String? char,
@@ -487,7 +551,8 @@ class _ZPasscodeInputState extends State<ZPasscodeInput> {
         (hasError || isActive) ? t.focusedBorderWidth : t.borderWidth;
 
     return AnimatedContainer(
-      duration: ZMotion.fast,
+      duration: ZMotion.resolve(context, ZMotion.fast),
+      curve: ZMotion.effectsCurve,
       decoration: BoxDecoration(
         color: disabled ? t.disabledBg : t.cellBg,
         borderRadius: BorderRadius.circular(t.cellRadius),
@@ -502,6 +567,7 @@ class _ZPasscodeInputState extends State<ZPasscodeInput> {
             : null,
       ),
       child: _buildCellBody(
+        context: context,
         t: t,
         index: index,
         char: char,
@@ -512,6 +578,7 @@ class _ZPasscodeInputState extends State<ZPasscodeInput> {
   }
 
   Widget _buildCellBody({
+    required BuildContext context,
     required ZPasscodeInputTokens t,
     required int index,
     required String? char,
@@ -519,8 +586,10 @@ class _ZPasscodeInputState extends State<ZPasscodeInput> {
     required bool disabled,
   }) {
     Widget? inner;
+    final String stateKey;
     if (char != null) {
       if (widget.obscureText) {
+        stateKey = 'dot';
         inner = DecoratedBox(
           decoration: BoxDecoration(
             color: disabled ? t.disabledTextColor : t.dotColor,
@@ -529,6 +598,7 @@ class _ZPasscodeInputState extends State<ZPasscodeInput> {
           child: SizedBox(width: t.dotSize, height: t.dotSize),
         );
       } else {
+        stateKey = 'char:$char';
         inner = Text(
           char,
           maxLines: 1,
@@ -540,10 +610,13 @@ class _ZPasscodeInputState extends State<ZPasscodeInput> {
         );
       }
     } else if (isActive) {
+      stateKey = 'cursor';
       inner = ColoredBox(
         color: t.cursorColor,
         child: SizedBox(width: t.cursorWidth, height: t.cursorHeight),
       );
+    } else {
+      stateKey = 'empty';
     }
 
     return ConstrainedBox(
@@ -552,7 +625,25 @@ class _ZPasscodeInputState extends State<ZPasscodeInput> {
       child: Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: ZSpacing.s1),
-          child: inner,
+          child: AnimatedSwitcher(
+            duration: ZMotion.resolve(context, ZMotion.fast),
+            switchInCurve: ZMotion.enterCurve,
+            switchOutCurve: ZMotion.exitCurve,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: ZMotion.shouldAnimateSpatial(context)
+                  ? ScaleTransition(
+                      scale:
+                          animation.drive(Tween<double>(begin: 0.6, end: 1.0)),
+                      child: child,
+                    )
+                  : child,
+            ),
+            child: KeyedSubtree(
+              key: ValueKey<String>(stateKey),
+              child: inner ?? const SizedBox.shrink(),
+            ),
+          ),
         ),
       ),
     );
