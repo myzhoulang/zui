@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zui/src/internal/z_pressable.dart';
 import 'package:zui/zui.dart';
 
 final _themes = <(String, ZTokens)>[
@@ -203,6 +204,40 @@ void main() {
         final reducedSwitcher =
             tester.widget<AnimatedSwitcher>(find.byType(AnimatedSwitcher));
         expect(reducedSwitcher.duration, Duration.zero);
+      },
+    );
+
+    testWidgets(
+      'pressing labeled checkbox does not scale text via Transform',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            ZCheckbox(
+              value: false,
+              label: '我已阅读并同意协议条款',
+              onChanged: (_) {},
+            ),
+          ),
+        );
+
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.text('我已阅读并同意协议条款')),
+        );
+        await tester.pump(const Duration(milliseconds: 120));
+
+        expect(
+          find.descendant(
+            of: find.byType(ZPressable),
+            matching: find.ancestor(
+              of: find.text('我已阅读并同意协议条款'),
+              matching: find.byType(Transform),
+            ),
+          ),
+          findsNothing,
+        );
+
+        await gesture.up();
+        await tester.pumpAndSettle();
       },
     );
   });

@@ -164,7 +164,6 @@ class _ZTabBarTileState extends State<_ZTabBarTile>
         onTap: widget.onTap,
         minHeight: t.minHeight,
         pressedOpacity: 0.72,
-        pressedScale: 0.94,
         semanticButton: false,
         child: Padding(
           padding: const EdgeInsets.symmetric(

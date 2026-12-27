@@ -137,7 +137,6 @@ class ZCheckbox extends StatelessWidget {
         minWidth: t.minTouchTarget,
         minHeight: t.minTouchTarget,
         pressedOpacity: 0.78,
-        pressedScale: 0.94,
         semanticButton: false,
         child: Align(
           alignment: Alignment.centerLeft,
