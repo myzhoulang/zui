@@ -71,6 +71,14 @@ class _ZSliderState extends State<ZSlider> {
   bool _isDragging = false;
 
   @override
+  void didUpdateWidget(ZSlider oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ((widget.disabled || widget.onChanged == null) && _isDragging) {
+      _isDragging = false;
+    }
+  }
+
+  @override
   void dispose() {
     _focusNode.dispose();
     super.dispose();
@@ -99,6 +107,9 @@ class _ZSliderState extends State<ZSlider> {
     final effectiveDisabled = widget.disabled ||
         (field?.isDisabled ?? false) ||
         widget.onChanged == null;
+    if (effectiveDisabled && _isDragging) {
+      _isDragging = false;
+    }
     final clamped = widget.value.clamp(widget.min, widget.max).toDouble();
     final ratio = (clamped - widget.min) / (widget.max - widget.min);
     final fmt = widget.valueFormatter ?? _defaultFormat;
@@ -234,7 +245,8 @@ class _ZSliderState extends State<ZSlider> {
                               .clamp(0.0, math.max(0.0, totalWidth - 48)),
                           top: -12,
                           child: AnimatedScale(
-                            scale: (_isDragging &&
+                            scale: (!effectiveDisabled &&
+                                    _isDragging &&
                                     ZMotion.shouldAnimateSpatial(context))
                                 ? 1.06
                                 : 1.0,
@@ -268,7 +280,8 @@ class _ZSliderState extends State<ZSlider> {
                       Positioned(
                         left: thumbX - t.thumbSize / 2,
                         child: AnimatedScale(
-                          scale: (_isDragging &&
+                          scale: (!effectiveDisabled &&
+                                  _isDragging &&
                                   ZMotion.shouldAnimateSpatial(context))
                               ? 1.16
                               : 1.0,
@@ -448,6 +461,16 @@ class _ZRangeSliderState extends State<ZRangeSlider> {
   double _overlapOriginX = 0;
 
   @override
+  void didUpdateWidget(ZRangeSlider oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ((widget.disabled || widget.onChanged == null) &&
+        (_activeThumb != null || _pendingOverlap)) {
+      _activeThumb = null;
+      _pendingOverlap = false;
+    }
+  }
+
+  @override
   void dispose() {
     _startFocusNode.dispose();
     _endFocusNode.dispose();
@@ -575,6 +598,10 @@ class _ZRangeSliderState extends State<ZRangeSlider> {
     final effectiveDisabled = widget.disabled ||
         (field?.isDisabled ?? false) ||
         widget.onChanged == null;
+    if (effectiveDisabled && (_activeThumb != null || _pendingOverlap)) {
+      _activeThumb = null;
+      _pendingOverlap = false;
+    }
     final fmt = widget.valueFormatter ?? _defaultFormat;
 
     final startVal =
@@ -707,7 +734,7 @@ class _ZRangeSliderState extends State<ZRangeSlider> {
                       semanticsKey: ZRangeSlider.startSemanticsKey,
                       focusNode: _startFocusNode,
                       enabled: !effectiveDisabled,
-                      isActive: _activeThumb == 0,
+                      isActive: !effectiveDisabled && _activeThumb == 0,
                       increasedValue: fmt(
                         _snapToStep(
                           startVal + _keyboardStep,
@@ -747,7 +774,7 @@ class _ZRangeSliderState extends State<ZRangeSlider> {
                       semanticsKey: ZRangeSlider.endSemanticsKey,
                       focusNode: _endFocusNode,
                       enabled: !effectiveDisabled,
-                      isActive: _activeThumb == 1,
+                      isActive: !effectiveDisabled && _activeThumb == 1,
                       increasedValue: fmt(
                         _snapToStep(
                           endVal + _keyboardStep,

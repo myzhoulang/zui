@@ -60,6 +60,15 @@ class _ZRateState extends State<ZRate> {
   int? _pressedStarIndex;
 
   @override
+  void didUpdateWidget(ZRate oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ((widget.disabled || widget.readonly || widget.onChanged == null) &&
+        _pressedStarIndex != null) {
+      _pressedStarIndex = null;
+    }
+  }
+
+  @override
   void dispose() {
     _focusNode.dispose();
     super.dispose();
@@ -112,6 +121,9 @@ class _ZRateState extends State<ZRate> {
         !widget.readonly &&
         !(field?.isReadOnly ?? false) &&
         widget.onChanged != null;
+    if (!interactive && _pressedStarIndex != null) {
+      _pressedStarIndex = null;
+    }
 
     final starSize = widget.size ?? t.iconSize;
     final gutter = widget.gutter ?? t.gutter;
@@ -149,7 +161,8 @@ class _ZRateState extends State<ZRate> {
                 color = voidColor;
               }
               return AnimatedScale(
-                scale: (_pressedStarIndex == i &&
+                scale: (interactive &&
+                        _pressedStarIndex == i &&
                         ZMotion.shouldAnimateSpatial(context))
                     ? 1.18
                     : 1.0,

@@ -499,7 +499,10 @@ void main() {
       );
       await gesture.moveBy(const Offset(0, 30));
       await tester.pump();
-      expect(tester.getTopLeft(find.text('减弱动效弹层')).dy, greaterThan(initialTop));
+      expect(
+        tester.getTopLeft(find.text('减弱动效弹层')).dy,
+        greaterThan(initialTop),
+      );
 
       await gesture.up();
       await tester.pump();

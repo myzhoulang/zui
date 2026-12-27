@@ -67,17 +67,17 @@ class _ZSideBarState extends State<ZSideBar>
   final GlobalKey _stackKey = GlobalKey();
   final Map<int, GlobalKey> _itemKeys = <int, GlobalKey>{};
 
-  ScrollController? _ownedScrollController;
+  ScrollController? _attachedExternalController;
   AnimationController? _indicatorController;
   double _scrollOffset = 0.0;
   double? _indicatorContentTop;
   double _targetContentTop = 0.0;
+  double? _lastMaxWidth;
+  TextScaler? _lastTextScaler;
+  bool _usingEstimate = true;
   bool _hasMeasuredInitial = false;
   bool _measureScheduled = false;
   bool _pendingAnimate = false;
-
-  ScrollController get _scrollController =>
-      widget.scrollController ?? (_ownedScrollController ??= ScrollController());
 
   GlobalKey _keyForItem(int index) =>
       _itemKeys.putIfAbsent(index, GlobalKey.new);
@@ -86,24 +86,66 @@ class _ZSideBarState extends State<ZSideBar>
       index * widget.itemMinHeight +
       (widget.itemMinHeight - _indicatorHeight) / 2;
 
+  double? _readActiveScrollOffset() {
+    final external = widget.scrollController;
+    if (external != null && external.positions.length == 1) {
+      return external.offset;
+    }
+    final primary = PrimaryScrollController.maybeOf(context);
+    if (external == null && primary != null && primary.positions.length == 1) {
+      return primary.offset;
+    }
+    return null;
+  }
+
+  void _syncControllerListener() {
+    final next = widget.scrollController;
+    if (identical(_attachedExternalController, next)) return;
+    _attachedExternalController?.removeListener(_handleExternalScroll);
+    _attachedExternalController = next;
+    _attachedExternalController?.addListener(_handleExternalScroll);
+  }
+
   @override
   void initState() {
     super.initState();
-    _scrollController.addListener(_handleScroll);
+    _syncControllerListener();
     _targetContentTop = _estimateContentTop(widget.activeIndex);
     _indicatorContentTop = _targetContentTop;
     _scheduleMeasure(animate: false);
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduced = ZMotion.isReduced(context);
+    if (reduced &&
+        _indicatorController != null &&
+        _indicatorController!.isAnimating) {
+      _indicatorController!.stop();
+      _indicatorContentTop = _targetContentTop;
+    }
+    final scaler = MediaQuery.textScalerOf(context);
+    if (_lastTextScaler != null && _lastTextScaler != scaler) {
+      _lastTextScaler = scaler;
+      if (_hasMeasuredInitial) {
+        _scheduleMeasure(animate: false);
+      }
+    } else {
+      _lastTextScaler = scaler;
+    }
+  }
+
+  @override
   void didUpdateWidget(ZSideBar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.scrollController != widget.scrollController) {
-      (oldWidget.scrollController ?? _ownedScrollController)
-          ?.removeListener(_handleScroll);
-      _scrollController.addListener(_handleScroll);
-      _scrollOffset =
-          _scrollController.hasClients ? _scrollController.offset : 0.0;
+      _syncControllerListener();
+      final offset = _readActiveScrollOffset();
+      if (offset != null) {
+        _scrollOffset = offset;
+      }
+      _scheduleMeasure(animate: false);
     }
     if (oldWidget.items.length != widget.items.length) {
       _itemKeys.removeWhere((k, _) => k >= widget.items.length);
@@ -118,9 +160,8 @@ class _ZSideBarState extends State<ZSideBar>
 
   @override
   void dispose() {
-    (widget.scrollController ?? _ownedScrollController)
-        ?.removeListener(_handleScroll);
-    _ownedScrollController?.dispose();
+    _attachedExternalController?.removeListener(_handleExternalScroll);
+    _attachedExternalController = null;
     _indicatorController
       ?..removeListener(_handleIndicatorTick)
       ..removeStatusListener(_handleIndicatorStatus)
@@ -134,12 +175,45 @@ class _ZSideBarState extends State<ZSideBar>
       ..addStatusListener(_handleIndicatorStatus);
   }
 
-  void _handleScroll() {
-    if (!mounted || !_scrollController.hasClients) return;
-    final next = _scrollController.offset;
+  void _handleExternalScroll() {
+    if (!mounted) return;
+    final external = widget.scrollController;
+    if (external == null || external.positions.length != 1) return;
+    final next = external.offset;
+    if (next != _scrollOffset) {
+      setState(() => _scrollOffset = next);
+      if (_usingEstimate) {
+        _scheduleMeasure(animate: false);
+      }
+    }
+  }
+
+  bool _handleScrollNotification(ScrollNotification notification) {
+    if (notification.depth != 0 || !mounted) return false;
+    final next = notification.metrics.pixels;
     if (next != _scrollOffset) {
       setState(() => _scrollOffset = next);
     }
+    if (_usingEstimate) {
+      _scheduleMeasure(animate: false);
+    }
+    return false;
+  }
+
+  bool _handleScrollMetricsNotification(
+    ScrollMetricsNotification notification,
+  ) {
+    if (notification.depth != 0 || !mounted) return false;
+    if (notification.metrics.pixels != _scrollOffset || _usingEstimate) {
+      _scheduleMeasure(animate: false);
+    }
+    return false;
+  }
+
+  bool _handleSizeChanged(SizeChangedLayoutNotification notification) {
+    if (!mounted) return false;
+    _scheduleMeasure(animate: false);
+    return false;
   }
 
   void _handleIndicatorTick() {
@@ -156,11 +230,10 @@ class _ZSideBarState extends State<ZSideBar>
     }
   }
 
-  double? _measureItemContentTop(int index) {
+  double? _measureItemContentTop(int index, double scrollOffset) {
     final itemBox =
         _itemKeys[index]?.currentContext?.findRenderObject() as RenderBox?;
-    final stackBox =
-        _stackKey.currentContext?.findRenderObject() as RenderBox?;
+    final stackBox = _stackKey.currentContext?.findRenderObject() as RenderBox?;
     if (itemBox == null ||
         stackBox == null ||
         !itemBox.hasSize ||
@@ -172,7 +245,7 @@ class _ZSideBarState extends State<ZSideBar>
     final offset = itemBox.localToGlobal(Offset.zero, ancestor: stackBox);
     return offset.dy +
         (itemBox.size.height - _indicatorHeight) / 2 +
-        _scrollOffset;
+        scrollOffset;
   }
 
   void _scheduleMeasure({required bool animate}) {
@@ -185,8 +258,17 @@ class _ZSideBarState extends State<ZSideBar>
       _pendingAnimate = false;
       if (!mounted) return;
 
-      final target = _measureItemContentTop(widget.activeIndex) ??
-          _estimateContentTop(widget.activeIndex);
+      final liveOffset = _readActiveScrollOffset();
+      final effectiveOffset = liveOffset ?? _scrollOffset;
+      final offsetChanged = effectiveOffset != _scrollOffset;
+      if (offsetChanged) {
+        _scrollOffset = effectiveOffset;
+      }
+
+      final measured =
+          _measureItemContentTop(widget.activeIndex, effectiveOffset);
+      _usingEstimate = measured == null;
+      final target = measured ?? _estimateContentTop(widget.activeIndex);
       final from = _indicatorContentTop ?? target;
       _hasMeasuredInitial = true;
       _targetContentTop = target;
@@ -195,12 +277,15 @@ class _ZSideBarState extends State<ZSideBar>
           ZMotion.isReduced(context) ||
           (from - target).abs() < 0.5) {
         _indicatorController?.stop();
-        if (_indicatorContentTop != target) {
+        if (_indicatorContentTop != target || offsetChanged) {
           setState(() => _indicatorContentTop = target);
         }
         return;
       }
 
+      if (offsetChanged) {
+        setState(() {});
+      }
       final controller = _ensureIndicatorController()..stop();
       controller.animateWith(
         SpringSimulation(
@@ -226,120 +311,153 @@ class _ZSideBarState extends State<ZSideBar>
       color: t.bgPage,
       child: SizedBox(
         width: widget.width,
-        child: ClipRect(
-          child: Stack(
-            key: _stackKey,
-            children: [
-              ListView.builder(
-                controller: _scrollController,
-                padding: EdgeInsets.zero,
-                itemCount: widget.items.length,
-                itemBuilder: (itemContext, index) {
-                  final item = widget.items[index];
-                  final selected = index == widget.activeIndex;
-                  final normalBg = selected ? t.surface : t.bgPage;
-                  final textColor = item.disabled
-                      ? t.disabledText
-                      : (selected ? t.textPrimary : t.textSecondary);
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            if (_lastMaxWidth != null &&
+                _lastMaxWidth != constraints.maxWidth) {
+              _scheduleMeasure(animate: false);
+            }
+            _lastMaxWidth = constraints.maxWidth;
 
-                  final hasBadge = item.badgeDot ||
-                      (item.badgeText != null && item.badgeText!.isNotEmpty) ||
-                      (item.badgeCount != null && item.badgeCount! > 0);
+            return ClipRect(
+              child: Stack(
+                key: _stackKey,
+                children: [
+                  NotificationListener<SizeChangedLayoutNotification>(
+                    onNotification: _handleSizeChanged,
+                    child: NotificationListener<ScrollMetricsNotification>(
+                      onNotification: _handleScrollMetricsNotification,
+                      child: NotificationListener<ScrollNotification>(
+                        onNotification: _handleScrollNotification,
+                        child: ListView.builder(
+                          controller: widget.scrollController,
+                          padding: EdgeInsets.zero,
+                          itemCount: widget.items.length,
+                          itemBuilder: (itemContext, index) {
+                            final item = widget.items[index];
+                            final selected = index == widget.activeIndex;
+                            final normalBg = selected ? t.surface : t.bgPage;
+                            final textColor = item.disabled
+                                ? t.disabledText
+                                : (selected ? t.textPrimary : t.textSecondary);
 
-                  Widget content;
-                  if (widget.itemBuilder != null) {
-                    content =
-                        widget.itemBuilder!(itemContext, index, item, selected);
-                  } else {
-                    final textWidget = Text(
-                      item.label,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
-                      style: ZTextStyles.body.copyWith(
-                        color: textColor,
-                        fontWeight:
-                            selected ? FontWeight.w600 : FontWeight.w400,
-                      ),
-                    );
+                            final hasBadge = item.badgeDot ||
+                                (item.badgeText != null &&
+                                    item.badgeText!.isNotEmpty) ||
+                                (item.badgeCount != null &&
+                                    item.badgeCount! > 0);
 
-                    final labelWithBadge = hasBadge
-                        ? ZBadge(
-                            count: item.badgeCount,
-                            content: item.badgeText,
-                            dot: item.badgeDot,
-                            offset: const Offset(4, -2),
-                            child: textWidget,
-                          )
-                        : textWidget;
+                            Widget content;
+                            if (widget.itemBuilder != null) {
+                              content = widget.itemBuilder!(
+                                itemContext,
+                                index,
+                                item,
+                                selected,
+                              );
+                            } else {
+                              final textWidget = Text(
+                                item.label,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                textHeightBehavior:
+                                    ZTextStyles.defaultTextHeightBehavior,
+                                style: ZTextStyles.body.copyWith(
+                                  color: textColor,
+                                  fontWeight: selected
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                ),
+                              );
 
-                    content = Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: ZSpacing.s2,
-                        vertical: ZSpacing.s3,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (item.icon != null) ...[
-                            IconTheme(
-                              data: IconThemeData(size: 18, color: textColor),
-                              child: item.icon!,
-                            ),
-                            const SizedBox(height: ZSpacing.s1),
-                          ],
-                          labelWithBadge,
-                        ],
-                      ),
-                    );
-                  }
+                              final labelWithBadge = hasBadge
+                                  ? ZBadge(
+                                      count: item.badgeCount,
+                                      content: item.badgeText,
+                                      dot: item.badgeDot,
+                                      offset: const Offset(4, -2),
+                                      child: textWidget,
+                                    )
+                                  : textWidget;
 
-                  return KeyedSubtree(
-                    key: _keyForItem(index),
-                    child: Semantics(
-                      selected: selected,
-                      enabled: !item.disabled,
-                      label: item.semanticLabel ?? item.label,
-                      child: ZPressable(
-                        key: ZSideBar.itemKey(index),
-                        disabled: item.disabled,
-                        normalColor: normalBg,
-                        pressedColor: selected ? normalBg : pressedBg,
-                        minHeight: widget.itemMinHeight,
-                        excludeSemantics: true,
-                        onTap: () {
-                          if (item.disabled || selected) return;
-                          widget.onChanged(index);
-                        },
-                        child: Center(child: content),
+                              content = Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: ZSpacing.s2,
+                                  vertical: ZSpacing.s3,
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    if (item.icon != null) ...[
+                                      IconTheme(
+                                        data: IconThemeData(
+                                          size: 18,
+                                          color: textColor,
+                                        ),
+                                        child: item.icon!,
+                                      ),
+                                      const SizedBox(height: ZSpacing.s1),
+                                    ],
+                                    labelWithBadge,
+                                  ],
+                                ),
+                              );
+                            }
+
+                            return SizeChangedLayoutNotifier(
+                              child: KeyedSubtree(
+                                key: _keyForItem(index),
+                                child: Semantics(
+                                  selected: selected,
+                                  enabled: !item.disabled,
+                                  label: item.semanticLabel ?? item.label,
+                                  child: ZPressable(
+                                    key: ZSideBar.itemKey(index),
+                                    disabled: item.disabled,
+                                    normalColor: normalBg,
+                                    pressedColor:
+                                        selected ? normalBg : pressedBg,
+                                    minHeight: widget.itemMinHeight,
+                                    excludeSemantics: true,
+                                    onTap: () {
+                                      if (item.disabled || selected) return;
+                                      widget.onChanged(index);
+                                    },
+                                    child: Center(child: content),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                  );
-                },
-              ),
-              Positioned(
-                left: 0,
-                top: indicatorTop,
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    key: ZSideBar.indicatorKey(widget.activeIndex),
-                    decoration: BoxDecoration(
-                      color: t.primary,
-                      borderRadius: const BorderRadius.horizontal(
-                        right: Radius.circular(ZRadius.pill),
-                      ),
-                    ),
-                    child: const SizedBox(
-                      width: 3,
-                      height: _indicatorHeight,
                     ),
                   ),
-                ),
+                  Positioned(
+                    left: 0,
+                    top: indicatorTop,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        key: ZSideBar.indicatorKey(widget.activeIndex),
+                        decoration: BoxDecoration(
+                          color: t.primary,
+                          borderRadius: const BorderRadius.horizontal(
+                            right: Radius.circular(ZRadius.pill),
+                          ),
+                        ),
+                        child: const SizedBox(
+                          width: 3,
+                          height: _indicatorHeight,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );

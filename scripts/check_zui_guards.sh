@@ -56,7 +56,7 @@ else
   echo "PASS: No tracked HarmonyOS signing config files"
 fi
 
-tracked_secret_matches="$(git grep -nE '"(keyPassword|storePassword)"[[:space:]]*:' -- apps packages 2>/dev/null || true)"
+tracked_secret_matches="$(git grep -nEo "(^|[^[:alnum:]_])['\"]?(keyPassword|storePassword)['\"]?[[:space:]]*:" -- apps packages 2>/dev/null || true)"
 if [[ -n "$tracked_secret_matches" ]]; then
   echo "FAIL: No keystore passwords tracked in apps or packages"
   echo "$tracked_secret_matches"

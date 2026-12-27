@@ -1046,7 +1046,8 @@ void main() {
       expect(standard.lerp(expressive, 0.25).motion, ZMotionScheme.standard);
       expect(standard.lerp(expressive, 0.75).motion, ZMotionScheme.expressive);
       expect(
-        ZMotionScheme.standard.copyWith(fast: const Duration(milliseconds: 120))
+        ZMotionScheme.standard
+            .copyWith(fast: const Duration(milliseconds: 120))
             .fast,
         const Duration(milliseconds: 120),
       );

@@ -142,4 +142,40 @@ void main() {
     await reducedGesture.up();
     await tester.pumpAndSettle();
   });
+
+  testWidgets('resets pressed star scale when disabled mid-press',
+      (tester) async {
+    var disabled = false;
+    var rating = 2.0;
+    late StateSetter setHostState;
+
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) {
+          setHostState = setState;
+          return wrap(
+            ZRate(
+              value: rating,
+              disabled: disabled,
+              onChanged: (v) => setState(() => rating = v),
+            ),
+          );
+        },
+      ),
+    );
+
+    final firstStar = find.byType(AnimatedScale).first;
+    final gesture = await tester.startGesture(tester.getCenter(firstStar));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(tester.widget<AnimatedScale>(firstStar).scale, closeTo(1.18, 0.001));
+
+    setHostState(() => disabled = true);
+    await tester.pumpAndSettle();
+    expect(tester.widget<AnimatedScale>(firstStar).scale, closeTo(1.0, 0.001));
+
+    await gesture.up();
+    setHostState(() => disabled = false);
+    await tester.pumpAndSettle();
+    expect(tester.widget<AnimatedScale>(firstStar).scale, closeTo(1.0, 0.001));
+  });
 }

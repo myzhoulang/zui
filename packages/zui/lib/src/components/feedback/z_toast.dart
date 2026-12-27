@@ -464,7 +464,9 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
     _enterController
       ..duration = reduced ? Duration.zero : ZMotion.fast
       ..reverseDuration = reduced ? Duration.zero : ZMotion.exitFast;
-    if (reduced && !_dismissing && _enterController.status == AnimationStatus.forward) {
+    if (reduced &&
+        !_dismissing &&
+        _enterController.status == AnimationStatus.forward) {
       _enterController.value = 1.0;
     }
   }

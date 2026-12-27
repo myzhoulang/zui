@@ -611,8 +611,8 @@ void main() {
           ),
         );
 
-        final overlayState =
-            tester.state<State<ZAnchoredOverlay>>(find.byType(ZAnchoredOverlay));
+        final overlayState = tester
+            .state<State<ZAnchoredOverlay>>(find.byType(ZAnchoredOverlay));
         expect(
           ZAnchoredOverlay.debugTransitionControllerOf(overlayState),
           isNull,
@@ -670,8 +670,8 @@ void main() {
 
         await tester.pumpWidget(
           MaterialApp(
-            theme: ZTokens.fromPrimary(const Color(0xFF1EAD6F))
-                .toMaterialTheme(),
+            theme:
+                ZTokens.fromPrimary(const Color(0xFF1EAD6F)).toMaterialTheme(),
             home: MediaQuery(
               data: const MediaQueryData(
                 size: Size(360, 800),
@@ -696,8 +696,8 @@ void main() {
           ),
         );
 
-        final overlayState =
-            tester.state<State<ZAnchoredOverlay>>(find.byType(ZAnchoredOverlay));
+        final overlayState = tester
+            .state<State<ZAnchoredOverlay>>(find.byType(ZAnchoredOverlay));
 
         controller.show();
         await tester.pump();

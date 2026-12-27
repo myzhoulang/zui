@@ -79,7 +79,9 @@ class ZCheckbox extends StatelessWidget {
         ),
         child: isFilled
             ? Center(
-                key: ValueKey<String>(indeterminate ? 'indeterminate' : 'checked'),
+                key: ValueKey<String>(
+                  indeterminate ? 'indeterminate' : 'checked',
+                ),
                 child: Icon(
                   indeterminate ? Icons.remove : Icons.check,
                   size: t.iconSize,

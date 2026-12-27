@@ -421,7 +421,8 @@ class _ZDropdownMenuState extends State<ZDropdownMenu> {
                               const SizedBox(width: 2),
                               AnimatedRotation(
                                 turns: isOpen ? 0.5 : 0.0,
-                                duration: ZMotion.resolve(context, ZMotion.fast),
+                                duration:
+                                    ZMotion.resolve(context, ZMotion.fast),
                                 child: Icon(
                                   Icons.arrow_drop_down_rounded,
                                   size: 18,

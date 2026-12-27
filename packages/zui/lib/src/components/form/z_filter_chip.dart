@@ -68,6 +68,18 @@ class _ZFilterChipState extends State<ZFilterChip>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ZMotion.isReduced(context) &&
+        _selectController != null &&
+        _selectController!.isAnimating) {
+      _selectController!
+        ..stop()
+        ..value = 1.0;
+    }
+  }
+
+  @override
   void dispose() {
     _selectController?.dispose();
     super.dispose();
@@ -157,10 +169,13 @@ class _ZFilterChipState extends State<ZFilterChip>
         : (widget.selected ? t.selectedText : t.unselectedText);
     final effectiveIconColor = widget.disabled
         ? t.disabledText
-        : (widget.iconColor ?? (widget.selected ? t.iconColor : t.unselectedText));
+        : (widget.iconColor ??
+            (widget.selected ? t.iconColor : t.unselectedText));
 
     final controller = _selectController;
-    final Widget body = (controller != null && controller.isAnimating)
+    final Widget body = (controller != null &&
+            controller.isAnimating &&
+            !ZMotion.isReduced(context))
         ? AnimatedBuilder(
             animation: controller,
             builder: (context, _) {

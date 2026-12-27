@@ -74,7 +74,8 @@ class _ZPullRefreshState extends State<ZPullRefresh> {
     if (_rawPullDistance <= widget.triggerDistance) {
       damped = _rawPullDistance;
     } else {
-      final extra = math.max(0.0, widget.maxPullDistance - widget.triggerDistance);
+      final extra =
+          math.max(0.0, widget.maxPullDistance - widget.triggerDistance);
       damped = widget.triggerDistance +
           ZMotion.rubberBand(_rawPullDistance - widget.triggerDistance, extra);
     }

@@ -129,6 +129,18 @@ class _ZTabBarTileState extends State<_ZTabBarTile>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ZMotion.isReduced(context) &&
+        _bounceController != null &&
+        _bounceController!.isAnimating) {
+      _bounceController!
+        ..stop()
+        ..value = 1.0;
+    }
+  }
+
+  @override
   void dispose() {
     _bounceController?.dispose();
     super.dispose();
