@@ -23,7 +23,7 @@ enum ZTagShape { rounded, pill, mark }
 /// 严格收敛到 `ZSpacing` / `ZRadius` / `ZTextStyles`。
 /// 当启用 [onTap] 或 [closable] 时，自动保证最小 44×44 触控热区，
 /// 视觉胶囊尺寸保持紧凑不膨胀。
-class ZTag extends StatelessWidget {
+class ZTag extends StatefulWidget {
   const ZTag({
     super.key,
     required this.label,
@@ -34,6 +34,7 @@ class ZTag extends StatelessWidget {
     this.icon,
     this.closable = false,
     this.disabled = false,
+    this.visible = true,
     this.maxLines = 1,
     this.onTap,
     this.onClose,
@@ -48,6 +49,7 @@ class ZTag extends StatelessWidget {
   final Widget? icon;
   final bool closable;
   final bool disabled;
+  final bool visible;
   final int maxLines;
   final VoidCallback? onTap;
   final VoidCallback? onClose;
@@ -56,12 +58,104 @@ class ZTag extends StatelessWidget {
   static const Key closeButtonKey = ValueKey<String>('z_tag_close_button');
 
   @override
+  State<ZTag> createState() => _ZTagState();
+}
+
+class _ZTagState extends State<ZTag> with SingleTickerProviderStateMixin {
+  AnimationController? _visibilityController;
+  CurvedAnimation? _curvedAnimation;
+  bool _rendered = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _rendered = widget.visible;
+  }
+
+  AnimationController _ensureController() {
+    final existing = _visibilityController;
+    if (existing != null) return existing;
+    final controller = AnimationController(
+      vsync: this,
+      duration: ZMotion.fast,
+      reverseDuration: ZMotion.exitFast,
+      value: widget.visible ? 0.0 : 1.0,
+    )..addStatusListener(_handleVisibilityStatus);
+    _visibilityController = controller;
+    _curvedAnimation = CurvedAnimation(
+      parent: controller,
+      curve: ZMotion.enterCurve,
+      reverseCurve: ZMotion.exitCurve,
+    );
+    return controller;
+  }
+
+  void _handleVisibilityStatus(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed && !widget.visible && mounted) {
+      setState(() => _rendered = false);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ZMotion.isReduced(context) &&
+        _visibilityController != null &&
+        _visibilityController!.isAnimating) {
+      _visibilityController!
+        ..stop()
+        ..value = widget.visible ? 1.0 : 0.0;
+      _rendered = widget.visible;
+    }
+  }
+
+  @override
+  void didUpdateWidget(ZTag oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.visible != widget.visible) {
+      if (ZMotion.isReduced(context)) {
+        _visibilityController?.stop();
+        if (_visibilityController != null) {
+          _visibilityController!.value = widget.visible ? 1.0 : 0.0;
+        }
+        _rendered = widget.visible;
+        return;
+      }
+
+      final controller = _ensureController()
+        ..duration = ZMotion.fast
+        ..reverseDuration = ZMotion.exitFast;
+      if (widget.visible) {
+        _rendered = true;
+        controller.forward();
+      } else {
+        controller.reverse();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _curvedAnimation?.dispose();
+    _curvedAnimation = null;
+    _visibilityController
+      ?..removeStatusListener(_handleVisibilityStatus)
+      ..dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (!_rendered) {
+      return const SizedBox.shrink();
+    }
+
     final t = context.zTokens.tag;
     final palette = _resolvePalette(t);
     final geometry = _resolveGeometry(t);
     final borderRadius = _resolveBorderRadius(t);
-    final effectiveCloseLabel = closeSemanticLabel ?? context.zL10n.actionClose;
+    final effectiveCloseLabel =
+        widget.closeSemanticLabel ?? context.zL10n.actionClose;
 
     final visualPill = ConstrainedBox(
       constraints: BoxConstraints(minHeight: geometry.minHeight),
@@ -85,26 +179,26 @@ class ZTag extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              if (icon != null) ...[
+              if (widget.icon != null) ...[
                 IconTheme(
                   data: IconThemeData(
                     size: geometry.iconSize,
                     color: palette.fg,
                   ),
-                  child: icon!,
+                  child: widget.icon!,
                 ),
                 SizedBox(width: t.iconGap),
               ],
               Flexible(
                 child: Text(
-                  label,
-                  maxLines: maxLines,
+                  widget.label,
+                  maxLines: widget.maxLines,
                   overflow: TextOverflow.ellipsis,
                   textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
                   style: geometry.textStyle.copyWith(color: palette.fg),
                 ),
               ),
-              if (closable) ...[
+              if (widget.closable) ...[
                 SizedBox(width: t.iconGap),
                 Icon(
                   Icons.close,
@@ -118,24 +212,24 @@ class ZTag extends StatelessWidget {
       ),
     );
 
-    if (onTap == null && !closable) {
-      return Semantics(
-        label: label,
-        enabled: !disabled,
+    final Widget core;
+    if (widget.onTap == null && !widget.closable) {
+      core = Semantics(
+        label: widget.label,
+        enabled: !widget.disabled,
         excludeSemantics: true,
         child: visualPill,
       );
-    }
-
-    if (onTap != null && !closable) {
-      return ZPressable(
-        disabled: disabled,
-        onTap: disabled ? null : onTap,
+    } else if (widget.onTap != null && !widget.closable) {
+      core = ZPressable(
+        disabled: widget.disabled,
+        onTap: widget.disabled ? null : widget.onTap,
         minWidth: t.minTouchTarget,
         minHeight: t.minTouchTarget,
+        pressedOpacity: 0.78,
         borderRadius: borderRadius,
         semanticButton: true,
-        semanticLabel: label,
+        semanticLabel: widget.label,
         excludeSemantics: true,
         child: Center(
           widthFactor: 1,
@@ -143,15 +237,14 @@ class ZTag extends StatelessWidget {
           child: visualPill,
         ),
       );
-    }
-
-    if (closable && onTap == null) {
-      return ZPressable(
-        key: closeButtonKey,
-        disabled: disabled,
-        onTap: disabled ? null : onClose,
+    } else if (widget.closable && widget.onTap == null) {
+      core = ZPressable(
+        key: ZTag.closeButtonKey,
+        disabled: widget.disabled,
+        onTap: widget.disabled ? null : widget.onClose,
         minWidth: t.minTouchTarget,
         minHeight: t.minTouchTarget,
+        pressedOpacity: 0.78,
         borderRadius: borderRadius,
         semanticButton: true,
         semanticLabel: effectiveCloseLabel,
@@ -162,48 +255,71 @@ class ZTag extends StatelessWidget {
           child: visualPill,
         ),
       );
+    } else {
+      // Both onTap != null && closable: expose two distinct >= 44x44 touch targets.
+      core = ConstrainedBox(
+        constraints: BoxConstraints(
+          minWidth: t.minTouchTarget * 2,
+          minHeight: t.minTouchTarget,
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            ExcludeSemantics(child: visualPill),
+            Positioned.fill(
+              right: t.minTouchTarget,
+              child: ZPressable(
+                disabled: widget.disabled,
+                onTap: widget.disabled ? null : widget.onTap,
+                pressedOpacity: 0.78,
+                borderRadius: borderRadius,
+                semanticButton: true,
+                semanticLabel: widget.label,
+                excludeSemantics: true,
+                child: const SizedBox.expand(),
+              ),
+            ),
+            Positioned(
+              right: 0,
+              top: 0,
+              bottom: 0,
+              width: t.minTouchTarget,
+              child: ZPressable(
+                key: ZTag.closeButtonKey,
+                disabled: widget.disabled,
+                onTap: widget.disabled ? null : widget.onClose,
+                pressedOpacity: 0.78,
+                borderRadius: BorderRadius.circular(t.radiusPill),
+                semanticButton: true,
+                semanticLabel: effectiveCloseLabel,
+                excludeSemantics: true,
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ],
+        ),
+      );
     }
 
-    // Both onTap != null && closable: expose two distinct >= 44x44 touch targets.
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        minWidth: t.minTouchTarget * 2,
-        minHeight: t.minTouchTarget,
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        clipBehavior: Clip.none,
-        children: [
-          ExcludeSemantics(child: visualPill),
-          Positioned.fill(
-            right: t.minTouchTarget,
-            child: ZPressable(
-              disabled: disabled,
-              onTap: disabled ? null : onTap,
-              borderRadius: borderRadius,
-              semanticButton: true,
-              semanticLabel: label,
-              excludeSemantics: true,
-              child: const SizedBox.expand(),
-            ),
-          ),
-          Positioned(
-            right: 0,
-            top: 0,
-            bottom: 0,
-            width: t.minTouchTarget,
-            child: ZPressable(
-              key: closeButtonKey,
-              disabled: disabled,
-              onTap: disabled ? null : onClose,
-              borderRadius: BorderRadius.circular(t.radiusPill),
-              semanticButton: true,
-              semanticLabel: effectiveCloseLabel,
-              excludeSemantics: true,
-              child: const SizedBox.expand(),
-            ),
-          ),
-        ],
+    final controller = _visibilityController;
+    final curved = _curvedAnimation;
+    if (controller == null ||
+        curved == null ||
+        ZMotion.isReduced(context) ||
+        (!controller.isAnimating && widget.visible)) {
+      return core;
+    }
+
+    return IgnorePointer(
+      ignoring: !widget.visible,
+      child: FadeTransition(
+        opacity: curved,
+        child: SizeTransition(
+          sizeFactor: curved,
+          axis: Axis.horizontal,
+          child: core,
+        ),
       ),
     );
   }
@@ -215,15 +331,18 @@ class ZTag extends StatelessWidget {
       );
 
   _ZTagPalette _resolvePalette(ZTagTokens t) {
-    if (disabled) {
+    if (widget.disabled) {
       return _ZTagPalette(
-        bg: variant == ZTagVariant.outlined ? Colors.transparent : t.disabledBg,
+        bg: widget.variant == ZTagVariant.outlined
+            ? Colors.transparent
+            : t.disabledBg,
         fg: t.disabledText,
-        border: variant == ZTagVariant.outlined ? t.disabledBorder : null,
+        border:
+            widget.variant == ZTagVariant.outlined ? t.disabledBorder : null,
       );
     }
 
-    return switch ((color, variant)) {
+    return switch ((widget.color, widget.variant)) {
       (ZTagColor.defaultColor, ZTagVariant.solid) => _ZTagPalette(
           bg: t.defaultSolidBg,
           fg: t.defaultSolidText,
@@ -291,7 +410,7 @@ class ZTag extends StatelessWidget {
   }
 
   _ZTagGeometry _resolveGeometry(ZTagTokens t) {
-    return switch (size) {
+    return switch (widget.size) {
       ZTagSize.sm => _ZTagGeometry(
           minHeight: t.minHeightSm,
           paddingH: t.paddingHSm,
@@ -317,7 +436,7 @@ class ZTag extends StatelessWidget {
   }
 
   BorderRadius _resolveBorderRadius(ZTagTokens t) {
-    return switch (shape) {
+    return switch (widget.shape) {
       ZTagShape.rounded => BorderRadius.circular(t.radius),
       ZTagShape.pill => BorderRadius.circular(t.radiusPill),
       ZTagShape.mark => BorderRadius.horizontal(

@@ -86,6 +86,7 @@ class _ZStepperState extends State<ZStepper> {
   late FocusNode _groupFocusNode;
   Timer? _longPressDelayTimer;
   Timer? _longPressRepeatTimer;
+  int _stepDirection = 1;
 
   double get _scaleFactor => math.pow(10, widget.decimalLength).toDouble();
 
@@ -120,6 +121,13 @@ class _ZStepperState extends State<ZStepper> {
   @override
   void didUpdateWidget(ZStepper oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final prevNormalized = _normalize(oldWidget.value);
+    final nextNormalized = _normalize(widget.value);
+    if (nextNormalized > prevNormalized) {
+      _stepDirection = 1;
+    } else if (nextNormalized < prevNormalized) {
+      _stepDirection = -1;
+    }
     if (oldWidget.value != widget.value ||
         oldWidget.decimalLength != widget.decimalLength ||
         oldWidget.min != widget.min ||
@@ -268,6 +276,7 @@ class _ZStepperState extends State<ZStepper> {
           pressedColor:
               isRound ? null : t.buttonPressedBg.withValues(alpha: 0.4),
           pressedOpacity: 0.78,
+          pressedScale: 0.92,
           semanticButton: false,
           child: Center(child: visual),
         ),
@@ -321,17 +330,44 @@ class _ZStepperState extends State<ZStepper> {
           : null,
       child: inputDisabled
           ? ExcludeSemantics(
-              child: Text(
-                _format(current),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
-                style: ZTextStyles.body.copyWith(
-                  color: effectiveDisabled
-                      ? t.disabledTextColor
-                      : t.valueTextColor,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+              child: ClipRect(
+                child: AnimatedSwitcher(
+                  duration: ZMotion.resolve(context, ZMotion.fast),
+                  switchInCurve: ZMotion.enterCurve,
+                  switchOutCurve: ZMotion.exitCurve,
+                  transitionBuilder: (child, animation) {
+                    final formatted = _format(current);
+                    final isIncoming = child.key == ValueKey<String>(formatted);
+                    if (!ZMotion.shouldAnimateSpatial(context)) {
+                      return FadeTransition(opacity: animation, child: child);
+                    }
+                    final beginOffset = isIncoming
+                        ? Offset(0, 0.5 * _stepDirection)
+                        : Offset(0, -0.5 * _stepDirection);
+                    return FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(
+                        position: animation.drive(
+                          Tween<Offset>(begin: beginOffset, end: Offset.zero),
+                        ),
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: Text(
+                    _format(current),
+                    key: ValueKey<String>(_format(current)),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
+                    style: ZTextStyles.body.copyWith(
+                      color: effectiveDisabled
+                          ? t.disabledTextColor
+                          : t.valueTextColor,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
                 ),
               ),
             )

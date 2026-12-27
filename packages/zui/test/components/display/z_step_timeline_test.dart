@@ -176,5 +176,37 @@ void main() {
         );
       }
     });
+
+    testWidgets(
+      'transitions node via AnimatedSwitcher and connector color when currentStep advances',
+      (tester) async {
+        var step = 0;
+        late StateSetter setHostState;
+        const steps = [
+          ZStepItem(title: '步骤一'),
+          ZStepItem(title: '步骤二'),
+          ZStepItem(title: '步骤三'),
+        ];
+
+        await tester.pumpWidget(
+          _wrap(
+            StatefulBuilder(
+              builder: (context, setState) {
+                setHostState = setState;
+                return ZStepTimeline(steps: steps, currentStep: step);
+              },
+            ),
+          ),
+        );
+        expect(find.byType(AnimatedSwitcher), findsNWidgets(3));
+
+        setHostState(() => step = 1);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(tester.takeException(), isNull);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

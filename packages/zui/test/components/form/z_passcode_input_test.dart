@@ -234,5 +234,81 @@ void main() {
         expect(tf.enabled, isFalse);
       },
     );
+
+    testWidgets(
+      'shakes horizontally on new errorText and settles back to zero, skipping shake under disableAnimations',
+      (tester) async {
+        String? error;
+        late StateSetter setHostState;
+        await tester.pumpWidget(
+          _wrap(
+            StatefulBuilder(
+              builder: (context, setState) {
+                setHostState = setState;
+                return ZPasscodeInput(
+                  length: 4,
+                  value: '12',
+                  useSystemKeyboard: false,
+                  errorText: error,
+                );
+              },
+            ),
+          ),
+        );
+        final restLeft =
+            tester.getTopLeft(find.byKey(ZPasscodeInput.cellKey(0))).dx;
+
+        setHostState(() => error = '密码错误');
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 35));
+        final midLeft =
+            tester.getTopLeft(find.byKey(ZPasscodeInput.cellKey(0))).dx;
+        expect((midLeft - restLeft).abs(), greaterThan(1.0));
+
+        await tester.pumpAndSettle();
+        final settledLeft =
+            tester.getTopLeft(find.byKey(ZPasscodeInput.cellKey(0))).dx;
+        // Border widens by 0.5px on error, so shake settles within 0.6px of restLeft.
+        expect(settledLeft, closeTo(restLeft, 0.6));
+
+        // Under disableAnimations: no horizontal shake offset.
+        String? reducedError;
+        late StateSetter setReducedState;
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: ZLocaleController.zhCN,
+            supportedLocales: ZLocaleController.supported,
+            localizationsDelegates: ZLocalizations.localizationsDelegates,
+            theme: _themes.first.$2.toMaterialTheme(),
+            home: MediaQuery(
+              data: const MediaQueryData(disableAnimations: true),
+              child: Scaffold(
+                body: StatefulBuilder(
+                  builder: (context, setState) {
+                    setReducedState = setState;
+                    return ZPasscodeInput(
+                      length: 4,
+                      value: '12',
+                      useSystemKeyboard: false,
+                      errorText: reducedError,
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        final reducedRest =
+            tester.getTopLeft(find.byKey(ZPasscodeInput.cellKey(0))).dx;
+        setReducedState(() => reducedError = '密码错误');
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 35));
+        expect(
+          tester.getTopLeft(find.byKey(ZPasscodeInput.cellKey(0))).dx,
+          closeTo(reducedRest, 0.6),
+        );
+      },
+    );
   });
 }

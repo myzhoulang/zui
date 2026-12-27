@@ -69,4 +69,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('自定义失败'), findsOneWidget);
   });
+
+  testWidgets(
+      'uses AnimatedOpacity fade-in for async image loads and skips it under disableAnimations',
+      (tester) async {
+    PaintingBinding.instance.imageCache.clear();
+    await tester.pumpWidget(
+      wrap(
+        ZImage(
+          image: MemoryImage(_kValidPng),
+          width: 96,
+          height: 64,
+        ),
+      ),
+    );
+    expect(find.byType(AnimatedOpacity), findsOneWidget);
+    await tester.pumpAndSettle();
+
+    PaintingBinding.instance.imageCache.clear();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ZTokens.fromPrimary(const Color(0xFF1EAD6F)).toMaterialTheme(),
+        locale: ZLocaleController.zhCN,
+        supportedLocales: ZLocaleController.supported,
+        localizationsDelegates: ZLocalizations.localizationsDelegates,
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: Scaffold(
+            body: Center(
+              child: ZImage(
+                key: const ValueKey<String>('reduced_image'),
+                image: MemoryImage(_kValidPng),
+                width: 96,
+                height: 64,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(AnimatedOpacity), findsNothing);
+    await tester.pumpAndSettle();
+  });
 }

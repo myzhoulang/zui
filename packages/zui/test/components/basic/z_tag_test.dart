@@ -245,5 +245,63 @@ void main() {
         );
       }
     });
+
+    testWidgets(
+      'collapses smoothly when visible flips to false and hides immediately under disableAnimations',
+      (tester) async {
+        var visible = true;
+        late StateSetter setHostState;
+        await tester.pumpWidget(
+          _wrap(
+            StatefulBuilder(
+              builder: (context, setState) {
+                setHostState = setState;
+                return ZTag(
+                  label: '可隐藏标签',
+                  visible: visible,
+                );
+              },
+            ),
+          ),
+        );
+        expect(find.text('可隐藏标签'), findsOneWidget);
+        expect(find.byType(SizeTransition), findsNothing);
+
+        setHostState(() => visible = false);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 40));
+        expect(find.byType(SizeTransition), findsOneWidget);
+        expect(find.text('可隐藏标签'), findsOneWidget);
+
+        await tester.pumpAndSettle();
+        expect(find.text('可隐藏标签'), findsNothing);
+
+        // Under disableAnimations: hides immediately without SizeTransition.
+        var reducedVisible = true;
+        late StateSetter setReducedState;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: _themes.first.$2.toMaterialTheme(),
+            home: MediaQuery(
+              data: const MediaQueryData(disableAnimations: true),
+              child: Scaffold(
+                body: StatefulBuilder(
+                  builder: (context, setState) {
+                    setReducedState = setState;
+                    return ZTag(
+                      label: '无动效标签',
+                      visible: reducedVisible,
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        setReducedState(() => reducedVisible = false);
+        await tester.pump();
+        expect(find.text('无动效标签'), findsNothing);
+      },
+    );
   });
 }

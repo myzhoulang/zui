@@ -88,8 +88,23 @@ class ZImage extends StatelessWidget {
             fit: fit,
             gaplessPlayback: true,
             frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-              if (wasSynchronouslyLoaded || frame != null) return child;
-              return fallbackPlaceholder;
+              if (wasSynchronouslyLoaded || ZMotion.isReduced(context)) {
+                return (wasSynchronouslyLoaded || frame != null)
+                    ? child
+                    : fallbackPlaceholder;
+              }
+              return Stack(
+                fit: StackFit.passthrough,
+                children: [
+                  if (frame == null) fallbackPlaceholder,
+                  AnimatedOpacity(
+                    opacity: frame == null ? 0.0 : 1.0,
+                    duration: ZMotion.resolve(context, ZMotion.normal),
+                    curve: ZMotion.effectsCurve,
+                    child: child,
+                  ),
+                ],
+              );
             },
             errorBuilder: (context, error, stackTrace) => fallbackError,
           );

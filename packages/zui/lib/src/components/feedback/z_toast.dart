@@ -584,7 +584,32 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _buildIcon(config, t),
+                  AnimatedSwitcher(
+                    duration: ZMotion.resolve(context, ZMotion.fast),
+                    switchInCurve: ZMotion.enterCurve,
+                    switchOutCurve: ZMotion.exitCurve,
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: ZMotion.shouldAnimateSpatial(context)
+                          ? ScaleTransition(
+                              scale: animation.drive(
+                                Tween<double>(begin: 0.75, end: 1.0),
+                              ),
+                              child: child,
+                            )
+                          : child,
+                    ),
+                    child: KeyedSubtree(
+                      key: ValueKey<(ZToastType, ZToastLoadingType, int)>(
+                        (
+                          config.type,
+                          config.loadingType,
+                          identityHashCode(config.icon),
+                        ),
+                      ),
+                      child: _buildIcon(config, t),
+                    ),
+                  ),
                   if (config.message.isNotEmpty) ...[
                     SizedBox(height: t.iconGap),
                     Text(
@@ -611,7 +636,12 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
               ? Border.all(color: t.borderColor!, width: 1)
               : null,
         ),
-        child: boxContent,
+        child: AnimatedSize(
+          duration: ZMotion.resolve(context, ZMotion.fast),
+          curve: ZMotion.standardCurve,
+          alignment: Alignment.center,
+          child: boxContent,
+        ),
       ),
     );
 
