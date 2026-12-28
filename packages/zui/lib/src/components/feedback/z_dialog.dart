@@ -525,8 +525,8 @@ class _ZDialogRoute<T> extends PopupRoute<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final enterCurve = ZMotion.curve(context, (m) => m.enter);
-    final exitCurve = ZMotion.curve(context, (m) => m.exit);
+    final enterCurve = fallbackTokens.motion.enter;
+    final exitCurve = fallbackTokens.motion.exit;
     if (_curvedAnimation?.parent != animation) {
       _curvedAnimation?.dispose();
       _curvedAnimation = CurvedAnimation(

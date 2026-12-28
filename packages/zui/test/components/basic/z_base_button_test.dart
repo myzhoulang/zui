@@ -1410,5 +1410,71 @@ void main() {
         await tester.pump();
       },
     );
+
+    testWidgets(
+      'resets press scale when interactivity is lost mid-press (loadingDelay expires or onPressed removed)',
+      (tester) async {
+        var loading = false;
+        var hasHandler = true;
+        late StateSetter setHostState;
+        await tester.pumpWidget(
+          _wrap(
+            StatefulBuilder(
+              builder: (context, setState) {
+                setHostState = setState;
+                return ZBaseButton(
+                  label: '交互复位',
+                  loading: loading,
+                  loadingDelay: const Duration(milliseconds: 40),
+                  onPressed: hasHandler ? () {} : null,
+                );
+              },
+            ),
+          ),
+        );
+
+        final btnFinder = find.byType(ZBaseButton);
+        final state = tester.state<State<ZBaseButton>>(btnFinder);
+
+        // First press creates controller, release to finish first-press path.
+        final g1 = await tester.startGesture(tester.getCenter(btnFinder));
+        await tester.pump(const Duration(milliseconds: 100));
+        await g1.up();
+        await tester.pumpAndSettle();
+
+        // Second press: hold while loadingDelay fires -> becomes non-interactive.
+        final g2 = await tester.startGesture(tester.getCenter(btnFinder));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(
+          ZBaseButton.debugPressControllerOf(state)!.value,
+          closeTo(1.0, 0.01),
+        );
+        setHostState(() => loading = true);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 60));
+        await g2.up();
+        await tester.pump(const Duration(milliseconds: 200));
+        setHostState(() => loading = false);
+        await tester.pumpAndSettle();
+        expect(
+          ZBaseButton.debugPressControllerOf(state)!.value,
+          closeTo(0.0, 0.01),
+        );
+
+        // Third press: hold while onPressed becomes null -> resets scale.
+        final g3 = await tester.startGesture(tester.getCenter(btnFinder));
+        await tester.pump(const Duration(milliseconds: 100));
+        setHostState(() => hasHandler = false);
+        await tester.pumpAndSettle();
+        await g3.up();
+        setHostState(() => hasHandler = true);
+        await tester.pumpAndSettle();
+        expect(
+          ZBaseButton.debugPressControllerOf(state)!.value,
+          closeTo(0.0, 0.01),
+        );
+      },
+    );
   });
 }

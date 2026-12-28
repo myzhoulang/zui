@@ -407,14 +407,18 @@ class _ZTabsState extends State<ZTabs> with SingleTickerProviderStateMixin {
       return;
     }
 
+    final targetUnchanged = (_targetLeft! - nextLeft).abs() < 0.5 &&
+        (_targetRight! - nextRight).abs() < 0.5;
     final deltaLeft = (current.left - nextLeft).abs();
     final deltaRight = (current.right - nextRight).abs();
-    if (deltaLeft < 0.5 && deltaRight < 0.5) {
+    if (targetUnchanged && deltaLeft < 0.5 && deltaRight < 0.5) {
       return;
     }
 
     final effectiveDur = _effectiveDuration(context);
-    if (!animate || effectiveDur <= Duration.zero) {
+    if (!animate ||
+        effectiveDur <= Duration.zero ||
+        (deltaLeft < 0.5 && deltaRight < 0.5)) {
       _indicatorController?.stop();
       _indicatorController?.value = 1.0;
       setState(() {

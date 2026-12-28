@@ -121,6 +121,25 @@ class _ZBaseButtonState extends State<ZBaseButton>
   Timer? _delayTimer;
   bool _hovered = false;
   bool _pressed = false;
+  bool _groupDisabled = false;
+
+  bool get _hasEffectiveAction =>
+      widget.onPressed != null ||
+      (widget.href != null && widget.onHrefTap != null);
+
+  bool get _isInteractive {
+    final isDisabled = widget.disabled ||
+        _groupDisabled ||
+        (!_hasEffectiveAction && !widget.loading);
+    return !isDisabled && !_innerLoading;
+  }
+
+  void _syncPressWithInteractivity() {
+    if (_isInteractive) return;
+    _clearFirstPressReleaseWatch();
+    _pressed = false;
+    _resetPressScale(immediate: false);
+  }
 
   @override
   void initState() {
@@ -178,8 +197,13 @@ class _ZBaseButtonState extends State<ZBaseButton>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _groupDisabled =
+        _ZBaseButtonGroupItemScope.maybeOf(context)?.disabled ?? false;
     if (ZMotion.isReduced(context)) {
+      _clearFirstPressReleaseWatch();
       _resetPressScale(immediate: true);
+    } else {
+      _syncPressWithInteractivity();
     }
   }
 
@@ -202,10 +226,7 @@ class _ZBaseButtonState extends State<ZBaseButton>
         _innerLoading = false;
       }
     }
-    if (widget.disabled || _innerLoading) {
-      _pressed = false;
-      _resetPressScale(immediate: false);
-    }
+    _syncPressWithInteractivity();
   }
 
   @override
@@ -222,6 +243,7 @@ class _ZBaseButtonState extends State<ZBaseButton>
         setState(() {
           _innerLoading = true;
           _hasAnimatedLoading = true;
+          _syncPressWithInteractivity();
         });
       }
     });

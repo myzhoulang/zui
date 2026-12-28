@@ -588,6 +588,127 @@ void main() {
       expect(SchedulerBinding.instance.transientCallbackCount, 0);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+        'dynamic Duration.zero settles running stroke and shake, cancel stops delayed shake, and static mode ignores external progress',
+        (tester) async {
+      // Static mode ignores external progress (animate=false and disableAnimations=true).
+      const ext = AlwaysStoppedAnimation<double>(0.25);
+      await tester.pumpWidget(
+        _wrap(
+          const ZStrokePathIcon.check(
+            color: Colors.green,
+            size: 24,
+            progress: ext,
+            animate: false,
+          ),
+        ),
+      );
+      expect(
+        ZStrokePathIcon.debugProgressOf(
+          tester.state<State<ZStrokePathIcon>>(find.byType(ZStrokePathIcon)),
+        ),
+        1.0,
+      );
+
+      await tester.pumpWidget(
+        _wrap(
+          const ZStrokePathIcon.check(
+            color: Colors.green,
+            size: 24,
+            progress: ext,
+          ),
+          disableAnimations: true,
+        ),
+      );
+      expect(
+        ZStrokePathIcon.debugProgressOf(
+          tester.state<State<ZStrokePathIcon>>(find.byType(ZStrokePathIcon)),
+        ),
+        1.0,
+      );
+
+      // Dynamic duration -> Duration.zero settles running stroke immediately.
+      await tester.pumpWidget(
+        _wrap(
+          const ZStrokePathIcon.check(
+            color: Colors.green,
+            size: 24,
+            duration: Duration(milliseconds: 200),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.pumpWidget(
+        _wrap(
+          const ZStrokePathIcon.check(
+            color: Colors.green,
+            size: 24,
+            duration: Duration.zero,
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(
+        ZStrokePathIcon.debugProgressOf(
+          tester.state<State<ZStrokePathIcon>>(find.byType(ZStrokePathIcon)),
+        ),
+        1.0,
+      );
+      expect(SchedulerBinding.instance.transientCallbackCount, 0);
+
+      // Dynamic duration -> Duration.zero settles running shake immediately.
+      final shakeCtrl = ZMicroShakeController();
+      addTearDown(shakeCtrl.dispose);
+      await tester.pumpWidget(
+        _wrap(
+          ZMicroShake(
+            controller: shakeCtrl,
+            duration: const Duration(milliseconds: 200),
+            child: const Text('shake-zero'),
+          ),
+        ),
+      );
+      shakeCtrl.shake();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(
+        ZMicroShake.debugCurrentOffsetOf(
+          tester.state<State<ZMicroShake>>(find.byType(ZMicroShake)),
+        ).abs(),
+        greaterThan(0.0),
+      );
+      await tester.pumpWidget(
+        _wrap(
+          ZMicroShake(
+            controller: shakeCtrl,
+            duration: Duration.zero,
+            child: const Text('shake-zero'),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(_transformDxOf(tester, find.byType(ZMicroShake)), 0.0);
+      expect(SchedulerBinding.instance.transientCallbackCount, 0);
+
+      // cancel() cancels pending delayed shake.
+      await tester.pumpWidget(
+        _wrap(
+          ZMicroShake(
+            controller: shakeCtrl,
+            delay: const Duration(milliseconds: 120),
+            duration: const Duration(milliseconds: 200),
+            child: const Text('cancel-me'),
+          ),
+        ),
+      );
+      shakeCtrl.shake();
+      await tester.pump(const Duration(milliseconds: 40));
+      shakeCtrl.cancel();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(_transformDxOf(tester, find.byType(ZMicroShake)), 0.0);
+      expect(SchedulerBinding.instance.transientCallbackCount, 0);
+    });
   });
 
   group('ZHaptics', () {

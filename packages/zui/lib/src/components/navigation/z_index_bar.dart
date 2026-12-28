@@ -295,14 +295,15 @@ class _ZIndexBarState extends State<ZIndexBar>
     final box = _sidebarKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize || box.size.height <= 0) return;
     final local = box.globalToLocal(globalPosition);
-    final ratio = (local.dy / box.size.height).clamp(0.0, 0.9999);
+    final contentHeight = math.max(1.0, box.size.height - ZSpacing.s1 * 2);
+    final ratio = ((local.dy - ZSpacing.s1) / contentHeight).clamp(0.0, 0.9999);
     final idx = (ratio * widget.sections.length).floor();
     final target = widget.sections[idx].index;
     final centerY = _resolveCenterYForGlobal(globalPosition);
-    if (target != _activeIndex ||
-        !_showingBubble ||
-        centerY != _bubbleCenterY) {
+    if (target != _activeIndex || !_showingBubble) {
       _selectIndex(target, centerY: centerY, autoHide: false);
+    } else if (centerY != null && centerY != _bubbleCenterY) {
+      setState(() => _bubbleCenterY = centerY);
     }
   }
 

@@ -420,13 +420,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final indicatorFinder = find.byKey(ZSideBar.indicatorKey(0));
-        final pillFinder = find
-            .ancestor(
-              of: indicatorFinder,
-              matching: find.byType(SizedBox),
-            )
-            .first;
+        final pillFinder = find.byKey(ZSideBar.pillKey);
         expect(tester.getSize(pillFinder).height, closeTo(48, 1.0));
 
         setHostState(() => activeIndex = 1);
@@ -435,16 +429,7 @@ void main() {
         final buildsBeforeTicks = itemBuildCount;
 
         await tester.pump(const Duration(milliseconds: 32));
-        final midHeight = tester
-            .getSize(
-              find
-                  .ancestor(
-                    of: find.byKey(ZSideBar.indicatorKey(1)),
-                    matching: find.byType(SizedBox),
-                  )
-                  .first,
-            )
-            .height;
+        final midHeight = tester.getSize(pillFinder).height;
         expect(midHeight, greaterThan(48));
         expect(midHeight, lessThan(100));
         // Spring tick must NOT rebuild ListView item widgets.
@@ -456,16 +441,27 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 32));
         await tester.pumpAndSettle();
-        final finalPill = find
-            .ancestor(
-              of: find.byKey(ZSideBar.indicatorKey(2)),
-              matching: find.byType(SizedBox),
-            )
-            .first;
-        expect(tester.getSize(finalPill).height, closeTo(64, 1.0));
+        expect(tester.getSize(pillFinder).height, closeTo(64, 1.0));
         expect(
           tester.getCenter(find.byKey(ZSideBar.indicatorKey(2))).dy,
           closeTo(tester.getCenter(find.byKey(ZSideBar.itemKey(2))).dy, 1.5),
+        );
+        // Primary indicator bar sits above ListView so opaque itemBuilder cannot hide it.
+        final stack = tester.widget<Stack>(
+          find
+              .descendant(
+                of: find.byType(ZSideBar),
+                matching: find.byType(Stack),
+              )
+              .first,
+        );
+        expect(stack.children, hasLength(3));
+        expect(
+          find.descendant(
+            of: find.byWidget(stack.children.last),
+            matching: find.byKey(ZSideBar.indicatorKey(2)),
+          ),
+          findsOneWidget,
         );
         expect(tester.takeException(), isNull);
       },

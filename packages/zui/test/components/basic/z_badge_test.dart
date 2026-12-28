@@ -198,13 +198,20 @@ void main() {
       await tester.pumpAndSettle();
 
       // Decrement rolls downward (incoming negative Y -> 0).
-      setHostState(() => count = 4);
+      setHostState(() => count = 10);
+      await tester.pumpAndSettle();
+      setHostState(() => count = 9);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 40));
       final downTrans =
           tester.widgetList<FractionalTranslation>(badgeTranslations).toList();
       expect(downTrans[0].translation.dy, greaterThan(0.0)); // outgoing down
       expect(downTrans[1].translation.dy, lessThan(0.0)); // incoming from above
+      // Old text participates in Stack width (not wrapped in Positioned) and is excluded from semantics.
+      final stack = tester.widget<Stack>(
+        find.descendant(of: badgeFinder, matching: find.byType(Stack)),
+      );
+      expect(stack.children.first, isA<ExcludeSemantics>());
       await tester.pumpAndSettle();
 
       // 100 -> 105 both render '99+': no roll ClipRect.

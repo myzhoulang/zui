@@ -459,7 +459,9 @@ class _ZStepActiveBeaconState extends State<_ZStepActiveBeacon>
   bool _animating = false;
 
   void _syncTicker() {
-    final enabled = TickerMode.valuesOf(context).enabled;
+    // 兼容 pubspec.yaml 声明的 Flutter >=3.27.0（TickerMode.valuesOf 在 3.35+ 才提供）。
+    // ignore: deprecated_member_use
+    final enabled = TickerMode.of(context);
     final reduced = ZMotion.isReduced(context);
     final period = ZMotion.of(context).pulse;
     final shouldRun = enabled && !reduced && period > Duration.zero;
@@ -481,11 +483,12 @@ class _ZStepActiveBeaconState extends State<_ZStepActiveBeacon>
       vsync: this,
       duration: period,
     );
-    if (controller.duration != period) {
+    final periodChanged = controller.duration != period;
+    if (periodChanged) {
       controller.duration = period;
     }
-    if (!controller.isAnimating) {
-      controller.repeat();
+    if (!controller.isAnimating || periodChanged) {
+      controller.repeat(period: period);
     }
   }
 
@@ -510,7 +513,7 @@ class _ZStepActiveBeaconState extends State<_ZStepActiveBeacon>
   @override
   Widget build(BuildContext context) {
     final pulseBaseSize = widget.dotSize + 2.0;
-    final staticNode = DecoratedBox(
+    final ring = DecoratedBox(
       decoration: BoxDecoration(
         color: widget.ringColor,
         shape: BoxShape.circle,
@@ -518,21 +521,31 @@ class _ZStepActiveBeaconState extends State<_ZStepActiveBeacon>
       child: SizedBox(
         width: widget.activeNodeSize,
         height: widget.activeNodeSize,
-        child: Center(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: widget.dotColor,
-              shape: BoxShape.circle,
-            ),
-            child: SizedBox(width: widget.dotSize, height: widget.dotSize),
-          ),
-        ),
       ),
+    );
+    final dot = DecoratedBox(
+      decoration: BoxDecoration(
+        color: widget.dotColor,
+        shape: BoxShape.circle,
+      ),
+      child: SizedBox(width: widget.dotSize, height: widget.dotSize),
     );
 
     final controller = _controller;
     if (controller == null || !_animating) {
-      return RepaintBoundary(child: staticNode);
+      return RepaintBoundary(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: widget.ringColor,
+            shape: BoxShape.circle,
+          ),
+          child: SizedBox(
+            width: widget.activeNodeSize,
+            height: widget.activeNodeSize,
+            child: Center(child: dot),
+          ),
+        ),
+      );
     }
 
     return RepaintBoundary(
@@ -541,6 +554,7 @@ class _ZStepActiveBeaconState extends State<_ZStepActiveBeacon>
         child: Stack(
           alignment: Alignment.center,
           children: [
+            ring,
             AnimatedBuilder(
               animation: controller,
               builder: (context, child) {
@@ -563,7 +577,7 @@ class _ZStepActiveBeaconState extends State<_ZStepActiveBeacon>
                 child: SizedBox(width: pulseBaseSize, height: pulseBaseSize),
               ),
             ),
-            staticNode,
+            dot,
           ],
         ),
       ),

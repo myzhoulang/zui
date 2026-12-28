@@ -690,13 +690,23 @@ void main() {
         expect(midStroke, greaterThan(0.0));
         expect(midStroke, lessThan(1.0));
 
+        // Initial fail toast triggers ZMicroShake at stroke tail (~220ms).
+        await tester.pump(const Duration(milliseconds: 110));
+        await tester.pump(const Duration(milliseconds: 30));
+        final shakeState =
+            tester.state<State<ZMicroShake>>(find.byType(ZMicroShake));
+        expect(
+          ZMicroShake.debugCurrentOffsetOf(shakeState).abs(),
+          greaterThan(0.0),
+        );
+
         await tester.pump(const Duration(milliseconds: 280));
         expect(ZStrokePathIcon.debugProgressOf(iconState), 1.0);
         failCtrl.close(immediate: true);
         await tester.pump();
         expect(SchedulerBinding.instance.transientCallbackCount, 0);
 
-        // loading -> fail triggers replay immediately with zero stagger delay.
+        // loading -> fail -> success cancels pending fail shake.
         final loadingCtrl = ZToast.loading(ctx, message: '提交中');
         await tester.pump();
         loadingCtrl.update(type: ZToastType.fail, message: '网络错误');
@@ -708,14 +718,71 @@ void main() {
           ZStrokePathIcon.debugProgressOf(failIconState),
           greaterThan(0.0),
         );
+        loadingCtrl.update(type: ZToastType.success, message: '重试成功');
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(
+          ZMicroShake.debugCurrentOffsetOf(
+            tester.state<State<ZMicroShake>>(find.byType(ZMicroShake)),
+          ),
+          0.0,
+        );
         loadingCtrl.close();
         await tester.pumpAndSettle();
         expect(SchedulerBinding.instance.transientCallbackCount, 0);
+
+        // Local Theme motion scheme overrides root Overlay scheme.
+        final rootTokens = ZTokens.fromPrimary(
+          const Color(0xFF1EAD6F),
+          motion: ZMotionScheme.standard.copyWith(
+            micro: const Duration(milliseconds: 20),
+            normal: const Duration(milliseconds: 100),
+          ),
+        );
+        final localTokens = ZTokens.fromPrimary(
+          const Color(0xFF5373DB),
+          motion: ZMotionScheme.standard.copyWith(
+            micro: const Duration(milliseconds: 120),
+            normal: const Duration(milliseconds: 500),
+            hapticsEnabled: false,
+          ),
+        );
+        late BuildContext localCtx;
+        await tester.pumpWidget(
+          MaterialApp(
+            themeAnimationDuration: Duration.zero,
+            theme: rootTokens.toMaterialTheme(),
+            home: Theme(
+              data: localTokens.toMaterialTheme(),
+              child: Scaffold(
+                body: Builder(
+                  builder: (context) {
+                    localCtx = context;
+                    return const SizedBox.shrink();
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        final localCtrl = ZToast.success(localCtx, '局部主题');
+        await tester.pump();
+        // Root micro is 20ms, local micro is 120ms -> still waiting at 60ms.
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(
+          ZStrokePathIcon.debugProgressOf(
+            tester.state<State<ZStrokePathIcon>>(find.byType(ZStrokePathIcon)),
+          ),
+          0.0,
+        );
+        localCtrl.close(immediate: true);
+        await tester.pump();
 
         // Reduced motion renders complete icon immediately with 0 stroke controller.
         late BuildContext reducedCtx;
         await tester.pumpWidget(
           MaterialApp(
+            themeAnimationDuration: Duration.zero,
             theme: _themes.first.$2.toMaterialTheme(),
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context).copyWith(disableAnimations: true),

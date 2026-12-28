@@ -565,6 +565,30 @@ void main() {
         await tester.pump();
         expect(tester.getSize(indicatorFinder).width, closeTo(baseWidth, 0.5));
         expect(tester.getTopLeft(indicatorFinder).dx, greaterThan(initialLeft));
+
+        // Instant reverse before first frame advances must not stay stuck on tab 2.
+        await tester.pumpWidget(
+          _wrap(
+            const ZTabs(
+              tabs: [
+                ZTabPane(title: '一', content: Text('C1')),
+                ZTabPane(title: '二', content: Text('C2')),
+                ZTabPane(title: '三', content: Text('C3')),
+              ],
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final startLeft = tester.getTopLeft(indicatorFinder).dx;
+        await tester.tap(find.text('三'));
+        await tester.pump();
+        await tester.pump();
+        await tester.tap(find.text('一'));
+        await tester.pumpAndSettle();
+        expect(
+          tester.getTopLeft(indicatorFinder).dx,
+          closeTo(startLeft, 0.5),
+        );
       },
     );
   });

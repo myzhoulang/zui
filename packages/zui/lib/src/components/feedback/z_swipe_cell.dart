@@ -74,6 +74,8 @@ class ZSwipeCellController extends ChangeNotifier {
   void close() => _close?.call();
 
   /// 平滑淡出并塌缩高度至 0；完成后返回，供业务安全移除列表项。
+  ///
+  /// 在动态列表中配合移除操作使用时，请为每个 [ZSwipeCell] 提供稳定的 `Key`。
   Future<void> collapseAndDismiss() =>
       _collapseAndDismiss?.call() ?? Future<void>.value();
 }
@@ -133,6 +135,7 @@ class ZSwipeCell extends StatefulWidget {
 }
 
 class _ZSwipeCellState extends State<ZSwipeCell> with TickerProviderStateMixin {
+  final GlobalKey _cellKey = GlobalKey();
   AnimationController? _anim;
   AnimationController? _collapseAnim;
   Completer<void>? _collapseCompleter;
@@ -180,6 +183,37 @@ class _ZSwipeCellState extends State<ZSwipeCell> with TickerProviderStateMixin {
     );
   }
 
+  void _handleCollapseStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed) {
+      if (mounted) {
+        setState(() => _isCollapsed = true);
+      }
+      final completer = _collapseCompleter;
+      if (completer != null && !completer.isCompleted) {
+        completer.complete();
+      }
+    }
+  }
+
+  void _resetCollapseState() {
+    final completer = _collapseCompleter;
+    _collapseCompleter = null;
+    if (completer != null && !completer.isCompleted) {
+      completer.complete();
+    }
+    _collapseAnim
+      ?..stop()
+      ..value = 0.0;
+    _anim?.stop();
+    _offset = 0;
+    _targetOffset = 0;
+    _dragStartOffset = 0;
+    _rawDragOffset = 0;
+    _crossedLockThreshold = false;
+    _isCollapsing = false;
+    _isCollapsed = false;
+  }
+
   Future<void> _collapseAndDismiss() {
     final existing = _collapseCompleter;
     if (existing != null) {
@@ -206,19 +240,8 @@ class _ZSwipeCellState extends State<ZSwipeCell> with TickerProviderStateMixin {
     final controller = _collapseAnim ??= AnimationController(
       vsync: this,
       duration: duration,
-    );
-    controller
-      ..duration = duration
-      ..addStatusListener((status) {
-        if (status == AnimationStatus.completed) {
-          if (mounted) {
-            setState(() => _isCollapsed = true);
-          }
-          if (!completer.isCompleted) {
-            completer.complete();
-          }
-        }
-      });
+    )..addStatusListener(_handleCollapseStatus);
+    controller.duration = duration;
     setState(() {});
     unawaited(controller.forward(from: 0.0));
     return completer.future;
@@ -228,7 +251,12 @@ class _ZSwipeCellState extends State<ZSwipeCell> with TickerProviderStateMixin {
   void didUpdateWidget(ZSwipeCell oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
+      final prevController = oldWidget.controller ?? _ownedController;
+      if (prevController != null) {
+        oldWidget.groupController?._notifyClosed(prevController);
+      }
       oldWidget.controller?._detach();
+      _resetCollapseState();
       _attachController();
     }
   }
@@ -246,7 +274,9 @@ class _ZSwipeCellState extends State<ZSwipeCell> with TickerProviderStateMixin {
       ?..removeListener(_handleTick)
       ..removeStatusListener(_handleStatus)
       ..dispose();
-    _collapseAnim?.dispose();
+    _collapseAnim
+      ?..removeStatusListener(_handleCollapseStatus)
+      ..dispose();
     super.dispose();
   }
 
@@ -400,6 +430,7 @@ class _ZSwipeCellState extends State<ZSwipeCell> with TickerProviderStateMixin {
     };
 
     final Widget cell = Semantics(
+      key: _cellKey,
       customSemanticsActions:
           widget.disabled || customActions.isEmpty ? null : customActions,
       child: ClipRect(

@@ -170,4 +170,45 @@ void main() {
     await tester.pump(const Duration(milliseconds: 650));
     expect(find.byKey(ZIndexBar.bubbleKey), findsNothing);
   });
+
+  testWidgets(
+      'dragging within same letter moves bubble without duplicate onIndexSelected',
+      (tester) async {
+    final calls = <String>[];
+    final sections = [
+      for (final ch in ['A', 'B', 'C'])
+        ZIndexBarSection(
+          index: ch,
+          children: [
+            SizedBox(height: 80, child: Text('组 $ch')),
+          ],
+        ),
+    ];
+    await tester.pumpWidget(
+      wrap(
+        ZIndexBar(
+          sections: sections,
+          onIndexSelected: calls.add,
+        ),
+      ),
+    );
+
+    final rectA = tester.getRect(find.byKey(ZIndexBar.indexKey('A')));
+    final rectC = tester.getRect(find.byKey(ZIndexBar.indexKey('C')));
+    // Start on A and drag past touch slop into C so vertical drag is active.
+    final g = await tester.startGesture(rectA.center);
+    await g.moveTo(Offset(rectC.center.dx, rectC.top + 1));
+    await tester.pump();
+    final y1 = tester.getCenter(find.byKey(ZIndexBar.bubbleKey)).dy;
+    final countAfterEnter = calls.length;
+
+    await g.moveTo(Offset(rectC.center.dx, rectC.bottom - 1));
+    await tester.pump();
+    final y2 = tester.getCenter(find.byKey(ZIndexBar.bubbleKey)).dy;
+    expect(y2, greaterThanOrEqualTo(y1));
+    expect(calls.length, countAfterEnter);
+
+    await g.up();
+    await tester.pump(const Duration(milliseconds: 650));
+  });
 }

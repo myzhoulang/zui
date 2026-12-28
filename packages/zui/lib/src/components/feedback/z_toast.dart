@@ -439,6 +439,7 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
   int _iconReplayRevision = 0;
   ZToastType? _lastType;
   bool _lastHadCustomIcon = false;
+  late final bool _initialFailShake;
   bool _initialized = false;
   bool _dismissing = false;
   Duration _strokeDelay = Duration.zero;
@@ -446,7 +447,6 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
   Duration _shakeDelay = Duration.zero;
 
   ZMotionScheme _motionOf(BuildContext context) =>
-      Theme.of(context).extension<ZTokens>()?.motion ??
       widget.controller.tokens.motion;
 
   Duration _containerEnterDuration(ZMotionScheme motion, bool reduced) =>
@@ -486,6 +486,7 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
     final initial = widget.controller._config.value;
     _lastType = initial.type;
     _lastHadCustomIcon = initial.icon != null;
+    _initialFailShake = initial.type == ZToastType.fail && initial.icon == null;
     _syncConfig(initial, isInitial: true);
     unawaited(_enterController.forward());
   }
@@ -517,10 +518,7 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
         _enterController.value = 1.0;
       }
       if (config.type == ZToastType.fail && config.icon == null) {
-        if (!reduced) {
-          _shakeController.shake();
-        }
-        ZHaptics.lightImpact(context);
+        ZHaptics.lightImpact(context, enabled: motion.hapticsEnabled);
       }
       return;
     }
@@ -554,6 +552,10 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
 
     if (!isInitial) {
       final hasCustomIcon = config.icon != null;
+      final isDefaultFail = config.type == ZToastType.fail && !hasCustomIcon;
+      if (!isDefaultFail) {
+        _shakeController.cancel();
+      }
       final isStrokeType =
           config.type == ZToastType.success || config.type == ZToastType.fail;
       final transitionedToStroke = isStrokeType &&
@@ -570,11 +572,11 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
             : Duration(
                 milliseconds: (_strokeDuration.inMilliseconds * 0.7).round(),
               );
-        if (config.type == ZToastType.fail) {
+        if (isDefaultFail) {
           if (!reduced) {
             _shakeController.shake();
           }
-          ZHaptics.lightImpact(context);
+          ZHaptics.lightImpact(context, enabled: motion.hapticsEnabled);
         }
       }
       _lastType = config.type;
@@ -739,6 +741,7 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
 
     final shakenBox = ZMicroShake(
       controller: _shakeController,
+      playOnMount: _initialFailShake,
       amplitude: 3.5,
       delay: _shakeDelay,
       child: semanticBox,
@@ -776,37 +779,46 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
       ZToastPosition.bottom => Alignment.bottomCenter,
     };
 
-    return Material(
-      type: MaterialType.transparency,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (showBackdrop)
-            Positioned.fill(
-              child: GestureDetector(
-                key: ZToast.overlayKey,
-                behavior: HitTestBehavior.opaque,
-                onTap: config.closeOnClickOverlay
-                    ? () => widget.controller.close()
-                    : null,
-                child: ColoredBox(
-                  color: config.overlay ? t.overlayBg : Colors.transparent,
+    final baseTheme = Theme.of(context);
+    final mergedExtensions = baseTheme.extensions.values
+        .where((ext) => ext is! ZTokens)
+        .toList()
+      ..add(widget.controller.tokens);
+
+    return Theme(
+      data: baseTheme.copyWith(extensions: mergedExtensions),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (showBackdrop)
+              Positioned.fill(
+                child: GestureDetector(
+                  key: ZToast.overlayKey,
+                  behavior: HitTestBehavior.opaque,
+                  onTap: config.closeOnClickOverlay
+                      ? () => widget.controller.close()
+                      : null,
+                  child: ColoredBox(
+                    color: config.overlay ? t.overlayBg : Colors.transparent,
+                  ),
+                ),
+              ),
+            Padding(
+              padding: EdgeInsets.only(bottom: viewInsetsBottom),
+              child: SafeArea(
+                child: Padding(
+                  padding: positionPadding,
+                  child: Align(
+                    alignment: alignment,
+                    child: interactiveToast,
+                  ),
                 ),
               ),
             ),
-          Padding(
-            padding: EdgeInsets.only(bottom: viewInsetsBottom),
-            child: SafeArea(
-              child: Padding(
-                padding: positionPadding,
-                child: Align(
-                  alignment: alignment,
-                  child: interactiveToast,
-                ),
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

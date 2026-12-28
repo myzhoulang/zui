@@ -59,6 +59,10 @@ class ZSideBar extends StatefulWidget {
   static Key indicatorKey(int index) =>
       ValueKey<String>('z_side_bar_indicator_$index');
 
+  /// 测试辅助：共享滑动白底背景层键。
+  @visibleForTesting
+  static const Key pillKey = ValueKey<String>('z_side_bar_pill');
+
   @override
   State<ZSideBar> createState() => _ZSideBarState();
 }
@@ -451,28 +455,10 @@ class _ZSideBarState extends State<ZSideBar> with TickerProviderStateMixin {
                           return Transform.translate(
                             offset: Offset(0, pill.top - pill.scrollOffset),
                             child: SizedBox(
+                              key: ZSideBar.pillKey,
                               height: safeHeight,
                               child: DecoratedBox(
                                 decoration: BoxDecoration(color: t.surface),
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: DecoratedBox(
-                                    key: ZSideBar.indicatorKey(
-                                      widget.activeIndex,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: t.primary,
-                                      borderRadius:
-                                          const BorderRadius.horizontal(
-                                        right: Radius.circular(ZRadius.pill),
-                                      ),
-                                    ),
-                                    child: const SizedBox(
-                                      width: 3,
-                                      height: _indicatorHeight,
-                                    ),
-                                  ),
-                                ),
                               ),
                             ),
                           );
@@ -589,6 +575,38 @@ class _ZSideBarState extends State<ZSideBar> with TickerProviderStateMixin {
                               ),
                             );
                           },
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    child: IgnorePointer(
+                      child: ValueListenableBuilder<_ZSideBarPillState>(
+                        valueListenable: _pillState,
+                        builder: (context, pill, child) {
+                          final safeHeight = math.max(0.0, pill.height);
+                          final indicatorTop = pill.top +
+                              (safeHeight - _indicatorHeight) / 2 -
+                              pill.scrollOffset;
+                          return Transform.translate(
+                            offset: Offset(0, indicatorTop),
+                            child: child,
+                          );
+                        },
+                        child: DecoratedBox(
+                          key: ZSideBar.indicatorKey(widget.activeIndex),
+                          decoration: BoxDecoration(
+                            color: t.primary,
+                            borderRadius: const BorderRadius.horizontal(
+                              right: Radius.circular(ZRadius.pill),
+                            ),
+                          ),
+                          child: const SizedBox(
+                            width: 3,
+                            height: _indicatorHeight,
+                          ),
                         ),
                       ),
                     ),

@@ -322,7 +322,12 @@ class _ZStrokePathIconState extends State<ZStrokePathIcon>
     }
   }
 
+  bool get _isStaticFull => !widget.animate || _reduced;
+
   double _debugEffectiveProgress() {
+    if (_isStaticFull) {
+      return 1.0;
+    }
     final external = widget.progress;
     if (external != null) {
       return _effectiveCurve.transform(external.value.clamp(0.0, 1.0));
@@ -349,11 +354,12 @@ class _ZStrokePathIconState extends State<ZStrokePathIcon>
     }
 
     if (widget.progress == null) {
-      if (_controller != null && _effectiveDuration > Duration.zero) {
-        _controller!.duration = _effectiveDuration;
-      }
-      if (turnedReduced) {
+      if (turnedReduced ||
+          !widget.animate ||
+          _effectiveDuration <= Duration.zero) {
         _completeImmediately(notifyIfDelayChanged: false);
+      } else if (_controller != null) {
+        _controller!.duration = _effectiveDuration;
       }
     }
   }
@@ -372,28 +378,24 @@ class _ZStrokePathIconState extends State<ZStrokePathIcon>
       return;
     }
 
-    if (turnedReduced) {
+    if (turnedReduced ||
+        !widget.animate ||
+        _effectiveDuration <= Duration.zero) {
       _completeImmediately(notifyIfDelayChanged: false);
       return;
     }
 
     final switchedFromExternal = oldWidget.progress != null;
     final animateTurnedOn = !oldWidget.animate && widget.animate;
-    final animateTurnedOff = oldWidget.animate && !widget.animate;
     final replayChanged = widget.replayKey != oldWidget.replayKey;
     final presetChanged = widget.preset != oldWidget.preset;
-
-    if (animateTurnedOff) {
-      _completeImmediately(notifyIfDelayChanged: false);
-      return;
-    }
 
     if (switchedFromExternal ||
         animateTurnedOn ||
         replayChanged ||
         presetChanged) {
       _startSelfAnimation(notifyIfChanged: false);
-    } else if (_controller != null && _effectiveDuration > Duration.zero) {
+    } else if (_controller != null) {
       _controller!.duration = _effectiveDuration;
     }
   }
@@ -409,8 +411,11 @@ class _ZStrokePathIconState extends State<ZStrokePathIcon>
   Widget build(BuildContext context) {
     final effectiveStrokeWidth =
         widget.strokeWidth ?? (widget.size * 0.11).clamp(1.75, 4.0);
-    final Animation<double>? repaint = widget.progress ?? _controller;
-    final double staticProgress = _waitingDelay ? 0.0 : 1.0;
+    final bool isStaticFull = _isStaticFull;
+    final Animation<double>? repaint =
+        isStaticFull ? null : (widget.progress ?? _controller);
+    final double staticProgress =
+        isStaticFull ? 1.0 : (_waitingDelay ? 0.0 : 1.0);
 
     return SizedBox(
       width: widget.size,
@@ -504,10 +509,21 @@ class _ZStrokePathPainter extends CustomPainter {
   }
 }
 
-/// [ZMicroShake] 命令式触发控制器，可在不重建父子树的前提下触发微抖动。
+/// [ZMicroShake] 命令式触发控制器，可在不重建父子树的前提下触发或取消微抖动。
 class ZMicroShakeController extends ChangeNotifier {
+  bool _cancelPending = false;
+
   /// 触发一次水平微抖动。
-  void shake() => notifyListeners();
+  void shake() {
+    _cancelPending = false;
+    notifyListeners();
+  }
+
+  /// 取消待执行的延迟抖动并立即停止/复位正在运行的抖动。
+  void cancel() {
+    _cancelPending = true;
+    notifyListeners();
+  }
 }
 
 /// 内部共享衰减正弦水平微抖动组件（不对外导出）。
@@ -665,8 +681,12 @@ class _ZMicroShakeState extends State<ZMicroShake>
     }
   }
 
-  void _handleControllerShake() {
+  void _handleControllerEvent() {
     if (!mounted) {
+      return;
+    }
+    if (widget.controller?._cancelPending == true) {
+      _resetImmediately();
       return;
     }
     _syncMotionTokens();
@@ -723,7 +743,7 @@ class _ZMicroShakeState extends State<ZMicroShake>
   @override
   void initState() {
     super.initState();
-    widget.controller?.addListener(_handleControllerShake);
+    widget.controller?.addListener(_handleControllerEvent);
   }
 
   @override
@@ -739,9 +759,9 @@ class _ZMicroShakeState extends State<ZMicroShake>
       return;
     }
 
-    if (turnedReduced) {
+    if (turnedReduced || _effectiveDuration <= Duration.zero) {
       _resetImmediately();
-    } else if (_controller != null && _effectiveDuration > Duration.zero) {
+    } else if (_controller != null) {
       _controller!.duration = _effectiveDuration;
     }
   }
@@ -750,25 +770,25 @@ class _ZMicroShakeState extends State<ZMicroShake>
   void didUpdateWidget(ZMicroShake oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
-      oldWidget.controller?.removeListener(_handleControllerShake);
-      widget.controller?.addListener(_handleControllerShake);
+      oldWidget.controller?.removeListener(_handleControllerEvent);
+      widget.controller?.addListener(_handleControllerEvent);
     }
 
     final turnedReduced = _syncMotionTokens();
-    if (turnedReduced) {
+    if (turnedReduced || _effectiveDuration <= Duration.zero) {
       _resetImmediately();
       return;
     }
     if (widget.trigger != oldWidget.trigger) {
       _triggerShake(notifyIfCreated: false);
-    } else if (_controller != null && _effectiveDuration > Duration.zero) {
+    } else if (_controller != null) {
       _controller!.duration = _effectiveDuration;
     }
   }
 
   @override
   void dispose() {
-    widget.controller?.removeListener(_handleControllerShake);
+    widget.controller?.removeListener(_handleControllerEvent);
     _cancelDelayTimer();
     _controller?.dispose();
     super.dispose();
@@ -826,11 +846,14 @@ abstract final class ZHaptics {
   }
 
   /// 触发轻量选择咔嗒反馈（如切换 Tab、复选框、步进器正常步进）。
-  static void selectionClick(BuildContext context) {
+  ///
+  /// 可传入 [enabled] 覆盖当前上下文的 `ZMotion.of(context).hapticsEnabled`
+  /// （例如在根 Overlay 中保留调用方捕获的触觉配置）。
+  static void selectionClick(BuildContext context, {bool? enabled}) {
     if (!context.mounted) {
       return;
     }
-    if (!ZMotion.of(context).hapticsEnabled) {
+    if (!(enabled ?? ZMotion.of(context).hapticsEnabled)) {
       return;
     }
     if (!_isSupportedPlatform(defaultTargetPlatform)) {
@@ -840,11 +863,13 @@ abstract final class ZHaptics {
   }
 
   /// 触发轻微撞击反馈（如失败提示、步进器触达边界、侧滑越过锁定阈值）。
-  static void lightImpact(BuildContext context) {
+  ///
+  /// 可传入 [enabled] 覆盖当前上下文的 `ZMotion.of(context).hapticsEnabled`。
+  static void lightImpact(BuildContext context, {bool? enabled}) {
     if (!context.mounted) {
       return;
     }
-    if (!ZMotion.of(context).hapticsEnabled) {
+    if (!(enabled ?? ZMotion.of(context).hapticsEnabled)) {
       return;
     }
     if (!_isSupportedPlatform(defaultTargetPlatform)) {

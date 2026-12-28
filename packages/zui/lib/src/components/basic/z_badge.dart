@@ -282,23 +282,21 @@ class _ZBadgeState extends State<ZBadge> with SingleTickerProviderStateMixin {
                         return Stack(
                           alignment: Alignment.center,
                           children: [
-                            Positioned.fill(
-                              child: Center(
-                                child: FractionalTranslation(
-                                  translation: Offset(
-                                    0,
-                                    -1.0 * _rollDirection * exitT,
-                                  ),
-                                  child: Opacity(
-                                    opacity: (1.0 - exitT).clamp(0.0, 1.0),
-                                    child: Text(
-                                      _previousText!,
-                                      maxLines: 1,
-                                      softWrap: false,
-                                      textHeightBehavior:
-                                          ZTextStyles.defaultTextHeightBehavior,
-                                      style: textStyle,
-                                    ),
+                            ExcludeSemantics(
+                              child: FractionalTranslation(
+                                translation: Offset(
+                                  0,
+                                  -1.0 * _rollDirection * exitT,
+                                ),
+                                child: Opacity(
+                                  opacity: (1.0 - exitT).clamp(0.0, 1.0),
+                                  child: Text(
+                                    _previousText!,
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    textHeightBehavior:
+                                        ZTextStyles.defaultTextHeightBehavior,
+                                    style: textStyle,
                                   ),
                                 ),
                               ),

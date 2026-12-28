@@ -260,4 +260,85 @@ void main() {
     expect(reducedDone, isTrue);
     expect(tester.getSize(find.byType(ZSwipeCell)).height, 0.0);
   });
+
+  testWidgets(
+    'removing collapsed row without key resets reused state for next item and preserves child State on collapse start',
+    (tester) async {
+      final ctrlA = ZSwipeCellController();
+      final ctrlB = ZSwipeCellController();
+      addTearDown(ctrlA.dispose);
+      addTearDown(ctrlB.dispose);
+      var items = <(String, ZSwipeCellController)>[
+        ('行A', ctrlA),
+        ('行B', ctrlB),
+      ];
+      late StateSetter setHostState;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ZTokens.fromPrimary(const Color(0xFF1EAD6F)).toMaterialTheme(),
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                setHostState = setState;
+                return Column(
+                  children: [
+                    for (final (label, ctrl) in items)
+                      ZSwipeCell(
+                        controller: ctrl,
+                        child: _KeepAliveProbe(label: label),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      final firstProbe = tester
+          .state<_KeepAliveProbeState>(find.byType(_KeepAliveProbe).first);
+      firstProbe.markDirty();
+      await tester.pump();
+      expect(find.text('行A:marked'), findsOneWidget);
+
+      final f = ctrlA.collapseAndDismiss();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      // Child State survived wrapping into collapse AnimatedBuilder.
+      expect(find.text('行A:marked'), findsOneWidget);
+
+      await tester.pumpAndSettle();
+      await f;
+
+      setHostState(() {
+        items = <(String, ZSwipeCellController)>[('行B', ctrlB)];
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('行B:clean'), findsOneWidget);
+      expect(tester.getSize(find.byType(ZSwipeCell)).height, greaterThan(0.0));
+    },
+  );
+}
+
+class _KeepAliveProbe extends StatefulWidget {
+  const _KeepAliveProbe({required this.label});
+  final String label;
+
+  @override
+  State<_KeepAliveProbe> createState() => _KeepAliveProbeState();
+}
+
+class _KeepAliveProbeState extends State<_KeepAliveProbe> {
+  bool marked = false;
+
+  void markDirty() => setState(() => marked = true);
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 52,
+      width: double.infinity,
+      child: Text('${widget.label}:${marked ? 'marked' : 'clean'}'),
+    );
+  }
 }

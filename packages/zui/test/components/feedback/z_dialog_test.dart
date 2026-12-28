@@ -888,7 +888,8 @@ void main() {
 
       await tester.tap(find.text('OpenCustom'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 140));
+      // Sample past default 150ms fast duration so only custom 280ms stays mid-flight.
+      await tester.pump(const Duration(milliseconds: 200));
       final routeOpacity = tester
           .widget<FadeTransition>(
             find
@@ -900,6 +901,63 @@ void main() {
           )
           .opacity;
       expect(routeOpacity.value, lessThan(1.0));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ZDialog.confirmButtonKey));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('route transition uses caller local Theme curves',
+        (tester) async {
+      final rootTokens = ZTokens.fromPrimary(
+        const Color(0xFF1EAD6F),
+        motion: ZMotionScheme.standard.copyWith(enter: Curves.linear),
+      );
+      final localTokens = ZTokens.fromPrimary(
+        const Color(0xFF5373DB),
+        motion: ZMotionScheme.standard.copyWith(
+          fast: const Duration(milliseconds: 200),
+          enter: Curves.easeInExpo,
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: rootTokens.toMaterialTheme(),
+          locale: ZLocaleController.zhCN,
+          supportedLocales: ZLocaleController.supported,
+          localizationsDelegates: ZLocalizations.localizationsDelegates,
+          home: Theme(
+            data: localTokens.toMaterialTheme(),
+            child: Scaffold(
+              body: Builder(
+                builder: (context) => ZBaseButton(
+                  label: 'OpenLocal',
+                  onPressed: () => ZDialog.alert(
+                    context: context,
+                    title: '局部主题弹窗',
+                    message: '验证曲线与时长同源',
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('OpenLocal'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final routeOpacity = tester
+          .widget<FadeTransition>(
+            find
+                .ancestor(
+                  of: find.byType(ZDialog),
+                  matching: find.byType(FadeTransition),
+                )
+                .first,
+          )
+          .opacity;
+      // easeInExpo at t=0.5 is << 0.5, whereas root linear would be ~0.5.
+      expect(routeOpacity.value, lessThan(0.2));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(ZDialog.confirmButtonKey));
       await tester.pumpAndSettle();
