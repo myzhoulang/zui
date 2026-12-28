@@ -470,6 +470,18 @@ abstract class ZLocalizations {
   /// **'图片预览'**
   String get imagePreviewSemanticLabel;
 
+  /// No description provided for @inputHidePassword.
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏密码'**
+  String get inputHidePassword;
+
+  /// No description provided for @inputShowPassword.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示密码'**
+  String get inputShowPassword;
+
   /// No description provided for @journeyDirect.
   ///
   /// In zh, this message translates to:

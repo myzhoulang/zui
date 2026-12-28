@@ -62,6 +62,8 @@
   "floatingPanelDragHandleSemantic": "Drag to resize panel",
   "imageLoadFailed": "Image failed to load",
   "imagePreviewSemanticLabel": "Image preview",
+  "inputHidePassword": "Hide password",
+  "inputShowPassword": "Show password",
   "journeyDirect": "Direct",
   "keyboardClose": "Close keyboard",
   "keyboardDelete": "Delete",

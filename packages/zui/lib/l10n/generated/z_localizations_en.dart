@@ -195,6 +195,12 @@ class ZLocalizationsEn extends ZLocalizations {
   String get imagePreviewSemanticLabel => 'Image preview';
 
   @override
+  String get inputHidePassword => 'Hide password';
+
+  @override
+  String get inputShowPassword => 'Show password';
+
+  @override
   String get journeyDirect => 'Direct';
 
   @override

@@ -62,6 +62,8 @@
   "floatingPanelDragHandleSemantic": "拖拽调整面板高度",
   "imageLoadFailed": "图片加载失败",
   "imagePreviewSemanticLabel": "图片预览",
+  "inputHidePassword": "隐藏密码",
+  "inputShowPassword": "显示密码",
   "journeyDirect": "直达",
   "keyboardClose": "收起键盘",
   "keyboardDelete": "删除",
