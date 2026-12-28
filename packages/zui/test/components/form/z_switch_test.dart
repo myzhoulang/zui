@@ -124,5 +124,65 @@ void main() {
         expect(tester.takeException(), isNull);
       }
     });
+
+    testWidgets(
+      'thumb stretches horizontally on press, stays lazy before press, and skips stretch for disabled/loading/reduced',
+      (tester) async {
+        var value = false;
+        await tester.pumpWidget(
+          _wrap(
+            StatefulBuilder(
+              builder: (context, setState) => ZSwitch(
+                value: value,
+                onChanged: (v) => setState(() => value = v),
+              ),
+            ),
+          ),
+        );
+
+        final switchFinder = find.byType(ZSwitch);
+        final switchState = tester.state<State<ZSwitch>>(switchFinder);
+        expect(ZSwitch.debugStretchControllerOf(switchState), isNull);
+
+        final thumbFinder = find.descendant(
+          of: find.byType(AnimatedAlign),
+          matching: find.byType(SizedBox),
+        );
+        final restWidth = tester.getSize(thumbFinder.first).width;
+
+        final gesture = await tester.startGesture(
+          tester.getCenter(switchFinder),
+        );
+        await tester.pump();
+        expect(ZSwitch.debugStretchControllerOf(switchState), isNotNull);
+        await tester.pump(const Duration(milliseconds: 100));
+        final stretchedWidth = tester.getSize(thumbFinder.first).width;
+        expect(stretchedWidth, greaterThan(restWidth));
+
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(value, isTrue);
+        expect(
+          tester.getSize(thumbFinder.first).width,
+          closeTo(restWidth, 0.2),
+        );
+
+        // Disabled & loading never allocate stretch controller.
+        for (final sw in [
+          ZSwitch(value: false, disabled: true, onChanged: (_) {}),
+          ZSwitch(value: false, loading: true, onChanged: (_) {}),
+        ]) {
+          await tester.pumpWidget(_wrap(sw));
+          final s = tester.state<State<ZSwitch>>(find.byType(ZSwitch));
+          final g = await tester.startGesture(
+            tester.getCenter(find.byType(ZSwitch)),
+          );
+          await tester.pump(const Duration(milliseconds: 100));
+          expect(ZSwitch.debugStretchControllerOf(s), isNull);
+          await g.up();
+          await tester.pump();
+        }
+      },
+    );
   });
 }

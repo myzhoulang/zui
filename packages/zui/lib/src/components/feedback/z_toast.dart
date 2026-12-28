@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/theme/theme.dart';
+import '../../internal/z_motion_primitives.dart';
 
 /// 轻提示类型（对齐 Vant 4 Toast `type`）。
 enum ZToastType { text, loading, success, fail }
@@ -428,32 +429,65 @@ class _ZToastOverlayWidget extends StatefulWidget {
 class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
     with TickerProviderStateMixin {
   late final AnimationController _enterController;
+  late final CurvedAnimation _curvedAnim;
   late final Animation<double> _fadeAnim;
   late final Animation<double> _scaleAnim;
+  final ZMicroShakeController _shakeController = ZMicroShakeController();
   AnimationController? _spinnerController;
   Timer? _dismissTimer;
   int _lastDurationRevision = -1;
+  int _iconReplayRevision = 0;
+  ZToastType? _lastType;
+  bool _lastHadCustomIcon = false;
+  late final bool _initialFailShake;
+  bool _initialized = false;
   bool _dismissing = false;
+  Duration _strokeDelay = Duration.zero;
+  Duration _strokeDuration = Duration.zero;
+  Duration _shakeDelay = Duration.zero;
+
+  ZMotionScheme _motionOf(BuildContext context) =>
+      widget.controller.tokens.motion;
+
+  Duration _containerEnterDuration(ZMotionScheme motion, bool reduced) =>
+      reduced
+          ? Duration.zero
+          : Duration(
+              milliseconds:
+                  math.max(1, (motion.fast.inMilliseconds * 0.8).round()),
+            );
+
+  Duration _strokeAnimDuration(ZMotionScheme motion, bool reduced) => reduced
+      ? Duration.zero
+      : Duration(
+          milliseconds:
+              math.max(1, (motion.normal.inMilliseconds * 0.8).round()),
+        );
 
   @override
   void initState() {
     super.initState();
+    final motion = widget.controller.tokens.motion;
     _enterController = AnimationController(
       vsync: this,
-      duration: ZMotion.fast,
-      reverseDuration: ZMotion.exitFast,
+      duration: _containerEnterDuration(motion, false),
+      reverseDuration: motion.exitFast,
     );
-    final curved = CurvedAnimation(
+    _curvedAnim = CurvedAnimation(
       parent: _enterController,
-      curve: ZMotion.enterCurve,
-      reverseCurve: ZMotion.exitCurve,
+      curve: motion.enter,
+      reverseCurve: motion.exit,
     );
-    _fadeAnim = curved;
-    _scaleAnim = Tween<double>(begin: 0.94, end: 1.0).animate(curved);
+    _fadeAnim = _curvedAnim;
+    _scaleAnim = Tween<double>(begin: 0.94, end: 1.0).animate(_curvedAnim);
 
     widget.controller._onDismissRequest = _startAnimatedDismiss;
     widget.controller._config.addListener(_onConfigChanged);
-    _syncConfig(widget.controller._config.value);
+    final initial = widget.controller._config.value;
+    _lastType = initial.type;
+    _lastHadCustomIcon = initial.icon != null;
+    _initialFailShake = initial.type == ZToastType.fail && initial.icon == null;
+    _syncConfig(initial, isInitial: true);
     unawaited(_enterController.forward());
   }
 
@@ -461,9 +495,34 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
   void didChangeDependencies() {
     super.didChangeDependencies();
     final reduced = ZMotion.isReduced(context);
+    final motion = _motionOf(context);
     _enterController
-      ..duration = reduced ? Duration.zero : ZMotion.fast
-      ..reverseDuration = reduced ? Duration.zero : ZMotion.exitFast;
+      ..duration = _containerEnterDuration(motion, reduced)
+      ..reverseDuration = reduced ? Duration.zero : motion.exitFast;
+    _curvedAnim
+      ..curve = motion.enter
+      ..reverseCurve = motion.exit;
+    _strokeDuration = _strokeAnimDuration(motion, reduced);
+
+    if (!_initialized) {
+      _initialized = true;
+      final config = widget.controller._config.value;
+      _strokeDelay = reduced ? Duration.zero : motion.micro;
+      _shakeDelay = reduced
+          ? Duration.zero
+          : Duration(
+              milliseconds: _strokeDelay.inMilliseconds +
+                  (_strokeDuration.inMilliseconds * 0.7).round(),
+            );
+      if (reduced && !_dismissing) {
+        _enterController.value = 1.0;
+      }
+      if (config.type == ZToastType.fail && config.icon == null) {
+        ZHaptics.lightImpact(context, enabled: motion.hapticsEnabled);
+      }
+      return;
+    }
+
     if (reduced &&
         !_dismissing &&
         _enterController.status == AnimationStatus.forward) {
@@ -473,11 +532,11 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
 
   void _onConfigChanged() {
     if (!mounted) return;
-    _syncConfig(widget.controller._config.value);
+    _syncConfig(widget.controller._config.value, isInitial: false);
     setState(() {});
   }
 
-  void _syncConfig(_ZToastConfig config) {
+  void _syncConfig(_ZToastConfig config, {required bool isInitial}) {
     final needsSpinner = config.type == ZToastType.loading &&
         config.loadingType == ZToastLoadingType.spinner;
     if (needsSpinner) {
@@ -489,6 +548,39 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
       _spinnerController!.stop();
       _spinnerController!.dispose();
       _spinnerController = null;
+    }
+
+    if (!isInitial) {
+      final hasCustomIcon = config.icon != null;
+      final isDefaultFail = config.type == ZToastType.fail && !hasCustomIcon;
+      if (!isDefaultFail) {
+        _shakeController.cancel();
+      }
+      final isStrokeType =
+          config.type == ZToastType.success || config.type == ZToastType.fail;
+      final transitionedToStroke = isStrokeType &&
+          !hasCustomIcon &&
+          (_lastType != config.type || _lastHadCustomIcon);
+      if (transitionedToStroke) {
+        final reduced = ZMotion.isReduced(context);
+        final motion = _motionOf(context);
+        _iconReplayRevision++;
+        _strokeDelay = Duration.zero;
+        _strokeDuration = _strokeAnimDuration(motion, reduced);
+        _shakeDelay = reduced
+            ? Duration.zero
+            : Duration(
+                milliseconds: (_strokeDuration.inMilliseconds * 0.7).round(),
+              );
+        if (isDefaultFail) {
+          if (!reduced) {
+            _shakeController.shake();
+          }
+          ZHaptics.lightImpact(context, enabled: motion.hapticsEnabled);
+        }
+      }
+      _lastType = config.type;
+      _lastHadCustomIcon = hasCustomIcon;
     }
 
     if (config.durationRevision != _lastDurationRevision) {
@@ -530,7 +622,9 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
     if (identical(_activeController, widget.controller)) {
       _activeController = null;
     }
+    _shakeController.dispose();
     _spinnerController?.dispose();
+    _curvedAnim.dispose();
     _enterController.dispose();
     widget.controller._disposeNotifier();
     super.dispose();
@@ -585,9 +679,9 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   AnimatedSwitcher(
-                    duration: ZMotion.resolve(context, ZMotion.fast),
-                    switchInCurve: ZMotion.enterCurve,
-                    switchOutCurve: ZMotion.exitCurve,
+                    duration: ZMotion.resolve(context, _motionOf(context).fast),
+                    switchInCurve: _motionOf(context).enter,
+                    switchOutCurve: _motionOf(context).exit,
                     transitionBuilder: (child, animation) => FadeTransition(
                       opacity: animation,
                       child: ZMotion.shouldAnimateSpatial(context)
@@ -637,12 +731,20 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
               : null,
         ),
         child: AnimatedSize(
-          duration: ZMotion.resolve(context, ZMotion.fast),
-          curve: ZMotion.standardCurve,
+          duration: ZMotion.resolve(context, _motionOf(context).fast),
+          curve: _motionOf(context).standardCurve,
           alignment: Alignment.center,
           child: boxContent,
         ),
       ),
+    );
+
+    final shakenBox = ZMicroShake(
+      controller: _shakeController,
+      playOnMount: _initialFailShake,
+      amplitude: 3.5,
+      delay: _shakeDelay,
+      child: semanticBox,
     );
 
     final toastBox = FadeTransition(
@@ -651,7 +753,7 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
           ? semanticBox
           : ScaleTransition(
               scale: _scaleAnim,
-              child: semanticBox,
+              child: shakenBox,
             ),
     );
 
@@ -677,37 +779,46 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
       ZToastPosition.bottom => Alignment.bottomCenter,
     };
 
-    return Material(
-      type: MaterialType.transparency,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (showBackdrop)
-            Positioned.fill(
-              child: GestureDetector(
-                key: ZToast.overlayKey,
-                behavior: HitTestBehavior.opaque,
-                onTap: config.closeOnClickOverlay
-                    ? () => widget.controller.close()
-                    : null,
-                child: ColoredBox(
-                  color: config.overlay ? t.overlayBg : Colors.transparent,
+    final baseTheme = Theme.of(context);
+    final mergedExtensions = baseTheme.extensions.values
+        .where((ext) => ext is! ZTokens)
+        .toList()
+      ..add(widget.controller.tokens);
+
+    return Theme(
+      data: baseTheme.copyWith(extensions: mergedExtensions),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (showBackdrop)
+              Positioned.fill(
+                child: GestureDetector(
+                  key: ZToast.overlayKey,
+                  behavior: HitTestBehavior.opaque,
+                  onTap: config.closeOnClickOverlay
+                      ? () => widget.controller.close()
+                      : null,
+                  child: ColoredBox(
+                    color: config.overlay ? t.overlayBg : Colors.transparent,
+                  ),
+                ),
+              ),
+            Padding(
+              padding: EdgeInsets.only(bottom: viewInsetsBottom),
+              child: SafeArea(
+                child: Padding(
+                  padding: positionPadding,
+                  child: Align(
+                    alignment: alignment,
+                    child: interactiveToast,
+                  ),
                 ),
               ),
             ),
-          Padding(
-            padding: EdgeInsets.only(bottom: viewInsetsBottom),
-            child: SafeArea(
-              child: Padding(
-                padding: positionPadding,
-                child: Align(
-                  alignment: alignment,
-                  child: interactiveToast,
-                ),
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -740,15 +851,19 @@ class _ZToastOverlayWidgetState extends State<_ZToastOverlayWidget>
                 color: t.iconColor,
               ),
             ),
-      ZToastType.success => Icon(
-          Icons.check_rounded,
-          size: t.iconSize,
+      ZToastType.success => ZStrokePathIcon.check(
           color: t.iconColor,
+          size: t.iconSize,
+          duration: _strokeDuration,
+          delay: _strokeDelay,
+          replayKey: _iconReplayRevision,
         ),
-      ZToastType.fail => Icon(
-          Icons.close_rounded,
-          size: t.iconSize,
+      ZToastType.fail => ZStrokePathIcon.cross(
           color: t.iconColor,
+          size: t.iconSize,
+          duration: _strokeDuration,
+          delay: _strokeDelay,
+          replayKey: _iconReplayRevision,
         ),
       ZToastType.text => const SizedBox.shrink(),
     };

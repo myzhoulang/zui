@@ -48,6 +48,21 @@ class ZStepTimeline extends StatelessWidget {
   final ZStepTimelineDirection direction;
   final ValueChanged<int>? onStepTap;
 
+  /// 测试辅助：当前激活节点脉冲容器键。
+  @visibleForTesting
+  static const Key activeBeaconKey = ValueKey<String>(
+    'z_step_timeline_active_beacon',
+  );
+
+  /// 测试辅助：返回指定 [_ZStepActiveBeacon] 状态的懒加载 [AnimationController]。
+  @visibleForTesting
+  static AnimationController? debugBeaconControllerOf(State state) {
+    if (state is _ZStepActiveBeaconState) {
+      return state._controller;
+    }
+    return null;
+  }
+
   ZStepStatus _resolveStatus(int index, ZStepItem item) {
     if (item.status != null) return item.status!;
     if (index < currentStep) return ZStepStatus.completed;
@@ -113,8 +128,8 @@ class ZStepTimeline extends StatelessWidget {
                       alignment: Alignment.topCenter,
                       child: TweenAnimationBuilder<Color?>(
                         tween: ColorTween(end: lineColor),
-                        duration: ZMotion.resolve(context, ZMotion.normal),
-                        curve: ZMotion.effectsCurve,
+                        duration: ZMotion.duration(context, (m) => m.normal),
+                        curve: ZMotion.curve(context, (m) => m.effects),
                         builder: (context, color, _) => SizedBox(
                           width: t.lineThickness,
                           height: double.infinity,
@@ -240,8 +255,8 @@ class ZStepTimeline extends StatelessWidget {
                       ? const SizedBox.shrink()
                       : TweenAnimationBuilder<Color?>(
                           tween: ColorTween(end: leftColor),
-                          duration: ZMotion.resolve(context, ZMotion.normal),
-                          curve: ZMotion.effectsCurve,
+                          duration: ZMotion.duration(context, (m) => m.normal),
+                          curve: ZMotion.curve(context, (m) => m.effects),
                           builder: (context, color, _) => SizedBox(
                             height: t.lineThickness,
                             child: ColoredBox(color: color ?? leftColor),
@@ -254,8 +269,8 @@ class ZStepTimeline extends StatelessWidget {
                       ? const SizedBox.shrink()
                       : TweenAnimationBuilder<Color?>(
                           tween: ColorTween(end: rightColor),
-                          duration: ZMotion.resolve(context, ZMotion.normal),
-                          curve: ZMotion.effectsCurve,
+                          duration: ZMotion.duration(context, (m) => m.normal),
+                          curve: ZMotion.curve(context, (m) => m.effects),
                           builder: (context, color, _) => SizedBox(
                             height: t.lineThickness,
                             child: ColoredBox(color: color ?? rightColor),
@@ -361,24 +376,12 @@ class ZStepTimeline extends StatelessWidget {
             ),
           ),
         ),
-      ZStepStatus.active => DecoratedBox(
-          decoration: BoxDecoration(
-            color: t.activeNodeRingColor,
-            shape: BoxShape.circle,
-          ),
-          child: SizedBox(
-            width: t.activeNodeSize,
-            height: t.activeNodeSize,
-            child: Center(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: t.activeNodeColor,
-                  shape: BoxShape.circle,
-                ),
-                child: SizedBox(width: t.dotSize, height: t.dotSize),
-              ),
-            ),
-          ),
+      ZStepStatus.active => _ZStepActiveBeacon(
+          key: ZStepTimeline.activeBeaconKey,
+          activeNodeSize: t.activeNodeSize,
+          dotSize: t.dotSize,
+          ringColor: t.activeNodeRingColor,
+          dotColor: t.activeNodeColor,
         ),
       ZStepStatus.pending => DecoratedBox(
           decoration: BoxDecoration(
@@ -412,9 +415,9 @@ class ZStepTimeline extends StatelessWidget {
     };
 
     return AnimatedSwitcher(
-      duration: ZMotion.resolve(context, ZMotion.fast),
-      switchInCurve: ZMotion.enterCurve,
-      switchOutCurve: ZMotion.exitCurve,
+      duration: ZMotion.duration(context, (m) => m.fast),
+      switchInCurve: ZMotion.curve(context, (m) => m.enter),
+      switchOutCurve: ZMotion.curve(context, (m) => m.exit),
       transitionBuilder: (child, animation) => FadeTransition(
         opacity: animation,
         child: ZMotion.shouldAnimateSpatial(context)
@@ -427,6 +430,156 @@ class ZStepTimeline extends StatelessWidget {
       child: KeyedSubtree(
         key: ValueKey<ZStepStatus>(status),
         child: node,
+      ),
+    );
+  }
+}
+
+class _ZStepActiveBeacon extends StatefulWidget {
+  const _ZStepActiveBeacon({
+    super.key,
+    required this.activeNodeSize,
+    required this.dotSize,
+    required this.ringColor,
+    required this.dotColor,
+  });
+
+  final double activeNodeSize;
+  final double dotSize;
+  final Color ringColor;
+  final Color dotColor;
+
+  @override
+  State<_ZStepActiveBeacon> createState() => _ZStepActiveBeaconState();
+}
+
+class _ZStepActiveBeaconState extends State<_ZStepActiveBeacon>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _controller;
+  bool _animating = false;
+
+  void _syncTicker() {
+    // 兼容 pubspec.yaml 声明的 Flutter >=3.27.0（TickerMode.valuesOf 在 3.35+ 才提供）。
+    // ignore: deprecated_member_use
+    final enabled = TickerMode.of(context);
+    final reduced = ZMotion.isReduced(context);
+    final period = ZMotion.of(context).pulse;
+    final shouldRun = enabled && !reduced && period > Duration.zero;
+
+    if (!shouldRun) {
+      _animating = false;
+      final controller = _controller;
+      if (controller != null) {
+        if (controller.isAnimating) {
+          controller.stop();
+        }
+        controller.value = 0.0;
+      }
+      return;
+    }
+
+    _animating = true;
+    final controller = _controller ??= AnimationController(
+      vsync: this,
+      duration: period,
+    );
+    final periodChanged = controller.duration != period;
+    if (periodChanged) {
+      controller.duration = period;
+    }
+    if (!controller.isAnimating || periodChanged) {
+      controller.repeat(period: period);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncTicker();
+  }
+
+  @override
+  void didUpdateWidget(_ZStepActiveBeacon oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncTicker();
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pulseBaseSize = widget.dotSize + 2.0;
+    final ring = DecoratedBox(
+      decoration: BoxDecoration(
+        color: widget.ringColor,
+        shape: BoxShape.circle,
+      ),
+      child: SizedBox(
+        width: widget.activeNodeSize,
+        height: widget.activeNodeSize,
+      ),
+    );
+    final dot = DecoratedBox(
+      decoration: BoxDecoration(
+        color: widget.dotColor,
+        shape: BoxShape.circle,
+      ),
+      child: SizedBox(width: widget.dotSize, height: widget.dotSize),
+    );
+
+    final controller = _controller;
+    if (controller == null || !_animating) {
+      return RepaintBoundary(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: widget.ringColor,
+            shape: BoxShape.circle,
+          ),
+          child: SizedBox(
+            width: widget.activeNodeSize,
+            height: widget.activeNodeSize,
+            child: Center(child: dot),
+          ),
+        ),
+      );
+    }
+
+    return RepaintBoundary(
+      child: SizedBox.square(
+        dimension: widget.activeNodeSize,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            ring,
+            AnimatedBuilder(
+              animation: controller,
+              builder: (context, child) {
+                final t = Curves.easeOut.transform(controller.value);
+                final scale = 1.0 + 0.8 * t;
+                final opacity = 0.45 * (1.0 - t);
+                return Opacity(
+                  opacity: opacity,
+                  child: Transform.scale(
+                    scale: scale,
+                    child: child,
+                  ),
+                );
+              },
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: widget.dotColor,
+                  shape: BoxShape.circle,
+                ),
+                child: SizedBox(width: pulseBaseSize, height: pulseBaseSize),
+              ),
+            ),
+            dot,
+          ],
+        ),
       ),
     );
   }

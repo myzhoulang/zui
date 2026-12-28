@@ -1111,5 +1111,120 @@ void main() {
       expect(neg, closeTo(-pos, 0.0001));
       expect(ZMotion.rubberBand(500, 200), greaterThan(pos));
     });
+
+    test(
+        'ZMotionScheme exposes micro, pulse, and hapticsEnabled defaults and equality',
+        () {
+      expect(ZMotionScheme.standard.micro, const Duration(milliseconds: 80));
+      expect(ZMotionScheme.standard.pulse, const Duration(milliseconds: 1700));
+      expect(ZMotionScheme.standard.hapticsEnabled, isTrue);
+
+      expect(ZMotionScheme.expressive.micro, const Duration(milliseconds: 80));
+      expect(
+        ZMotionScheme.expressive.pulse,
+        const Duration(milliseconds: 1700),
+      );
+      expect(ZMotionScheme.expressive.hapticsEnabled, isTrue);
+
+      final diffMicro = ZMotionScheme.standard.copyWith(
+        micro: const Duration(milliseconds: 60),
+      );
+      final diffPulse = ZMotionScheme.standard.copyWith(
+        pulse: const Duration(milliseconds: 2200),
+      );
+      final diffHaptics = ZMotionScheme.standard.copyWith(
+        hapticsEnabled: false,
+      );
+
+      expect(diffMicro.micro, const Duration(milliseconds: 60));
+      expect(diffMicro, isNot(equals(ZMotionScheme.standard)));
+      expect(
+        diffMicro.hashCode,
+        isNot(equals(ZMotionScheme.standard.hashCode)),
+      );
+
+      expect(diffPulse.pulse, const Duration(milliseconds: 2200));
+      expect(diffPulse, isNot(equals(ZMotionScheme.standard)));
+      expect(
+        diffPulse.hashCode,
+        isNot(equals(ZMotionScheme.standard.hashCode)),
+      );
+
+      expect(diffHaptics.hapticsEnabled, isFalse);
+      expect(diffHaptics, isNot(equals(ZMotionScheme.standard)));
+      expect(
+        diffHaptics.hashCode,
+        isNot(equals(ZMotionScheme.standard.hashCode)),
+      );
+
+      expect(
+        ZMotionScheme.standard.copyWith(),
+        equals(ZMotionScheme.standard),
+      );
+      expect(
+        ZMotionScheme.standard.copyWith().hashCode,
+        equals(ZMotionScheme.standard.hashCode),
+      );
+    });
+
+    testWidgets(
+        'ZMotion.duration and ZMotion.curve read injected scheme and respect disableAnimations',
+        (tester) async {
+      final customScheme = ZMotionScheme.standard.copyWith(
+        micro: const Duration(milliseconds: 65),
+        pulse: const Duration(milliseconds: 2100),
+        enter: Curves.bounceOut,
+      );
+      final tokens = ZTokens.fromPrimary(
+        const Color(0xFF1EAD6F),
+        motion: customScheme,
+      );
+
+      late Duration microDuration;
+      late Duration pulseDuration;
+      late Curve enterCurve;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: tokens.toMaterialTheme(),
+          home: MediaQuery(
+            data: const MediaQueryData(disableAnimations: false),
+            child: Builder(
+              builder: (context) {
+                microDuration = ZMotion.duration(context, (m) => m.micro);
+                pulseDuration = ZMotion.duration(context, (m) => m.pulse);
+                enterCurve = ZMotion.curve(context, (m) => m.enter);
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        ),
+      );
+
+      expect(microDuration, const Duration(milliseconds: 65));
+      expect(pulseDuration, const Duration(milliseconds: 2100));
+      expect(enterCurve, Curves.bounceOut);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: tokens.toMaterialTheme(),
+          home: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: Builder(
+              builder: (context) {
+                microDuration = ZMotion.duration(context, (m) => m.micro);
+                pulseDuration = ZMotion.duration(context, (m) => m.pulse);
+                enterCurve = ZMotion.curve(context, (m) => m.enter);
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        ),
+      );
+
+      expect(microDuration, Duration.zero);
+      expect(pulseDuration, Duration.zero);
+      expect(enterCurve, Curves.bounceOut);
+    });
   });
 }

@@ -188,4 +188,157 @@ void main() {
       closeTo(80, 0.5),
     );
   });
+
+  testWidgets(
+      'collapseAndDismiss smoothly shrinks height to 0 and resolves future',
+      (tester) async {
+    final controller = ZSwipeCellController();
+    addTearDown(controller.dispose);
+    var dismissed = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ZTokens.fromPrimary(const Color(0xFF1EAD6F)).toMaterialTheme(),
+        home: Scaffold(
+          body: ZSwipeCell(
+            controller: controller,
+            rightActions: [
+              ZSwipeAction(
+                label: '删除',
+                tone: ZSwipeActionTone.danger,
+                onPressed: () {},
+              ),
+            ],
+            child: const SizedBox(
+              height: 60,
+              width: double.infinity,
+              child: Text('待删除行'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final initialHeight = tester.getSize(find.byType(ZSwipeCell)).height;
+    expect(initialHeight, closeTo(60, 1.0));
+
+    final future =
+        controller.collapseAndDismiss().then((_) => dismissed = true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final midHeight = tester.getSize(find.byType(ZSwipeCell)).height;
+    expect(midHeight, lessThan(initialHeight));
+    expect(midHeight, greaterThan(0.0));
+    expect(dismissed, isFalse);
+
+    await tester.pumpAndSettle();
+    await future;
+    expect(dismissed, isTrue);
+    expect(tester.getSize(find.byType(ZSwipeCell)).height, 0.0);
+
+    // Reduced motion resolves immediately.
+    final reducedCtrl = ZSwipeCellController();
+    addTearDown(reducedCtrl.dispose);
+    var reducedDone = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ZTokens.fromPrimary(const Color(0xFF1EAD6F)).toMaterialTheme(),
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: Scaffold(
+            body: ZSwipeCell(
+              controller: reducedCtrl,
+              child: const SizedBox(height: 60, child: Text('无动效行')),
+            ),
+          ),
+        ),
+      ),
+    );
+    final rf = reducedCtrl.collapseAndDismiss().then((_) => reducedDone = true);
+    await tester.pump();
+    await rf;
+    expect(reducedDone, isTrue);
+    expect(tester.getSize(find.byType(ZSwipeCell)).height, 0.0);
+  });
+
+  testWidgets(
+    'removing collapsed row without key resets reused state for next item and preserves child State on collapse start',
+    (tester) async {
+      final ctrlA = ZSwipeCellController();
+      final ctrlB = ZSwipeCellController();
+      addTearDown(ctrlA.dispose);
+      addTearDown(ctrlB.dispose);
+      var items = <(String, ZSwipeCellController)>[
+        ('行A', ctrlA),
+        ('行B', ctrlB),
+      ];
+      late StateSetter setHostState;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ZTokens.fromPrimary(const Color(0xFF1EAD6F)).toMaterialTheme(),
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                setHostState = setState;
+                return Column(
+                  children: [
+                    for (final (label, ctrl) in items)
+                      ZSwipeCell(
+                        controller: ctrl,
+                        child: _KeepAliveProbe(label: label),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      final firstProbe = tester
+          .state<_KeepAliveProbeState>(find.byType(_KeepAliveProbe).first);
+      firstProbe.markDirty();
+      await tester.pump();
+      expect(find.text('行A:marked'), findsOneWidget);
+
+      final f = ctrlA.collapseAndDismiss();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      // Child State survived wrapping into collapse AnimatedBuilder.
+      expect(find.text('行A:marked'), findsOneWidget);
+
+      await tester.pumpAndSettle();
+      await f;
+
+      setHostState(() {
+        items = <(String, ZSwipeCellController)>[('行B', ctrlB)];
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('行B:clean'), findsOneWidget);
+      expect(tester.getSize(find.byType(ZSwipeCell)).height, greaterThan(0.0));
+    },
+  );
+}
+
+class _KeepAliveProbe extends StatefulWidget {
+  const _KeepAliveProbe({required this.label});
+  final String label;
+
+  @override
+  State<_KeepAliveProbe> createState() => _KeepAliveProbeState();
+}
+
+class _KeepAliveProbeState extends State<_KeepAliveProbe> {
+  bool marked = false;
+
+  void markDirty() => setState(() => marked = true);
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 52,
+      width: double.infinity,
+      child: Text('${widget.label}:${marked ? 'marked' : 'clean'}'),
+    );
+  }
 }

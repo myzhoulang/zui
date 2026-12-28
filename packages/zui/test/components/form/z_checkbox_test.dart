@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zui/src/internal/z_motion_primitives.dart';
 import 'package:zui/src/internal/z_pressable.dart';
 import 'package:zui/zui.dart';
 
@@ -75,7 +76,13 @@ void main() {
         ),
       );
 
-      expect(find.byIcon(Icons.remove), findsOneWidget);
+      final dashIcon = tester.widget<ZStrokePathIcon>(
+        find.descendant(
+          of: find.byType(ZCheckbox).first,
+          matching: find.byType(ZStrokePathIcon),
+        ),
+      );
+      expect(dashIcon.preset, ZStrokePathPreset.dash);
       final firstSize = tester.getSize(find.byType(ZCheckbox).first);
       expect(firstSize.width, greaterThanOrEqualTo(44));
       expect(firstSize.height, greaterThanOrEqualTo(44));
@@ -96,7 +103,9 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        final icon = tester.widget<Icon>(find.byIcon(Icons.check));
+        final icon =
+            tester.widget<ZStrokePathIcon>(find.byType(ZStrokePathIcon));
+        expect(icon.preset, ZStrokePathPreset.check);
         expect(
           icon.color,
           ZTokens.contrastOn(tokens.primary),
@@ -238,6 +247,49 @@ void main() {
 
         await gesture.up();
         await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets(
+      'strokes check path only on interactive toggle, stays lazy on mount, and snaps under disableAnimations',
+      (tester) async {
+        var value = true;
+        late StateSetter setHostState;
+        await tester.pumpWidget(
+          _wrap(
+            StatefulBuilder(
+              builder: (context, setState) {
+                setHostState = setState;
+                return ZCheckbox(
+                  value: value,
+                  onChanged: (v) => setState(() => value = v),
+                );
+              },
+            ),
+          ),
+        );
+
+        // Initial checked mount allocates 0 stroke controllers.
+        final initialState =
+            tester.state<State<ZStrokePathIcon>>(find.byType(ZStrokePathIcon));
+        expect(
+          ZStrokePathIcon.debugAnimationControllerOf(initialState),
+          isNull,
+        );
+
+        // Uncheck then re-check triggers stroke animation.
+        setHostState(() => value = false);
+        await tester.pumpAndSettle();
+        setHostState(() => value = true);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        final toggledState =
+            tester.state<State<ZStrokePathIcon>>(find.byType(ZStrokePathIcon));
+        final mid = ZStrokePathIcon.debugProgressOf(toggledState);
+        expect(mid, greaterThan(0.0));
+        expect(mid, lessThan(1.0));
+        await tester.pumpAndSettle();
+        expect(ZStrokePathIcon.debugProgressOf(toggledState), 1.0);
       },
     );
   });

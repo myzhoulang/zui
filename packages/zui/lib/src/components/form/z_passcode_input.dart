@@ -209,12 +209,15 @@ class _ZPasscodeInputState extends State<ZPasscodeInput>
 
   void _triggerShake() {
     if (!mounted || !ZMotion.shouldAnimateSpatial(context)) return;
+    final duration = ZMotion.duration(context, (m) => m.normal);
     final created = _shakeController == null;
     final controller = _shakeController ??= AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 260),
+      duration: duration,
     );
-    controller.forward(from: 0.0);
+    controller
+      ..duration = duration
+      ..forward(from: 0.0);
     if (created) {
       setState(() {});
     }
@@ -493,8 +496,8 @@ class _ZPasscodeInputState extends State<ZPasscodeInput>
         (hasError || showActiveFocus) ? t.focusedBorderWidth : t.borderWidth;
 
     return AnimatedContainer(
-      duration: ZMotion.resolve(context, ZMotion.fast),
-      curve: ZMotion.effectsCurve,
+      duration: ZMotion.duration(context, (m) => m.fast),
+      curve: ZMotion.curve(context, (m) => m.effects),
       decoration: BoxDecoration(
         color: disabled ? t.disabledBg : t.cellBg,
         borderRadius: BorderRadius.circular(t.cellRadius),
@@ -551,8 +554,8 @@ class _ZPasscodeInputState extends State<ZPasscodeInput>
         (hasError || isActive) ? t.focusedBorderWidth : t.borderWidth;
 
     return AnimatedContainer(
-      duration: ZMotion.resolve(context, ZMotion.fast),
-      curve: ZMotion.effectsCurve,
+      duration: ZMotion.duration(context, (m) => m.fast),
+      curve: ZMotion.curve(context, (m) => m.effects),
       decoration: BoxDecoration(
         color: disabled ? t.disabledBg : t.cellBg,
         borderRadius: BorderRadius.circular(t.cellRadius),
@@ -626,9 +629,9 @@ class _ZPasscodeInputState extends State<ZPasscodeInput>
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: ZSpacing.s1),
           child: AnimatedSwitcher(
-            duration: ZMotion.resolve(context, ZMotion.fast),
-            switchInCurve: ZMotion.enterCurve,
-            switchOutCurve: ZMotion.exitCurve,
+            duration: ZMotion.duration(context, (m) => m.fast),
+            switchInCurve: ZMotion.curve(context, (m) => m.enter),
+            switchOutCurve: ZMotion.curve(context, (m) => m.exit),
             transitionBuilder: (child, animation) => FadeTransition(
               opacity: animation,
               child: ZMotion.shouldAnimateSpatial(context)

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/theme.dart';
 import '../../internal/z_focus_traversal.dart';
+import '../../internal/z_motion_primitives.dart';
 import '../../internal/z_pressable.dart';
 import 'z_form.dart';
 
@@ -11,7 +12,7 @@ enum ZCheckboxShape { rounded, circle }
 /// 跨端通用复选框组件（1A 轻盈留白 + 2B 三端统一按压反馈）。
 /// 支持半选态（[indeterminate]）、禁用态、主/副文案及 ≥ 44×44 触控热区。
 /// 仅引用组件层 tokens（`context.zTokens.checkbox`）。
-class ZCheckbox extends StatelessWidget {
+class ZCheckbox extends StatefulWidget {
   const ZCheckbox({
     super.key,
     required this.value,
@@ -34,65 +35,97 @@ class ZCheckbox extends StatelessWidget {
   final Widget? labelWidget;
 
   @override
+  State<ZCheckbox> createState() => _ZCheckboxState();
+}
+
+class _ZCheckboxState extends State<ZCheckbox> {
+  bool _animateStroke = false;
+  int _replayKey = 0;
+
+  @override
+  void didUpdateWidget(ZCheckbox oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final wasFilled = oldWidget.value || oldWidget.indeterminate;
+    final isFilled = widget.value || widget.indeterminate;
+    if (!widget.disabled &&
+        isFilled &&
+        (!wasFilled || oldWidget.indeterminate != widget.indeterminate)) {
+      _animateStroke = true;
+      _replayKey++;
+    } else if (widget.disabled || !isFilled) {
+      _animateStroke = false;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final t = context.zTokens.checkbox;
-    final interactive = !disabled && onChanged != null;
-    final isFilled = value || indeterminate;
+    final interactive = !widget.disabled && widget.onChanged != null;
+    final isFilled = widget.value || widget.indeterminate;
 
-    final bgColor = disabled
+    final bgColor = widget.disabled
         ? (isFilled ? t.disabledBorder : t.disabledBg)
         : (isFilled ? t.checkedBg : t.uncheckedBg);
-    final borderColor = disabled
+    final borderColor = widget.disabled
         ? t.disabledBorder
         : (isFilled ? t.checkedBorder : t.uncheckedBorder);
-    final iconColor = disabled ? t.disabledIconColor : t.checkedIconColor;
-    final labelColor = disabled ? t.disabledLabelColor : t.labelColor;
-    final descColor = disabled ? t.disabledLabelColor : t.descriptionColor;
+    final iconColor =
+        widget.disabled ? t.disabledIconColor : t.checkedIconColor;
+    final labelColor = widget.disabled ? t.disabledLabelColor : t.labelColor;
+    final descColor =
+        widget.disabled ? t.disabledLabelColor : t.descriptionColor;
+    final fastDuration = ZMotion.duration(context, (m) => m.fast);
 
     final box = AnimatedContainer(
-      duration: ZMotion.resolve(context, ZMotion.fast),
-      curve: ZMotion.effectsCurve,
+      duration: fastDuration,
+      curve: ZMotion.curve(context, (m) => m.effects),
       width: t.boxSize,
       height: t.boxSize,
       decoration: BoxDecoration(
         color: bgColor,
-        borderRadius: shape == ZCheckboxShape.circle
+        borderRadius: widget.shape == ZCheckboxShape.circle
             ? null
             : BorderRadius.circular(t.radius),
-        shape: shape == ZCheckboxShape.circle
+        shape: widget.shape == ZCheckboxShape.circle
             ? BoxShape.circle
             : BoxShape.rectangle,
         border: Border.all(color: borderColor, width: t.borderWidth),
       ),
       child: AnimatedSwitcher(
-        duration: ZMotion.resolve(context, ZMotion.fast),
-        switchInCurve: ZMotion.enterCurve,
-        switchOutCurve: ZMotion.exitCurve,
+        duration: fastDuration,
+        switchInCurve: ZMotion.curve(context, (m) => m.enter),
+        switchOutCurve: ZMotion.curve(context, (m) => m.exit),
         transitionBuilder: (child, animation) => FadeTransition(
           opacity: animation,
-          child: ZMotion.shouldAnimateSpatial(context)
-              ? ScaleTransition(
-                  scale: animation.drive(Tween<double>(begin: 0.5, end: 1.0)),
-                  child: child,
-                )
-              : child,
+          child: child,
         ),
         child: isFilled
             ? Center(
                 key: ValueKey<String>(
-                  indeterminate ? 'indeterminate' : 'checked',
+                  widget.indeterminate ? 'indeterminate' : 'checked',
                 ),
-                child: Icon(
-                  indeterminate ? Icons.remove : Icons.check,
-                  size: t.iconSize,
-                  color: iconColor,
-                ),
+                child: widget.indeterminate
+                    ? ZStrokePathIcon.dash(
+                        color: iconColor,
+                        size: t.iconSize,
+                        animate: _animateStroke,
+                        duration: fastDuration,
+                        replayKey: _replayKey,
+                      )
+                    : ZStrokePathIcon.check(
+                        color: iconColor,
+                        size: t.iconSize,
+                        animate: _animateStroke,
+                        duration: fastDuration,
+                        replayKey: _replayKey,
+                      ),
               )
             : const SizedBox.shrink(key: ValueKey<String>('empty')),
       ),
     );
 
-    final hasText = labelWidget != null || (label != null && label!.isNotEmpty);
+    final hasText = widget.labelWidget != null ||
+        (widget.label != null && widget.label!.isNotEmpty);
 
     final content = hasText
         ? Row(
@@ -106,17 +139,18 @@ class ZCheckbox extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    labelWidget ??
+                    widget.labelWidget ??
                         Text(
-                          label!,
+                          widget.label!,
                           textHeightBehavior:
                               ZTextStyles.defaultTextHeightBehavior,
                           style: ZTextStyles.body.copyWith(color: labelColor),
                         ),
-                    if (description != null && description!.isNotEmpty) ...[
+                    if (widget.description != null &&
+                        widget.description!.isNotEmpty) ...[
                       const SizedBox(height: ZSpacing.s1 / 2),
                       Text(
-                        description!,
+                        widget.description!,
                         textHeightBehavior:
                             ZTextStyles.defaultTextHeightBehavior,
                         style: ZTextStyles.caption.copyWith(color: descColor),
@@ -130,12 +164,17 @@ class ZCheckbox extends StatelessWidget {
         : box;
 
     return Semantics(
-      checked: value,
+      checked: widget.value,
       enabled: interactive,
-      label: label,
+      label: widget.label,
       child: ZPressable(
         disabled: !interactive,
-        onTap: interactive ? () => onChanged!(!value) : null,
+        onTap: interactive
+            ? () {
+                ZHaptics.selectionClick(context);
+                widget.onChanged!(!widget.value);
+              }
+            : null,
         minWidth: t.minTouchTarget,
         minHeight: t.minTouchTarget,
         pressedOpacity: 0.78,

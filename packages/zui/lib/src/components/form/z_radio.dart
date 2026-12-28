@@ -42,8 +42,8 @@ class ZRadio<T> extends StatelessWidget {
     final descColor = disabled ? t.disabledLabelColor : t.descriptionColor;
 
     final ring = AnimatedContainer(
-      duration: ZMotion.resolve(context, ZMotion.fast),
-      curve: ZMotion.effectsCurve,
+      duration: ZMotion.duration(context, (m) => m.fast),
+      curve: ZMotion.curve(context, (m) => m.effects),
       width: t.outerSize,
       height: t.outerSize,
       decoration: BoxDecoration(
@@ -54,8 +54,8 @@ class ZRadio<T> extends StatelessWidget {
       child: Center(
         child: AnimatedScale(
           scale: selected ? 1.0 : 0.0,
-          duration: ZMotion.resolve(context, ZMotion.fast),
-          curve: selected ? ZMotion.enterCurve : ZMotion.exitCurve,
+          duration: ZMotion.duration(context, (m) => m.fast),
+          curve: ZMotion.curve(context, (m) => selected ? m.enter : m.exit),
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: dotColor,

@@ -119,12 +119,15 @@ class _ZTabBarTileState extends State<_ZTabBarTile>
     if (!oldWidget.active &&
         widget.active &&
         ZMotion.shouldAnimateSpatial(context)) {
+      final duration = ZMotion.duration(context, (m) => m.fast);
       final controller = _bounceController ??= AnimationController(
         vsync: this,
-        duration: const Duration(milliseconds: 180),
+        duration: duration,
       );
       _bounceScale ??= controller.drive(_bounceTween);
-      controller.forward(from: 0.0);
+      controller
+        ..duration = duration
+        ..forward(from: 0.0);
     }
   }
 

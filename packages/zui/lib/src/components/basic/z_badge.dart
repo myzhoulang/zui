@@ -51,7 +51,7 @@ class ZBadge extends StatefulWidget {
   State<ZBadge> createState() => _ZBadgeState();
 }
 
-enum _ZBadgeAnimMode { none, show, hide, pulse }
+enum _ZBadgeAnimMode { none, show, hide, pulse, roll }
 
 class _ZBadgeState extends State<ZBadge> with SingleTickerProviderStateMixin {
   static final Animatable<double> _pulseTween = TweenSequence<double>([
@@ -63,7 +63,12 @@ class _ZBadgeState extends State<ZBadge> with SingleTickerProviderStateMixin {
   _ZBadgeAnimMode _mode = _ZBadgeAnimMode.none;
   bool _isVisuallyShown = false;
   String? _cachedText;
+  String? _previousText;
+  int _rollDirection = 1;
   bool _cachedDot = false;
+
+  bool _isCountMode(ZBadge w) =>
+      !w.dot && (w.content == null || w.content!.isEmpty) && w.count != null;
 
   String? _resolveText(ZBadge w) {
     if (w.dot) return null;
@@ -91,8 +96,8 @@ class _ZBadgeState extends State<ZBadge> with SingleTickerProviderStateMixin {
   AnimationController _ensureController() {
     return _controller ??= AnimationController(
       vsync: this,
-      duration: ZMotion.fast,
-      reverseDuration: ZMotion.exitFast,
+      duration: ZMotion.duration(context, (m) => m.fast),
+      reverseDuration: ZMotion.duration(context, (m) => m.exitFast),
     )..addStatusListener(_handleStatus);
   }
 
@@ -101,12 +106,17 @@ class _ZBadgeState extends State<ZBadge> with SingleTickerProviderStateMixin {
     if (_mode == _ZBadgeAnimMode.hide && status == AnimationStatus.dismissed) {
       setState(() {
         _isVisuallyShown = false;
+        _previousText = null;
         _mode = _ZBadgeAnimMode.none;
       });
     } else if ((_mode == _ZBadgeAnimMode.show ||
-            _mode == _ZBadgeAnimMode.pulse) &&
+            _mode == _ZBadgeAnimMode.pulse ||
+            _mode == _ZBadgeAnimMode.roll) &&
         status == AnimationStatus.completed) {
-      setState(() => _mode = _ZBadgeAnimMode.none);
+      setState(() {
+        _previousText = null;
+        _mode = _ZBadgeAnimMode.none;
+      });
     }
   }
 
@@ -120,6 +130,7 @@ class _ZBadgeState extends State<ZBadge> with SingleTickerProviderStateMixin {
       final showNow = _shouldShow(widget, text);
       _controller!.stop();
       _mode = _ZBadgeAnimMode.none;
+      _previousText = null;
       _isVisuallyShown = showNow;
       if (showNow) {
         _cachedText = text;
@@ -136,40 +147,54 @@ class _ZBadgeState extends State<ZBadge> with SingleTickerProviderStateMixin {
     final wasShown = _shouldShow(oldWidget, oldText);
     final isNowShown = _shouldShow(widget, newText);
     final reduced = ZMotion.isReduced(context);
+    final enterDur = ZMotion.duration(context, (m) => m.fast);
+    final exitDur = ZMotion.duration(context, (m) => m.exitFast);
 
     if (!wasShown && isNowShown) {
       _cachedText = newText;
+      _previousText = null;
       _cachedDot = widget.dot;
       _isVisuallyShown = true;
-      if (reduced) {
+      if (reduced || enterDur <= Duration.zero) {
         _controller?.stop();
         _mode = _ZBadgeAnimMode.none;
       } else {
         _mode = _ZBadgeAnimMode.show;
         final controller = _ensureController()
-          ..duration = ZMotion.fast
-          ..reverseDuration = ZMotion.exitFast;
+          ..duration = enterDur
+          ..reverseDuration = exitDur;
         controller.forward(from: 0.0);
       }
     } else if (wasShown && !isNowShown) {
-      if (reduced) {
+      _previousText = null;
+      if (reduced || exitDur <= Duration.zero) {
         _controller?.stop();
         _mode = _ZBadgeAnimMode.none;
         _isVisuallyShown = false;
       } else {
         _mode = _ZBadgeAnimMode.hide;
         final controller = _ensureController()
-          ..duration = ZMotion.fast
-          ..reverseDuration = ZMotion.exitFast;
+          ..duration = enterDur
+          ..reverseDuration = exitDur;
         controller.reverse(from: 1.0);
       }
     } else if (wasShown && isNowShown) {
       _cachedText = newText;
       _cachedDot = widget.dot;
-      if (oldText != newText && !reduced) {
-        _mode = _ZBadgeAnimMode.pulse;
+      if (oldText != newText && !reduced && enterDur > Duration.zero) {
+        if (_isCountMode(oldWidget) &&
+            _isCountMode(widget) &&
+            oldWidget.count != widget.count) {
+          _previousText = oldText;
+          _rollDirection = widget.count! > oldWidget.count! ? 1 : -1;
+          _mode = _ZBadgeAnimMode.roll;
+        } else {
+          _previousText = null;
+          _mode = _ZBadgeAnimMode.pulse;
+        }
         final controller = _ensureController()
-          ..duration = const Duration(milliseconds: 160);
+          ..duration = enterDur
+          ..reverseDuration = exitDur;
         controller.forward(from: 0.0);
       }
     }
@@ -209,6 +234,16 @@ class _ZBadgeState extends State<ZBadge> with SingleTickerProviderStateMixin {
     }
 
     final (bg, fg) = _colors(t);
+    final textStyle = ZTextStyles.tag.copyWith(
+      color: fg,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final controller = _controller;
+    final isRolling = _mode == _ZBadgeAnimMode.roll &&
+        controller != null &&
+        _previousText != null &&
+        !ZMotion.isReduced(context);
+
     final Widget badgeWidget = useDot
         ? Container(
             width: t.dotSize,
@@ -235,16 +270,66 @@ class _ZBadgeState extends State<ZBadge> with SingleTickerProviderStateMixin {
                   ? Border.all(color: t.borderColor, width: 1)
                   : null,
             ),
-            child: Text(
-              text!,
-              maxLines: 1,
-              softWrap: false,
-              textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
-              style: ZTextStyles.tag.copyWith(
-                color: fg,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
+            child: isRolling
+                ? ClipRect(
+                    child: AnimatedBuilder(
+                      animation: controller,
+                      builder: (context, _) {
+                        final enterT = ZMotion.curve(context, (m) => m.enter)
+                            .transform(controller.value);
+                        final exitT = ZMotion.curve(context, (m) => m.exit)
+                            .transform(controller.value);
+                        return Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            ExcludeSemantics(
+                              child: FractionalTranslation(
+                                translation: Offset(
+                                  0,
+                                  -1.0 * _rollDirection * exitT,
+                                ),
+                                child: Opacity(
+                                  opacity: (1.0 - exitT).clamp(0.0, 1.0),
+                                  child: Text(
+                                    _previousText!,
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    textHeightBehavior:
+                                        ZTextStyles.defaultTextHeightBehavior,
+                                    style: textStyle,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            FractionalTranslation(
+                              translation: Offset(
+                                0,
+                                1.0 * _rollDirection * (1.0 - enterT),
+                              ),
+                              child: Opacity(
+                                opacity: enterT.clamp(0.0, 1.0),
+                                child: Text(
+                                  text!,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  textHeightBehavior:
+                                      ZTextStyles.defaultTextHeightBehavior,
+                                  style: textStyle,
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  )
+                : Text(
+                    text!,
+                    maxLines: 1,
+                    softWrap: false,
+                    textHeightBehavior: ZTextStyles.defaultTextHeightBehavior,
+                    style: textStyle,
+                  ),
           );
 
     Widget semanticBadge = Semantics(
@@ -252,9 +337,9 @@ class _ZBadgeState extends State<ZBadge> with SingleTickerProviderStateMixin {
       child: badgeWidget,
     );
 
-    final controller = _controller;
     if (controller != null &&
         _mode != _ZBadgeAnimMode.none &&
+        _mode != _ZBadgeAnimMode.roll &&
         !ZMotion.isReduced(context)) {
       semanticBadge = AnimatedBuilder(
         animation: controller,
@@ -268,8 +353,8 @@ class _ZBadgeState extends State<ZBadge> with SingleTickerProviderStateMixin {
             );
           }
           final curved = _mode == _ZBadgeAnimMode.hide
-              ? ZMotion.exitCurve.flipped.transform(v)
-              : ZMotion.enterCurve.transform(v);
+              ? ZMotion.curve(context, (m) => m.exit).flipped.transform(v)
+              : ZMotion.curve(context, (m) => m.enter).transform(v);
           return Opacity(
             opacity: curved.clamp(0.0, 1.0),
             child: Transform.scale(

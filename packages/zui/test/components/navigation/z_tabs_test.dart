@@ -496,5 +496,100 @@ void main() {
 
       expect(tester.getTopLeft(find.text('首项')).dx, greaterThan(0));
     });
+
+    testWidgets(
+      'line indicator stretches like a caterpillar forward/backward, redirects mid-flight, and snaps under disableAnimations',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            const ZTabs(
+              tabs: [
+                ZTabPane(title: '一', content: Text('C1')),
+                ZTabPane(title: '二', content: Text('C2')),
+                ZTabPane(title: '三', content: Text('C3')),
+              ],
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final indicatorFinder = find.byKey(ZTabs.indicatorKey);
+        final baseWidth = tester.getSize(indicatorFinder).width;
+        final initialLeft = tester.getTopLeft(indicatorFinder).dx;
+
+        // Forward switch: mid-animation width stretches beyond baseWidth.
+        await tester.tap(find.text('三'));
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 90));
+        final midWidth = tester.getSize(indicatorFinder).width;
+        expect(midWidth, greaterThan(baseWidth));
+
+        // Rapid mid-flight reversal back to tab 0 without jump/exception.
+        final leftBeforeReverse = tester.getTopLeft(indicatorFinder).dx;
+        await tester.tap(find.text('一'));
+        await tester.pump();
+        await tester.pump();
+        final leftAfterReverse = tester.getTopLeft(indicatorFinder).dx;
+        expect((leftAfterReverse - leftBeforeReverse).abs(), lessThan(40.0));
+
+        await tester.pumpAndSettle();
+        expect(tester.getSize(indicatorFinder).width, closeTo(baseWidth, 0.5));
+        expect(
+          tester.getTopLeft(indicatorFinder).dx,
+          closeTo(initialLeft, 0.5),
+        );
+
+        // Under disableAnimations: jumps instantaneously.
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: _greenTokens.toMaterialTheme(),
+            home: const MediaQuery(
+              data: MediaQueryData(disableAnimations: true),
+              child: Scaffold(
+                body: ZTabs(
+                  tabs: [
+                    ZTabPane(title: '一', content: Text('C1')),
+                    ZTabPane(title: '二', content: Text('C2')),
+                    ZTabPane(title: '三', content: Text('C3')),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+        await tester.tap(find.text('三'));
+        await tester.pump();
+        await tester.pump();
+        expect(tester.getSize(indicatorFinder).width, closeTo(baseWidth, 0.5));
+        expect(tester.getTopLeft(indicatorFinder).dx, greaterThan(initialLeft));
+
+        // Instant reverse before first frame advances must not stay stuck on tab 2.
+        await tester.pumpWidget(
+          _wrap(
+            const ZTabs(
+              tabs: [
+                ZTabPane(title: '一', content: Text('C1')),
+                ZTabPane(title: '二', content: Text('C2')),
+                ZTabPane(title: '三', content: Text('C3')),
+              ],
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final startLeft = tester.getTopLeft(indicatorFinder).dx;
+        await tester.tap(find.text('三'));
+        await tester.pump();
+        await tester.pump();
+        await tester.tap(find.text('一'));
+        await tester.pumpAndSettle();
+        expect(
+          tester.getTopLeft(indicatorFinder).dx,
+          closeTo(startLeft, 0.5),
+        );
+      },
+    );
   });
 }

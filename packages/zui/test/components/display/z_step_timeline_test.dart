@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zui/zui.dart';
 
@@ -122,7 +123,7 @@ void main() {
             tokens: tokens,
           ),
         );
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 300));
 
         final checkIcon = tester.widget<Icon>(find.byIcon(Icons.check));
         final errorIcon = tester.widget<Icon>(find.byIcon(Icons.close));
@@ -204,8 +205,132 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
         expect(tester.takeException(), isNull);
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 300));
         expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'active beacon pulses only for active node and stops under TickerMode off, disableAnimations, and dispose',
+      (tester) async {
+        var step = 0;
+        var tickerEnabled = true;
+        var disableAnimations = false;
+        late StateSetter setHostState;
+        const steps = [
+          ZStepItem(title: '步骤一'),
+          ZStepItem(title: '步骤二'),
+          ZStepItem(title: '步骤三'),
+        ];
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: _themes.first.$2.toMaterialTheme(),
+            home: StatefulBuilder(
+              builder: (context, setState) {
+                setHostState = setState;
+                return MediaQuery(
+                  data: MediaQueryData(disableAnimations: disableAnimations),
+                  child: TickerMode(
+                    enabled: tickerEnabled,
+                    child: Scaffold(
+                      body: ZStepTimeline(steps: steps, currentStep: step),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+
+        expect(find.byKey(ZStepTimeline.activeBeaconKey), findsOneWidget);
+        final firstBeaconState =
+            tester.state(find.byKey(ZStepTimeline.activeBeaconKey));
+        final firstController =
+            ZStepTimeline.debugBeaconControllerOf(firstBeaconState);
+        expect(firstController, isNotNull);
+        expect(firstController!.isAnimating, isTrue);
+
+        // Wait for one-shot connector/switcher transitions to finish so only the looping beacon remains.
+        setHostState(() => step = 1);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.byKey(ZStepTimeline.activeBeaconKey), findsOneWidget);
+        final secondBeaconState =
+            tester.state(find.byKey(ZStepTimeline.activeBeaconKey));
+        final secondController =
+            ZStepTimeline.debugBeaconControllerOf(secondBeaconState);
+        expect(secondController, isNotNull);
+        expect(secondController!.isAnimating, isTrue);
+
+        // TickerMode off stops looping ticker.
+        setHostState(() => tickerEnabled = false);
+        await tester.pump();
+        expect(secondController.isAnimating, isFalse);
+        expect(SchedulerBinding.instance.transientCallbackCount, 0);
+
+        // Restore TickerMode then turn on disableAnimations -> stays stopped.
+        setHostState(() {
+          tickerEnabled = true;
+          disableAnimations = true;
+        });
+        await tester.pump();
+        expect(secondController.isAnimating, isFalse);
+        expect(SchedulerBinding.instance.transientCallbackCount, 0);
+
+        // Dispose cleans up active ticker.
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+        expect(SchedulerBinding.instance.transientCallbackCount, 0);
+      },
+    );
+
+    testWidgets(
+      'active beacon restarts loop on pulse period change and renders pulse between ring and dot',
+      (tester) async {
+        final periodNotifier = ValueNotifier<Duration>(
+          const Duration(milliseconds: 1700),
+        );
+        addTearDown(periodNotifier.dispose);
+
+        await tester.pumpWidget(
+          ValueListenableBuilder<Duration>(
+            valueListenable: periodNotifier,
+            builder: (context, period, _) => MaterialApp(
+              themeAnimationDuration: Duration.zero,
+              theme: ZTokens.fromPrimary(
+                const Color(0xFF1EAD6F),
+                motion: ZMotionScheme.standard.copyWith(pulse: period),
+              ).toMaterialTheme(),
+              home: const Scaffold(
+                body: ZStepTimeline(
+                  currentStep: 0,
+                  steps: [ZStepItem(title: '进行中')],
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final beaconFinder = find.byKey(ZStepTimeline.activeBeaconKey);
+        final beaconState = tester.state(beaconFinder);
+        final controller = ZStepTimeline.debugBeaconControllerOf(beaconState)!;
+        expect(controller.duration, const Duration(milliseconds: 1700));
+
+        // Stack layer order: ring (0) -> pulse AnimatedBuilder (1) -> dot (2).
+        final stack = tester.widget<Stack>(
+          find.descendant(of: beaconFinder, matching: find.byType(Stack)),
+        );
+        expect(stack.children, hasLength(3));
+        expect(stack.children[1], isA<AnimatedBuilder>());
+
+        // Updating pulse period restarts looping simulation with new period.
+        periodNotifier.value = const Duration(milliseconds: 500);
+        await tester.pump();
+        expect(controller.duration, const Duration(milliseconds: 500));
+        expect(controller.isAnimating, isTrue);
+        await tester.pump(const Duration(milliseconds: 250));
+        expect(controller.value, closeTo(0.5, 0.05));
       },
     );
   });

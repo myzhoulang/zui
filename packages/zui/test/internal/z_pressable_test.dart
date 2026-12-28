@@ -703,5 +703,46 @@ void main() {
         await tester.pumpAndSettle();
       },
     );
+
+    testWidgets('reads custom ZMotionScheme durations and effects curve',
+        (tester) async {
+      final customScheme = ZMotionScheme.standard.copyWith(
+        fast: const Duration(milliseconds: 240),
+        exitFast: const Duration(milliseconds: 160),
+        effects: Curves.linear,
+      );
+      final customTokens = ZTokens.fromPrimary(
+        const Color(0xFF1EAD6F),
+        motion: customScheme,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: customTokens.toMaterialTheme(),
+          home: Scaffold(
+            body: Center(
+              child: ZPressable(
+                onTap: () {},
+                pressedOpacity: 0.5,
+                child: const SizedBox(width: 100, height: 48),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final pressableFinder = find.byType(ZPressable);
+      final state = tester.state<State<ZPressable>>(pressableFinder);
+      final gesture = await tester.startGesture(
+        tester.getCenter(pressableFinder),
+      );
+      await tester.pump();
+      final controller = ZPressable.debugAnimationControllerOf(state);
+      expect(controller!.duration, const Duration(milliseconds: 240));
+      expect(controller.reverseDuration, const Duration(milliseconds: 160));
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(_findOpacity(tester, pressableFinder), closeTo(0.75, 0.02));
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
   });
 }

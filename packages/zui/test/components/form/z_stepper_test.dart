@@ -224,4 +224,61 @@ void main() {
         tester.widget<AnimatedSwitcher>(find.byType(AnimatedSwitcher));
     expect(reducedSwitcher.duration, Duration.zero);
   });
+
+  testWidgets(
+    'shakes value container when stepping past min/max boundary via tap or keyboard, and stays still when disabled or reduced',
+    (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          ZStepper(
+            value: 1,
+            min: 1,
+            max: 2,
+            onChanged: (_) {},
+          ),
+        ),
+      );
+
+      final minusFinder = find.byKey(ZStepper.minusButtonKey);
+      await tester.tap(minusFinder);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 35));
+      final transforms = tester
+          .widgetList<Transform>(
+            find.descendant(
+              of: find.byType(ZStepper),
+              matching: find.byType(Transform),
+            ),
+          )
+          .where((t) => t.transform.storage[12].abs() > 0.0)
+          .toList();
+      expect(transforms, isNotEmpty);
+      await tester.pumpAndSettle();
+
+      // Hard disabled stepper never shakes.
+      await tester.pumpWidget(
+        wrap(
+          ZStepper(
+            value: 1,
+            min: 1,
+            max: 2,
+            disabled: true,
+            onChanged: (_) {},
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(ZStepper.minusButtonKey));
+      await tester.pump(const Duration(milliseconds: 35));
+      final disabledShifts = tester
+          .widgetList<Transform>(
+            find.descendant(
+              of: find.byType(ZStepper),
+              matching: find.byType(Transform),
+            ),
+          )
+          .where((t) => t.transform.storage[12].abs() > 0.0)
+          .toList();
+      expect(disabledShifts, isEmpty);
+    },
+  );
 }

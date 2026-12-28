@@ -1300,5 +1300,181 @@ void main() {
         expect(find.byType(CircularProgressIndicator), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'solid button lazily allocates press scale controller, scales to 0.97 on press, and text/link/disabled/reduced skip scaling',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ZBaseButton(
+                  label: '实体按钮',
+                  type: ZBaseButtonType.primary,
+                  onPressed: () {},
+                ),
+                ZBaseButton(
+                  label: '文字按钮',
+                  type: ZBaseButtonType.text,
+                  onPressed: () {},
+                ),
+                ZBaseButton(
+                  label: '链接按钮',
+                  type: ZBaseButtonType.link,
+                  onPressed: () {},
+                ),
+                const ZBaseButton(
+                  label: '禁用按钮',
+                  disabled: true,
+                  onPressed: null,
+                ),
+              ],
+            ),
+          ),
+        );
+
+        final solidFinder = find.ancestor(
+          of: find.text('实体按钮'),
+          matching: find.byType(ZBaseButton),
+        );
+        final solidState = tester.state<State<ZBaseButton>>(solidFinder);
+        expect(ZBaseButton.debugPressControllerOf(solidState), isNull);
+
+        final gesture = await tester.startGesture(
+          tester.getCenter(solidFinder),
+        );
+        await tester.pump();
+        final controller = ZBaseButton.debugPressControllerOf(solidState);
+        expect(controller, isNotNull);
+
+        await tester.pump(const Duration(milliseconds: 40));
+        final midTransform = tester.widget<Transform>(
+          find.descendant(of: solidFinder, matching: find.byType(Transform)),
+        );
+        expect(midTransform.transform.storage[0], lessThan(1.0));
+        expect(midTransform.transform.storage[0], greaterThan(0.96));
+
+        await tester.pump(const Duration(milliseconds: 60));
+        final pressedTransform = tester.widget<Transform>(
+          find.descendant(of: solidFinder, matching: find.byType(Transform)),
+        );
+        expect(pressedTransform.transform.storage[0], closeTo(0.97, 0.002));
+
+        await gesture.up();
+        await tester.pump();
+        expect(controller!.status, AnimationStatus.reverse);
+        await tester.pumpAndSettle();
+        final releasedTransform = tester.widget<Transform>(
+          find.descendant(of: solidFinder, matching: find.byType(Transform)),
+        );
+        expect(releasedTransform.transform.storage[0], closeTo(1.0, 0.002));
+
+        for (final label in const ['文字按钮', '链接按钮', '禁用按钮']) {
+          final finder = find.ancestor(
+            of: find.text(label),
+            matching: find.byType(ZBaseButton),
+          );
+          final state = tester.state<State<ZBaseButton>>(finder);
+          final g = await tester.startGesture(tester.getCenter(finder));
+          await tester.pump(const Duration(milliseconds: 60));
+          expect(ZBaseButton.debugPressControllerOf(state), isNull);
+          await g.up();
+          await tester.pump();
+        }
+
+        // Reduced motion skips allocating press scale controller.
+        await tester.pumpWidget(
+          MaterialApp(
+            theme:
+                ZTokens.fromPrimary(const Color(0xFF1EAD6F)).toMaterialTheme(),
+            home: MediaQuery(
+              data: const MediaQueryData(disableAnimations: true),
+              child: Scaffold(
+                body: Center(
+                  child: ZBaseButton(
+                    label: '无动效按钮',
+                    onPressed: () {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final reducedFinder = find.byType(ZBaseButton);
+        final reducedState = tester.state<State<ZBaseButton>>(reducedFinder);
+        final rg = await tester.startGesture(tester.getCenter(reducedFinder));
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(ZBaseButton.debugPressControllerOf(reducedState), isNull);
+        await rg.up();
+        await tester.pump();
+      },
+    );
+
+    testWidgets(
+      'resets press scale when interactivity is lost mid-press (loadingDelay expires or onPressed removed)',
+      (tester) async {
+        var loading = false;
+        var hasHandler = true;
+        late StateSetter setHostState;
+        await tester.pumpWidget(
+          _wrap(
+            StatefulBuilder(
+              builder: (context, setState) {
+                setHostState = setState;
+                return ZBaseButton(
+                  label: '交互复位',
+                  loading: loading,
+                  loadingDelay: const Duration(milliseconds: 40),
+                  onPressed: hasHandler ? () {} : null,
+                );
+              },
+            ),
+          ),
+        );
+
+        final btnFinder = find.byType(ZBaseButton);
+        final state = tester.state<State<ZBaseButton>>(btnFinder);
+
+        // First press creates controller, release to finish first-press path.
+        final g1 = await tester.startGesture(tester.getCenter(btnFinder));
+        await tester.pump(const Duration(milliseconds: 100));
+        await g1.up();
+        await tester.pumpAndSettle();
+
+        // Second press: hold while loadingDelay fires -> becomes non-interactive.
+        final g2 = await tester.startGesture(tester.getCenter(btnFinder));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(
+          ZBaseButton.debugPressControllerOf(state)!.value,
+          closeTo(1.0, 0.01),
+        );
+        setHostState(() => loading = true);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 60));
+        await g2.up();
+        await tester.pump(const Duration(milliseconds: 200));
+        setHostState(() => loading = false);
+        await tester.pumpAndSettle();
+        expect(
+          ZBaseButton.debugPressControllerOf(state)!.value,
+          closeTo(0.0, 0.01),
+        );
+
+        // Third press: hold while onPressed becomes null -> resets scale.
+        final g3 = await tester.startGesture(tester.getCenter(btnFinder));
+        await tester.pump(const Duration(milliseconds: 100));
+        setHostState(() => hasHandler = false);
+        await tester.pumpAndSettle();
+        await g3.up();
+        setHostState(() => hasHandler = true);
+        await tester.pumpAndSettle();
+        expect(
+          ZBaseButton.debugPressControllerOf(state)!.value,
+          closeTo(0.0, 0.01),
+        );
+      },
+    );
   });
 }

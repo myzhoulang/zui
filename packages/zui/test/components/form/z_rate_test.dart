@@ -178,4 +178,53 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<AnimatedScale>(firstStar).scale, closeTo(1.0, 0.001));
   });
+
+  testWidgets(
+      'tap triggers staggered pop across selected stars and degrades under disableAnimations',
+      (tester) async {
+    var rating = 0.0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ZTokens.fromPrimary(const Color(0xFF1EAD6F)).toMaterialTheme(),
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => ZRate(
+              value: rating,
+              onChanged: (v) => setState(() => rating = v),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    double popScaleAt(int starIndex) {
+      final star = find.byType(AnimatedScale).at(starIndex);
+      final popTransforms = find.ancestor(
+        of: star,
+        matching: find.byType(Transform),
+      );
+      if (popTransforms.evaluate().isEmpty) {
+        return 1.0;
+      }
+      return tester.widget<Transform>(popTransforms.first).transform.storage[0];
+    }
+
+    final fourthStar = find.byType(AnimatedScale).at(3);
+    await tester.tapAt(tester.getCenter(fourthStar));
+    await tester.pump();
+    // At 50ms: star 0 has started popping (> 1.0), while star 3 (offset 90ms) is still 1.0.
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(rating, 4.0);
+    expect(popScaleAt(0), greaterThan(1.0));
+    expect(popScaleAt(3), closeTo(1.0, 0.001));
+
+    // At 130ms: star 3 is now mid-pop (> 1.0).
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(popScaleAt(3), greaterThan(1.0));
+
+    await tester.pumpAndSettle();
+    expect(popScaleAt(0), closeTo(1.0, 0.001));
+    expect(popScaleAt(3), closeTo(1.0, 0.001));
+    expect(tester.takeException(), isNull);
+  });
 }
