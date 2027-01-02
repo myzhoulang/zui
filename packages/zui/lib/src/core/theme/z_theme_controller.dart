@@ -19,11 +19,24 @@ class ZThemeController extends ValueNotifier<ZTokens> {
 
   final Future<void> Function(ZTokens tokens)? onPersist;
 
+  ZTokens? _cachedTokens;
+  ThemeData? _cachedTheme;
+
   ZTokens get tokens => value;
   Color get primaryColor => value.primary;
   Brightness get brightness => value.brightness;
 
-  ThemeData toMaterialTheme() => value.toMaterialTheme();
+  ThemeData toMaterialTheme() {
+    final current = value;
+    final cached = _cachedTheme;
+    if (cached != null && _cachedTokens == current) {
+      return cached;
+    }
+    final theme = current.toMaterialTheme();
+    _cachedTokens = current;
+    _cachedTheme = theme;
+    return theme;
+  }
 
   Future<void> setPrimaryColor(
     Color color, {

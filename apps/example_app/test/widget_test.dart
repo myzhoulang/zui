@@ -215,4 +215,21 @@ void main() {
     }
     expect(find.text('申请人已取消订单'), findsOneWidget);
   });
+
+  testWidgets('Locale switch reuses identical MaterialApp ThemeData',
+      (tester) async {
+    await tester.pumpWidget(const ZuiExampleApp());
+    await tester.pumpAndSettle();
+
+    final beforeTheme =
+        tester.widget<MaterialApp>(find.byType(MaterialApp)).theme;
+    expect(beforeTheme, isNotNull);
+
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+
+    final afterTheme =
+        tester.widget<MaterialApp>(find.byType(MaterialApp)).theme;
+    expect(identical(afterTheme, beforeTheme), isTrue);
+  });
 }

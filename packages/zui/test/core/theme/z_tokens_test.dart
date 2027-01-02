@@ -431,6 +431,92 @@ void main() {
       expect(persisted.last, custom);
     });
 
+    test(
+        'ZThemeController.toMaterialTheme caches ThemeData and invalidates on updates',
+        () async {
+      const green = Color(0xFF1EAD6F);
+      const purple = Color(0xFF722ED1);
+      const orange = Color(0xFFFA8C16);
+      const blue = Color(0xFF5373DB);
+
+      final controller = ZThemeController(primaryColor: green);
+      addTearDown(controller.dispose);
+
+      // Repeated calls with unchanged tokens return the identical ThemeData.
+      final initialTheme = controller.toMaterialTheme();
+      expect(identical(initialTheme, controller.toMaterialTheme()), isTrue);
+      expect(initialTheme.colorScheme.primary, green);
+      expect(initialTheme.brightness, Brightness.light);
+
+      // setPrimaryColor invalidates cache and caches the new ThemeData.
+      await controller.setPrimaryColor(purple);
+      final purpleTheme = controller.toMaterialTheme();
+      expect(identical(purpleTheme, initialTheme), isFalse);
+      expect(identical(purpleTheme, controller.toMaterialTheme()), isTrue);
+      expect(purpleTheme.colorScheme.primary, purple);
+      expect(purpleTheme.brightness, Brightness.light);
+
+      // setBrightness invalidates cache.
+      await controller.setBrightness(Brightness.dark);
+      final darkPurpleTheme = controller.toMaterialTheme();
+      expect(identical(darkPurpleTheme, purpleTheme), isFalse);
+      expect(identical(darkPurpleTheme, controller.toMaterialTheme()), isTrue);
+      expect(darkPurpleTheme.colorScheme.primary, purple);
+      expect(darkPurpleTheme.brightness, Brightness.dark);
+
+      // toggleBrightness invalidates cache.
+      await controller.toggleBrightness();
+      final lightPurpleTheme = controller.toMaterialTheme();
+      expect(identical(lightPurpleTheme, darkPurpleTheme), isFalse);
+      expect(
+        identical(lightPurpleTheme, controller.toMaterialTheme()),
+        isTrue,
+      );
+      expect(lightPurpleTheme.colorScheme.primary, purple);
+      expect(lightPurpleTheme.brightness, Brightness.light);
+
+      // setTokens with different tokens invalidates cache.
+      final orangeTokens = ZTokens.fromPrimary(orange);
+      await controller.setTokens(orangeTokens);
+      final orangeTheme = controller.toMaterialTheme();
+      expect(identical(orangeTheme, lightPurpleTheme), isFalse);
+      expect(identical(orangeTheme, controller.toMaterialTheme()), isTrue);
+      expect(orangeTheme.colorScheme.primary, orange);
+
+      // setTokens with value-equal tokens safely reuses the cached ThemeData.
+      final equalOrangeTokens = ZTokens.fromPrimary(orange);
+      expect(identical(equalOrangeTokens, orangeTokens), isFalse);
+      expect(equalOrangeTokens, equals(orangeTokens));
+      await controller.setTokens(equalOrangeTokens);
+      expect(identical(controller.toMaterialTheme(), orangeTheme), isTrue);
+
+      // Direct value assignment with different tokens invalidates cache.
+      final blueTokens = ZTokens.fromPrimary(blue, brightness: Brightness.dark);
+      controller.value = blueTokens;
+      final blueTheme = controller.toMaterialTheme();
+      expect(identical(blueTheme, orangeTheme), isFalse);
+      expect(identical(blueTheme, controller.toMaterialTheme()), isTrue);
+      expect(blueTheme.colorScheme.primary, blue);
+      expect(blueTheme.brightness, Brightness.dark);
+
+      // Direct value assignment with value-equal tokens reuses cached ThemeData.
+      final equalBlueTokens = ZTokens.fromPrimary(
+        blue,
+        brightness: Brightness.dark,
+      );
+      controller.value = equalBlueTokens;
+      expect(identical(controller.toMaterialTheme(), blueTheme), isTrue);
+
+      // ZThemeController.fromTokens also caches ThemeData.
+      final fromTokensController = ZThemeController.fromTokens(orangeTokens);
+      addTearDown(fromTokensController.dispose);
+      final fromTokensTheme = fromTokensController.toMaterialTheme();
+      expect(
+        identical(fromTokensTheme, fromTokensController.toMaterialTheme()),
+        isTrue,
+      );
+    });
+
     testWidgets('BuildContext.zTokens resolves extension and falls back safely',
         (tester) async {
       final custom = ZTokens.fromPrimary(const Color(0xFF5373DB));

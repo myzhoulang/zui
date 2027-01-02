@@ -21,6 +21,9 @@ class _ZuiExampleAppState extends State<ZuiExampleApp> {
     primaryColor: kExampleThemes.first.$2,
   );
   final ZLocaleController _localeController = ZLocaleController();
+  late final Listenable _appListenable = Listenable.merge(
+    [_themeController, _localeController],
+  );
 
   @override
   void dispose() {
@@ -32,7 +35,7 @@ class _ZuiExampleAppState extends State<ZuiExampleApp> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([_themeController, _localeController]),
+      listenable: _appListenable,
       builder: (context, _) {
         return MaterialApp(
           onGenerateTitle: (context) => context.zL10n.appTitle,
