@@ -10,54 +10,52 @@ void main() {
 class ZuiWidgetbookApp extends StatelessWidget {
   const ZuiWidgetbookApp({super.key});
 
+  static final List<WidgetbookTheme<ThemeData>> _themes = [
+    WidgetbookTheme(
+      name: 'Emerald Green',
+      data: ZTokens.fromPrimary(const Color(0xFF1EAD6F)).toMaterialTheme(),
+    ),
+    WidgetbookTheme(
+      name: 'Cobalt Blue',
+      data: ZTokens.fromPrimary(const Color(0xFF5373DB)).toMaterialTheme(),
+    ),
+    WidgetbookTheme(
+      name: 'Cobalt Blue (Dark)',
+      data: ZTokens.fromPrimary(
+        const Color(0xFF5373DB),
+        brightness: Brightness.dark,
+      ).toMaterialTheme(),
+    ),
+    WidgetbookTheme(
+      name: 'Sunburst Yellow',
+      data: ZTokens.fromPrimary(const Color(0xFFFADB14)).toMaterialTheme(),
+    ),
+    WidgetbookTheme(
+      name: 'Sunburst Yellow (Dark)',
+      data: ZTokens.fromPrimary(
+        const Color(0xFFFADB14),
+        brightness: Brightness.dark,
+      ).toMaterialTheme(),
+    ),
+    WidgetbookTheme(
+      name: 'Royal Purple',
+      data: ZTokens.fromPrimary(const Color(0xFF722ED1)).toMaterialTheme(),
+    ),
+    WidgetbookTheme(
+      name: 'Dark Mode',
+      data: ZTokens.fromPrimary(
+        const Color(0xFF1EAD6F),
+        brightness: Brightness.dark,
+      ).toMaterialTheme(),
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     return Widgetbook.material(
       addons: [
         MaterialThemeAddon(
-          themes: [
-            WidgetbookTheme(
-              name: 'Emerald Green',
-              data: ZTokens.fromPrimary(const Color(0xFF1EAD6F))
-                  .toMaterialTheme(),
-            ),
-            WidgetbookTheme(
-              name: 'Cobalt Blue',
-              data: ZTokens.fromPrimary(const Color(0xFF5373DB))
-                  .toMaterialTheme(),
-            ),
-            WidgetbookTheme(
-              name: 'Cobalt Blue (Dark)',
-              data: ZTokens.fromPrimary(
-                const Color(0xFF5373DB),
-                brightness: Brightness.dark,
-              ).toMaterialTheme(),
-            ),
-            WidgetbookTheme(
-              name: 'Sunburst Yellow',
-              data: ZTokens.fromPrimary(const Color(0xFFFADB14))
-                  .toMaterialTheme(),
-            ),
-            WidgetbookTheme(
-              name: 'Sunburst Yellow (Dark)',
-              data: ZTokens.fromPrimary(
-                const Color(0xFFFADB14),
-                brightness: Brightness.dark,
-              ).toMaterialTheme(),
-            ),
-            WidgetbookTheme(
-              name: 'Royal Purple',
-              data: ZTokens.fromPrimary(const Color(0xFF722ED1))
-                  .toMaterialTheme(),
-            ),
-            WidgetbookTheme(
-              name: 'Dark Mode',
-              data: ZTokens.fromPrimary(
-                const Color(0xFF1EAD6F),
-                brightness: Brightness.dark,
-              ).toMaterialTheme(),
-            ),
-          ],
+          themes: _themes,
         ),
         LocalizationAddon(
           locales: ZLocaleController.supported,

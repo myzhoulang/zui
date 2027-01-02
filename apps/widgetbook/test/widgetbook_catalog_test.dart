@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:widgetbook/widgetbook.dart';
 import 'package:zui_showcase/zui_showcase.dart';
@@ -61,5 +62,21 @@ void main() {
         'CenterPickupPin',
       ]),
     );
+  });
+
+  testWidgets('ZuiWidgetbookApp reuses identical static themes across rebuilds',
+      (tester) async {
+    await tester.pumpWidget(const ZuiWidgetbookApp(key: ValueKey('first')));
+    final firstWidgetbook = tester.widget<Widgetbook>(find.byType(Widgetbook));
+    final firstThemeAddon =
+        firstWidgetbook.addons!.whereType<MaterialThemeAddon>().single;
+
+    await tester.pumpWidget(const ZuiWidgetbookApp(key: ValueKey('second')));
+    final secondWidgetbook = tester.widget<Widgetbook>(find.byType(Widgetbook));
+    final secondThemeAddon =
+        secondWidgetbook.addons!.whereType<MaterialThemeAddon>().single;
+
+    expect(identical(firstThemeAddon.themes, secondThemeAddon.themes), isTrue);
+    expect(firstThemeAddon.themes, hasLength(7));
   });
 }
