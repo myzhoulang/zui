@@ -195,6 +195,12 @@ class ZLocalizationsZh extends ZLocalizations {
   String get imagePreviewSemanticLabel => '图片预览';
 
   @override
+  String get inputHidePassword => '隐藏密码';
+
+  @override
+  String get inputShowPassword => '显示密码';
+
+  @override
   String get journeyDirect => '直达';
 
   @override

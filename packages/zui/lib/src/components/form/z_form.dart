@@ -442,6 +442,7 @@ class ZFormField<T> extends FormField<T> {
     super.onSaved,
     super.autovalidateMode,
     super.enabled = true,
+    super.restorationId,
     this.onReset,
     required Widget Function(ZFormFieldState<T> field) builder,
   }) : super(
